@@ -296,6 +296,8 @@ export const sites = pgTable('sites', {
   logo: bytea('logo'),
   logoTipo: text('logo_tipo', { enum: ['image/png', 'image/jpeg', 'image/webp'] }),
   logoEm: tz('logo_em'),
+  // 0019: destaque "Saiu aqui!" (0 = desligado)
+  saiuAquiDias: smallint('saiu_aqui_dias').notNull().default(30),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: tz('criado_em').notNull().defaultNow(),
   atualizadoEm: tz('atualizado_em').notNull().defaultNow(),

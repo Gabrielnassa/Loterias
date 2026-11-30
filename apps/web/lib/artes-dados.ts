@@ -5,7 +5,7 @@ import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { fmtDataLonga } from './formato';
 import { conferenciaMkp, minhaLoterica } from './minha';
-import { boloesDoSite, logoDoSite, sitesConhecidos } from './site';
+import { boloesDoSite, logoDoSite, saiuAquiDaLoja, sitesConhecidos } from './site';
 
 const NOME_FAIXA: Partial<Record<ModalidadeSlug, Record<number, string>>> = {
   'mega-sena': { 6: 'Sena', 5: 'Quina', 4: 'Quadra' },
@@ -64,12 +64,17 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: { l
     const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b1018', light: '#ffffff' } });
     return { demonstracao: !(site?.dominio || base), no: arteAdesivo({ url, qrSvg }, marca) };
   }
-  // premiado e "Saiu aqui!": o maior prêmio dos bolões da lotérica nos últimos 30 dias
+  // premiado e "Saiu aqui!": o maior prêmio dos bolões da lotérica nos últimos 30 dias; o "Saiu aqui!" também
+  // vale a lista oficial de ganhadores da CAIXA (quando ela informa a lotérica)
   let premio: { modalidade: ModalidadeSlug; concurso: number; descricao: string; valor: number } | null = null;
   if (sql) {
     const c = await conferenciaMkp(fonte, { dias: 30, loja: loterica.codigoCaixa }).catch(() => null);
     const l = c?.linhas.find((x) => x.premioTotal > 0);
     if (l) premio = { modalidade: l.modalidade, concurso: l.concurso, descricao: descreverPremio(l.modalidade, l.faixas), valor: l.premioTotal };
+    if (tipo === 'saiu-aqui') {
+      const oficial = (await saiuAquiDaLoja(fonte, loterica, 30).catch(() => [])).filter((p) => p.origem === 'lista-oficial' && p.valor).sort((a, b) => b.valor! - a.valor!)[0];
+      if (oficial && (!premio || oficial.valor! > premio.valor)) premio = { modalidade: oficial.modalidade, concurso: oficial.concurso, descricao: oficial.ganhadores > 1 ? `${oficial.ganhadores} ganhadores · ${oficial.descricao}` : oficial.descricao, valor: oficial.valor! };
+    }
   }
   const d = premio ?? PREMIO_DEMO;
   return { demonstracao: !premio, no: tipo === 'premiado' ? artePremiado(d, marca) : arteSaiuAqui(d, marca) };

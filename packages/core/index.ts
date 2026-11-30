@@ -52,6 +52,7 @@ export * from './raio-x/busca';
 export * from './conferencia/resultado';
 export * from './conferencia/premios';
 export * from './conferencia/probabilidade';
+export * from './conferencia/ganhadores';
 
 // Minha lotérica (Fase 3)
 export * from './minha/financeiro-mkp';

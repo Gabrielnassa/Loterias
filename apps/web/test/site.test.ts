@@ -14,7 +14,7 @@ import { dadosDaArte } from '../lib/artes-dados';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
-import { boloesDoSite, logoDoSite, metricasDoSiteNoPeriodo, registrarEvento, salvarBoloesDoSite, salvarLogo, salvarSite, siteDoSlug, sitesConhecidos, tipoDaImagem, urlLogo } from '../lib/site';
+import { boloesDoSite, logoDoSite, saiuAquiDaLoja, metricasDoSiteNoPeriodo, registrarEvento, salvarBoloesDoSite, salvarLogo, salvarSite, siteDoSlug, sitesConhecidos, tipoDaImagem, urlLogo } from '../lib/site';
 
 /** Fase 5: site público e artes, na simulação e (com DATABASE_URL_TESTE) no banco com o seed. */
 const AGORA = horarioSP(2026, 11, 20, 23, 30);
@@ -201,6 +201,28 @@ suite('site e artes no Postgres (seed)', () => {
     await salvarBoloesDoSite(pg, '980011', { mostrarBoloes: true, ocultos: [] });
     await salvarSite(pg, '980011', { ...base, formaVenda: 'ambos', horarioSegSex: '', horarioSabado: '', horarioDomingo: '' });
     await sql`delete from site_eventos`;
+  });
+
+  it('"Saiu aqui!": lista oficial da CAIXA só com o nome da lotérica e a cidade; prazo configurável', async () => {
+    const l = (await pg.loterica('980011'))!;
+    const [r] = await sql<{ concurso_id: string; data: string }[]>`
+      select r.concurso_id::text, r.data_apuracao::text as data from resultados r join rateios ra on ra.concurso_id = r.concurso_id and ra.faixa = 1
+      order by r.data_apuracao desc limit 1`;
+    const lista = [
+      { ganhadores: 2, municipio: l.cidade.toUpperCase(), nomeFatansiaUL: `LOTERICA ${l.nome.replace(/^Lot[ée]rica /i, '').toUpperCase()}`, posicao: 1, serie: '', uf: l.uf },
+      { ganhadores: 3, municipio: l.cidade.toUpperCase(), nomeFatansiaUL: '', posicao: 1, serie: '', uf: l.uf },
+    ];
+    await sql`update resultados set bruto = coalesce(bruto, '{}'::jsonb) || ${JSON.stringify({ listaMunicipioUFGanhadores: lista })}::jsonb where concurso_id = ${r!.concurso_id}::bigint`;
+    const site = await salvarSite(pg, '980011', { slug: 'trevo-de-ouro', saiuAquiDias: '90' });
+    expect(site.saiuAquiDias).toBe(90);
+    const itens = await saiuAquiDaLoja(pg, l, 90);
+    const oficial = itens.find((p) => p.origem === 'lista-oficial');
+    expect(oficial).toMatchObject({ ganhadores: 2, data: r!.data });
+    const [faixa1] = await sql<{ valor: string }[]>`select valor_premio as valor from rateios where concurso_id = ${r!.concurso_id}::bigint and faixa = 1`;
+    expect(oficial!.valor).toBeCloseTo(Number(faixa1!.valor) * 2, 2);
+    expect(await saiuAquiDaLoja(pg, l, 0)).toEqual([]);
+    expect(await saiuAquiDaLoja(pg, { ...l, nome: 'Outra Lotérica Qualquer' }, 90).then((x) => x.filter((p) => p.origem === 'lista-oficial'))).toEqual([]);
+    await expect(salvarSite(pg, '980011', { slug: 'trevo-de-ouro', saiuAquiDias: '45' })).resolves.toMatchObject({ saiuAquiDias: 30 });
   });
 
   it('grava o site, conta eventos em site_eventos e lê os bolões com os jogos do banco', async () => {

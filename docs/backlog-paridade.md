@@ -23,7 +23,8 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Forma de venda (WhatsApp, CAIXA ou ambos), aviso em destaque, horário estruturado (seg–sex, sáb, dom/feriado)
       com "aberto agora".
 - [x] Bolões premiados da loja no site (liga/desliga em Meu site; últimos 90 dias da Conferência).
-- [ ] Destaque "Saiu aqui!" por prazo (7/15/30/60/90 dias) com a lista oficial de ganhadores.
+- [x] Destaque "Saiu aqui!" por prazo (7/15/30/60/90 dias) com a lista oficial de ganhadores (só quando a CAIXA traz o
+      nome da lotérica) e os bolões premiados da loja.
 - [x] Topo com resumo (bolões à venda, cotas livres, maior prêmio) e contagem regressiva do próximo sorteio.
 - [x] Origem das visitas por link rastreado (`?o=wa`, `?o=ig`, `?o=fb`) nas métricas (sem IP, sem robôs).
 - [x] Esconder/mostrar bolões no site (um a um ou todos); ligar/desligar o site (pausa fora da busca).

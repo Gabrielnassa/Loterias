@@ -167,6 +167,18 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
             <span className="rotulo">CNPJ (rodapé do site)</span>
             <input name="cnpj" defaultValue={site.cnpj ?? ''} placeholder="00.000.000/0000-00" inputMode="numeric" className="campo" disabled={!editavel} />
           </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Destaque "Saiu aqui!" no topo do site</span>
+            <select name="saiuAquiDias" defaultValue={String(site.saiuAquiDias)} className="campo" disabled={!editavel}>
+              <option value="0">Desligado</option>
+              {[7, 15, 30, 60, 90].map((d) => (
+                <option key={d} value={d}>
+                  Prêmios dos últimos {d} dias
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-zinc-500">Lista oficial de ganhadores da CAIXA (quando ela informa o nome da lotérica) e os seus bolões premiados.</span>
+          </label>
           <label className="flex items-center gap-2 text-sm md:col-span-2">
             <input type="hidden" name="mostrarPremios" value="off" />
             <input type="checkbox" name="mostrarPremios" value="on" defaultChecked={site.mostrarPremios !== false} disabled={!editavel} />

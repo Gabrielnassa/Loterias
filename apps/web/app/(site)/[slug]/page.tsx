@@ -10,7 +10,7 @@ import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
-import { boloesDoSite, premiadosDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlLogo, type TemaSite } from '@/lib/site';
+import { boloesDoSite, premiadosDaLoja, saiuAquiDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlLogo, type TemaSite } from '@/lib/site';
 import {
   boloesVisiveis,
   canaisDeVenda,
@@ -64,11 +64,12 @@ export default async function SitePublico({ params, searchParams }: Props) {
   if (!site.publicado) return <SiteEmPausa nome={l.nome} whatsapp={site.whatsapp} tema={site.tema} />;
   const temaAtivo: TemaSite = sp.tema && (TEMAS as string[]).includes(sp.tema) ? (sp.tema as TemaSite) : site.tema;
   const ordem: OrdemSite = sp.ordem === 'preco' || sp.ordem === 'restam' ? sp.ordem : 'concurso';
-  const [todos, resultados, premiados, balcao] = await Promise.all([
+  const [todos, resultados, premiados, balcao, saiuAqui] = await Promise.all([
     boloesDoSite(fonte, site).then((b) => boloesVisiveis(b, { mostrarBoloes: site.mostrarBoloes, ocultos: site.boloesOcultos })),
     ultimosResultados(fonte).catch(() => []),
     site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa).catch(() => []),
     boloesBalcao(fonte, l.codigoCaixa, { soNoSite: true }).catch(() => []),
+    saiuAquiDaLoja(fonte, l, site.saiuAquiDias).catch(() => []),
   ]);
   const especial = proximoEspecial(fonte.agora());
   const canais = canaisDeVenda(site.formaVenda, !!site.whatsapp);
@@ -171,6 +172,30 @@ export default async function SitePublico({ params, searchParams }: Props) {
               <div className="font-bold [&_span]:!text-lg">{proximoFechamento ? <Contagem alvo={proximoFechamento.toISOString()} /> : '—'}</div>
             </div>
           </div>
+          {saiuAqui.length ? (
+            <section className="site-cartao space-y-2 p-4" style={{ borderColor: 'var(--s-destaque)', borderWidth: 2 }} aria-label="Saiu aqui">
+              <div className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--s-destaque)' }}>
+                Saiu aqui!
+              </div>
+              <ul className="space-y-1">
+                {saiuAqui.slice(0, 3).map((p) => (
+                  <li key={`${p.modalidade}-${p.concurso}`} className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span>
+                      <strong>
+                        {NOME_MODALIDADE[p.modalidade]} {p.concurso}
+                      </strong>{' '}
+                      <span className="site-suave text-sm">
+                        {p.data.split('-').reverse().join('/')} · {p.descricao}
+                        {p.ganhadores > 1 ? ` · ${p.ganhadores} ganhadores` : ''}
+                      </span>
+                    </span>
+                    {p.valor ? <span className="text-lg font-bold">{fmtMoeda(p.valor)}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="site-suave text-xs">Fonte: lista oficial de ganhadores da CAIXA e bolões premiados da lotérica.</p>
+            </section>
+          ) : null}
           {especial ? (
             <div className="site-cartao flex flex-wrap items-center justify-between gap-3 p-4" style={{ borderColor: 'var(--s-destaque)' }}>
               <div>
