@@ -5,6 +5,7 @@ import { Consentimento } from '@/components/site/Consentimento';
 import { PalpiteSorte } from '@/components/site/PalpiteSorte';
 import { PortaIdade } from '@/components/site/PortaIdade';
 import { proximoEspecial } from '@/lib/inicio';
+import { boloesBalcao } from '@/lib/balcao';
 import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -45,10 +46,11 @@ export default async function SitePublico({ params, searchParams }: Props) {
   const l = site.loterica;
   const temaAtivo: TemaSite = sp.tema && (TEMAS as string[]).includes(sp.tema) ? (sp.tema as TemaSite) : site.tema;
   const ordem: OrdemSite = sp.ordem === 'preco' || sp.ordem === 'restam' ? sp.ordem : 'concurso';
-  const [todos, resultados, premiados] = await Promise.all([
+  const [todos, resultados, premiados, balcao] = await Promise.all([
     boloesDoSite(fonte, site),
     ultimosResultados(fonte).catch(() => []),
     site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa).catch(() => []),
+    boloesBalcao(fonte, l.codigoCaixa, { soNoSite: true }).catch(() => []),
   ]);
   const especial = proximoEspecial(fonte.agora());
   // resumo do topo: o que está à venda e o próximo fechamento de cotas
@@ -221,6 +223,38 @@ export default async function SitePublico({ params, searchParams }: Props) {
               </article>
             ))}
           </div>
+          {balcao.length ? (
+            <section className="space-y-3 pt-6">
+              <h2 className="text-xl font-bold">Bolões para reservar na loja</h2>
+              <p className="site-suave text-sm">Bolões registrados no terminal da lotérica. Reserve pelo WhatsApp: a cota só fica garantida depois da confirmação da loja, e o pagamento é feito na lotérica.</p>
+              <div className="grid gap-3 md:grid-cols-2">
+                {balcao.map((b) => (
+                  <article key={`balcao-${b.id}`} className="site-cartao space-y-2 p-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-lg font-bold">
+                        {b.nomeModalidade} {b.concurso}
+                      </span>
+                      <span className="text-lg font-bold">
+                        {fmtMoeda(b.valorCota)}
+                        <span className="site-suave text-xs font-normal"> /cota</span>
+                      </span>
+                    </div>
+                    <p className="site-suave text-sm">
+                      {b.jogos} {b.jogos === 1 ? 'jogo' : 'jogos'} de {b.numeros} números · restam {b.disponiveis} de {b.cotasTotal} cotas · sorteio {fmtDataLonga(b.sorteioEm)} {fmtHora(b.sorteioEm).slice(0, 5)}
+                    </p>
+                    {site.whatsapp ? (
+                      <LinkRastreado slug={slug} tipo="whatsapp" href={linkWhatsapp(site.whatsapp, `Olá, ${l.nome}! Quero reservar cota do bolão de balcão ${b.nomeModalidade} ${b.concurso} (${b.formato}).`)} className="site-botao">
+                        Reservar pelo WhatsApp
+                      </LinkRastreado>
+                    ) : (
+                      <p className="site-suave text-sm">Reserve na loja.</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           {premiados.length ? (
             <section className="space-y-3 pt-6">
               <h2 className="text-xl font-bold">Bolões premiados aqui</h2>

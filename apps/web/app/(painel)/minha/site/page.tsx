@@ -3,7 +3,8 @@ import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
 import { QrDoSite } from '@/components/QrDoSite';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { fmtDataCurta, fmtInt, fmtPct } from '@/lib/formato';
+import { boloesBalcao } from '@/lib/balcao';
+import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
 import { metricasDoSiteNoPeriodo, sitesConhecidos } from '@/lib/site';
 
@@ -24,6 +25,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
   if (!site) return <Indisponivel mensagem="Sem site para esta lotérica: o nome não gera um endereço válido. Cadastre um slug." />;
   const m = await metricasDoSiteNoPeriodo(fonte, site, 30);
   const editavel = fonte.tipo === 'postgres';
+  const balcao = editavel ? await boloesBalcao(fonte, loja.codigoCaixa) : [];
   return (
     <div className="space-y-6">
       <section className="cartao space-y-2">
@@ -129,6 +131,106 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
             </button>
           </div>
         </form>
+      </section>
+      <section id="balcao" className="cartao space-y-3">
+        <h2 className="font-semibold">Bolões de balcão no site (só reserva)</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Para Bolão CAIXA <strong>já registrado no terminal</strong> que você não colocou no Marketplace: o site mostra o bolão e o cliente reserva pelo WhatsApp; a cota só fica garantida quando a loja confirma.
+          Bolão montado fora do terminal não pode ir para o site. Na dúvida, confirme com o seu gerente de rede da CAIXA. O bolão sai do site 1 hora antes do sorteio.
+        </p>
+        {sp.erro ? <p className="text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : null}
+        {!editavel ? (
+          <p className="text-sm text-amber-700 dark:text-amber-400">Precisa do banco (DATABASE_URL).</p>
+        ) : (
+          <>
+            <form method="post" action={`/api/minha/balcao?loja=${loja.codigoCaixa}`} className="grid gap-3 md:grid-cols-4">
+              <input type="hidden" name="acao" value="criar" />
+              <label className="flex flex-col gap-1">
+                <span className="rotulo">Loteria</span>
+                <select name="modalidade" className="campo" defaultValue="mega-sena">
+                  {['mega-sena', 'lotofacil', 'quina', 'dupla-sena', 'dia-de-sorte', 'timemania', 'lotomania', 'mais-milionaria', 'super-sete'].map((m) => (
+                    <option key={m} value={m}>
+                      {NOME_MODALIDADE[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(
+                [
+                  ['concurso', 'Concurso', 'number'],
+                  ['jogos', 'Jogos', 'number'],
+                  ['numeros', 'Números por jogo', 'number'],
+                  ['cotas', 'Cotas (total)', 'number'],
+                  ['disponiveis', 'Cotas à venda', 'number'],
+                  ['sorteioEm', 'Sorteio (data e hora)', 'datetime-local'],
+                ] as const
+              ).map(([nome, rotulo, tipo]) => (
+                <label key={nome} className="flex flex-col gap-1">
+                  <span className="rotulo">{rotulo}</span>
+                  <input name={nome} type={tipo} required className="campo" min={tipo === 'number' ? 0 : undefined} />
+                </label>
+              ))}
+              <label className="flex items-start gap-2 text-sm md:col-span-4">
+                <input type="checkbox" name="registradoNoTerminal" required className="mt-1" />
+                Declaro que este bolão foi registrado no terminal da CAIXA da lotérica (não é bolão informal).
+              </label>
+              <div>
+                <button className="botao" type="submit">
+                  Colocar no site
+                </button>
+              </div>
+            </form>
+            {balcao.length ? (
+              <table className="tabela">
+                <thead>
+                  <tr>
+                    <th>Bolão</th>
+                    <th>Sorteio</th>
+                    <th className="text-right">Cota (com tarifa)</th>
+                    <th>Cotas à venda</th>
+                    <th>No site</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {balcao.map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        {b.nomeModalidade} {b.concurso} <span className="font-mono text-xs">{b.formato}</span>
+                      </td>
+                      <td className="tabular text-xs">
+                        {fmtDataCurta(b.sorteioEm)} {fmtHora(b.sorteioEm).slice(0, 5)}
+                      </td>
+                      <td className="tabular text-right">{fmtMoeda(b.valorCota)}</td>
+                      <td>
+                        <form method="post" action={`/api/minha/balcao?loja=${loja.codigoCaixa}`} className="flex items-center gap-1">
+                          <input type="hidden" name="acao" value="cotas" />
+                          <input type="hidden" name="id" value={b.id} />
+                          <input name="disponiveis" type="number" min={0} max={b.cotasTotal} defaultValue={b.disponiveis} className="campo w-20" />
+                          <span className="text-xs text-zinc-500">/{b.cotasTotal}</span>
+                          <button className="botao" type="submit">
+                            ok
+                          </button>
+                        </form>
+                      </td>
+                      <td>
+                        <form method="post" action={`/api/minha/balcao?loja=${loja.codigoCaixa}`} className="flex items-center gap-2">
+                          <input type="hidden" name="acao" value={b.ativo ? 'ocultar' : 'mostrar'} />
+                          <input type="hidden" name="id" value={b.id} />
+                          <span className="text-xs">{b.noSite ? 'aparecendo' : b.ativo ? 'fora (sem cotas ou perto do sorteio)' : 'escondido'}</span>
+                          <button className="botao" type="submit">
+                            {b.ativo ? 'Esconder' : 'Mostrar'}
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-sm text-zinc-500">Nenhum bolão de balcão cadastrado.</p>
+            )}
+          </>
+        )}
       </section>
     </div>
   );

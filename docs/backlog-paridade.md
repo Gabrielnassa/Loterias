@@ -28,7 +28,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [ ] Esconder/mostrar bolões no site (um a um ou todos); ligar/desligar o site.
 - [ ] Aviso de bolão novo por push para visitantes (agrupado, no máx. 1 a cada 3 h, nunca entre 22 h e 8 h).
 - [ ] Logo da lotérica (upload) usado no site e nas artes.
-- [ ] Reserva de bolão de BALCÃO (Bolão CAIXA registrado no TFL que não foi para o Marketplace): o site só reserva
+- [x] Reserva de bolão de BALCÃO (Bolão CAIXA registrado no TFL que não foi para o Marketplace): o site só reserva
       pelo WhatsApp, com o aviso de que a cota só vale depois da confirmação da loja. Bolão informal (fora do terminal):
       NUNCA (a permissionária só presta serviços autorizados pela CAIXA; decisão do Gabriel em 30/11/2026).
 - [x] Palpite da sorte (raspar para ver números aleatórios), com aviso de que não aumenta a chance.

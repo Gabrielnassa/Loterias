@@ -6,6 +6,7 @@ import { GET as getArte } from '../app/api/artes/[tipo]/route';
 import { POST as postEvento } from '../app/api/site/[slug]/evento/route';
 import { GET as getDominio } from '../app/api/site/dominio/route';
 import { slugDoDominio } from '../lib/site-dominio';
+import { atualizarBolaoBalcao, boloesBalcao, criarBolaoBalcao } from '../lib/balcao';
 import sitemap from '../app/sitemap';
 import { renderizarPng, TIPOS_ARTE } from '../lib/artes';
 import { dadosDaArte } from '../lib/artes-dados';
@@ -129,6 +130,21 @@ suite('site e artes no Postgres (seed)', () => {
     process.env.RADAR_SITE_URL = urlAntes;
     if (bancoAntes === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = bancoAntes;
+  });
+
+  it('bolão de balcão: só com a declaração de registro no terminal; aparece para reserva e some sem cotas', async () => {
+    const d = { modalidade: 'mega-sena', concurso: '3090', jogos: '4', numeros: '7', cotas: '10', disponiveis: '8', sorteioEm: '2026-11-25T20:00:00Z' };
+    await expect(criarBolaoBalcao(pg, '980011', d)).rejects.toThrow(/registrado no terminal/);
+    await criarBolaoBalcao(pg, '980011', { ...d, registradoNoTerminal: 'on' });
+    let lista = await boloesBalcao(pg, '980011', { soNoSite: true });
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({ modalidade: 'mega-sena', concurso: 3090, disponiveis: 8, cotasTotal: 10, noSite: true });
+    expect(lista[0]!.valorCota).toBeGreaterThan(lista[0]!.valorCotaBase);
+    await atualizarBolaoBalcao(pg, '980011', lista[0]!.id, { disponiveis: 0 });
+    expect(await boloesBalcao(pg, '980011', { soNoSite: true })).toHaveLength(0);
+    await expect(atualizarBolaoBalcao(pg, '980011', lista[0]!.id, { disponiveis: 11 })).rejects.toThrow();
+    lista = await boloesBalcao(pg, '980011');
+    expect(lista[0]!.disponiveis).toBe(0);
   });
 
   it('grava o site, conta eventos em site_eventos e lê os bolões com os jogos do banco', async () => {

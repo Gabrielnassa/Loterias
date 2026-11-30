@@ -35,7 +35,7 @@ export const TELAS: readonly Tela[] = [
   { id: 'minha-sugestoes', nome: 'Sugestões (franquia e formatos)', grupo: 'Minha lotérica', rotas: ['/minha/sugestoes', '/api/minha/sugestoes'] },
   { id: 'minha-simulador', nome: 'Simulador de posição', grupo: 'Minha lotérica', rotas: ['/minha/simulador', '/api/minha/simulador'] },
   { id: 'minha-cronometro', nome: 'Cronômetro da abertura', grupo: 'Minha lotérica', rotas: ['/minha/cronometro'] },
-  { id: 'minha-site', nome: 'Meu site', grupo: 'Minha lotérica', rotas: ['/minha/site', '/api/minha/site'] },
+  { id: 'minha-site', nome: 'Meu site', grupo: 'Minha lotérica', rotas: ['/minha/site', '/api/minha/site', '/api/minha/balcao'] },
   { id: 'minha-midias', nome: 'Mídias (artes)', grupo: 'Minha lotérica', rotas: ['/minha/midias', '/api/artes'] },
   { id: 'ferramentas', nome: 'Calendário, simulador de bolões e Loteca', grupo: 'Ferramentas', rotas: ['/calendario', '/simulador', '/loteca', '/api/calendario', '/api/simulador', '/api/loteca'] },
   { id: 'gestao-caixa', nome: 'Caixas (TFL e extras) e fechamento diário', grupo: 'Gestão da loja', rotas: ['/gestao/caixas', '/api/gestao/caixas'] },

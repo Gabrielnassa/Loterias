@@ -485,6 +485,24 @@ export const configSistema = pgTable('config_sistema', {
   criadoEm: tz('criado_em').notNull().defaultNow(),
 });
 
+// Bolões de balcão no site (0015_boloes_balcao.sql)
+export const boloesBalcao = pgTable('boloes_balcao', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  lotericaId: id64('loterica_id').notNull(),
+  modalidadeId: smallint('modalidade_id').notNull(),
+  concurso: integer('concurso').notNull(),
+  jogos: integer('jogos').notNull(),
+  numeros: integer('numeros').notNull(),
+  cotasTotal: integer('cotas_total').notNull(),
+  cotasDisponiveis: integer('cotas_disponiveis').notNull(),
+  valorCota: numeric('valor_cota', { precision: 10, scale: 2 }).notNull(),
+  sorteioEm: tz('sorteio_em').notNull(),
+  registradoNoTerminal: boolean('registrado_no_terminal').notNull(),
+  ativo: boolean('ativo').notNull().default(true),
+  criadoEm: tz('criado_em').notNull().defaultNow(),
+  atualizadoEm: tz('atualizado_em').notNull().defaultNow(),
+});
+
 export const todasAsTabelas = {
   modalidades,
   lotericas,
@@ -519,4 +537,5 @@ export const todasAsTabelas = {
   gestaoRegistros,
   chavesApi,
   configSistema,
+  boloesBalcao,
 };
