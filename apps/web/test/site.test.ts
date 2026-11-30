@@ -84,7 +84,7 @@ describe('artes com Satori', () => {
       expect(JSON.stringify(no)).toContain('Lotérica Trevo de Ouro');
       expect(tamanhoPng(await renderizarPng(no))).toEqual(tipo === 'story' ? [1080, 1920] : [1080, 1080]);
       // sem banco: dados de demonstração (bolões e story vêm da vitrine simulada; balcão e "corre amanhã" do que foi digitado/calendário)
-      if (!['boloes', 'story', 'balcao', 'amanha'].includes(tipo)) expect(demonstracao).toBe(true);
+      if (!['boloes', 'story', 'balcao', 'amanha', 'semana'].includes(tipo)) expect(demonstracao).toBe(true);
     }
   });
   it('balcão: cota pelo simulador (com tarifa) e recusa bolão fora das regras', async () => {

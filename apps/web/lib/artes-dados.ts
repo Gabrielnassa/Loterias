@@ -1,9 +1,10 @@
-import { diaSP, ehModalidade, jogosEmDestaque, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
+import { diaSP, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
-import { arteAdesivo, arteAmanha, arteBalcao, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, ESTILOS_BALCAO, type EstiloBalcao, type Marca, type TipoArte } from './artes';
+import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, ESTILOS_BALCAO, type EstiloBalcao, type Marca, type TipoArte } from './artes';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
-import { fmtDataLonga, fmtHora } from './formato';
+import { referenciasConcursos } from './calendario';
+import { DIAS_SEMANA, fmtDataCurta, fmtDataLonga, fmtHora } from './formato';
 import { conferenciaMkp, minhaLoterica } from './minha';
 import { boloesDoSite, logoDoSite, saiuAquiDaLoja, sitesConhecidos } from './site';
 
@@ -112,6 +113,15 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
     const sorteio = m ? quando(new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00-03:00`)) : null;
     const estilo: EstiloBalcao = (ESTILOS_BALCAO as string[]).includes(o.estilo ?? '') ? (o.estilo as EstiloBalcao) : 'faixa';
     return { demonstracao: false, no: arteBalcao({ modalidade: mod, concurso: n(o.concurso, 0), jogos, numeros, cotas, valorCota: valorCotaComTarifa(sim.valorCota), sorteio }, estilo, marca) };
+  }
+  if (tipo === 'semana') {
+    const hoje = diaSP(fonte.agora());
+    const dias = proximosSorteios(hoje, 7, await referenciasConcursos(fonte));
+    const rotulo = (dia: string) => `${DIAS_SEMANA[new Date(`${dia}T15:00:00Z`).getUTCDay() === 0 ? 6 : new Date(`${dia}T15:00:00Z`).getUTCDay() - 1]} ${fmtDataCurta(dia)}`;
+    return {
+      demonstracao: false,
+      no: arteSemana({ periodo: `${fmtDataCurta(dias[0]!.dia)} a ${fmtDataCurta(dias.at(-1)!.dia)}`, dias: dias.map((d) => ({ rotulo: rotulo(d.dia), sorteios: d.sorteios.filter((s) => s.modalidade !== 'loteca').map((s) => ({ modalidade: s.modalidade, numero: s.numero, destaque: s.destaque })) })) }, marca),
+    };
   }
   if (tipo === 'amanha') {
     const amanha = somarDias(diaSP(fonte.agora()), 1);

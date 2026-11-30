@@ -74,3 +74,4 @@ export * from './midias/etiquetas';
 export * from './simulador/bolao';
 export * from './loteca/marcacao';
 export * from './calendario/sorteios';
+export * from './calendario/especiais';

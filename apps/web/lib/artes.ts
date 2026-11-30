@@ -10,8 +10,8 @@ import { NOME_MODALIDADE } from './formato';
  * Design próprio do Radar (faixa com a cor da loteria, bolas brancas, rodapé com a marca da
  * lotérica). Tipos: resultado do sorteio, bolões disponíveis, bolão premiado e "Saiu aqui!".
  */
-export type TipoArte = 'resultado' | 'boloes' | 'premiado' | 'saiu-aqui' | 'adesivo' | 'story' | 'balcao' | 'amanha';
-export const TIPOS_ARTE: TipoArte[] = ['resultado', 'boloes', 'premiado', 'saiu-aqui', 'adesivo', 'story', 'balcao', 'amanha'];
+export type TipoArte = 'resultado' | 'boloes' | 'premiado' | 'saiu-aqui' | 'adesivo' | 'story' | 'balcao' | 'amanha' | 'semana';
+export const TIPOS_ARTE: TipoArte[] = ['resultado', 'boloes', 'premiado', 'saiu-aqui', 'adesivo', 'story', 'balcao', 'amanha', 'semana'];
 /** Story (1080 x 1920); as outras são quadradas (1080 x 1080). */
 export const ALTURA_ARTE: Partial<Record<TipoArte, number>> = { story: 1920 };
 
@@ -375,4 +375,36 @@ export function arteAmanha(d: DadosAmanha, marca: Marca): No {
   );
   const corpo = d.itens.length ? h('div', { flexDirection: 'column' }, ...linhas) : h('div', { fontSize: 44 }, 'Sem sorteio amanhã. Aproveite para garantir a sua cota!');
   return moldura(cor, 'Corre amanhã', 'Prêmios de amanhã', d.dia, corpo, marca);
+}
+
+export interface DadosSemana {
+  /** "30/11 a 06/12" */
+  periodo: string;
+  dias: { rotulo: string; sorteios: { modalidade: ModalidadeSlug; numero: number | null; destaque: string | null }[] }[];
+}
+
+/** Sorteios dos próximos 7 dias (calendário para salvar como imagem). */
+export function arteSemana(d: DadosSemana, marca: Marca): No {
+  const linhas = d.dias.map((dia) =>
+    h(
+      'div',
+      { alignItems: 'flex-start', gap: 18, padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.18)' },
+      h('div', { width: 140, fontSize: 25, fontWeight: 700, flexShrink: 0 }, dia.rotulo),
+      h(
+        'div',
+        { flexWrap: 'wrap', gap: 9, flex: 1 },
+        ...(dia.sorteios.length
+          ? dia.sorteios.map((s) =>
+              h(
+                'div',
+                { alignItems: 'center', gap: 7, fontSize: 21, ...(s.destaque ? { backgroundColor: 'rgba(255,255,255,0.92)', color: '#0f172a', borderRadius: 12, padding: '2px 10px', fontWeight: 700 } : {}) },
+                h('div', { width: 16, height: 16, borderRadius: 16, backgroundColor: MODALIDADES[s.modalidade].cor, border: '2px solid white' }),
+                `${NOME_MODALIDADE[s.modalidade]}${s.numero ? ` ${s.numero}` : ''}${s.destaque ? ` · ${s.destaque.replace(' (prêmio reforçado)', '')}` : ''}`,
+              ),
+            )
+          : [h('div', { fontSize: 24, opacity: 0.7 }, 'sem sorteio')]),
+      ),
+    ),
+  );
+  return moldura('#1e3a5f', 'Calendário', 'Sorteios da semana', d.periodo, h('div', { flexDirection: 'column' }, ...linhas), marca);
 }
