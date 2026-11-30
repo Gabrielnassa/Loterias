@@ -4,6 +4,8 @@ import { semearHistoricoSimulado } from '@radar/db/seed';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { GET as getArte } from '../app/api/artes/[tipo]/route';
 import { POST as postEvento } from '../app/api/site/[slug]/evento/route';
+import { GET as getDominio } from '../app/api/site/dominio/route';
+import { slugDoDominio } from '../lib/site-dominio';
 import sitemap from '../app/sitemap';
 import { renderizarPng, TIPOS_ARTE } from '../lib/artes';
 import { dadosDaArte } from '../lib/artes-dados';
@@ -96,15 +98,37 @@ const suite = URL ? describe : describe.skip;
 suite('site e artes no Postgres (seed)', () => {
   let sql: Sql;
   let pg: FontePostgresRaioX;
+  let urlBanco = '';
   const ATE = horarioSP(2026, 11, 21, 12, 0);
   beforeAll(async () => {
-    sql = criarSql(await recriarBancoDeTeste(URL!, 'radar_teste_site'), { max: 4 });
+    urlBanco = await recriarBancoDeTeste(URL!, 'radar_teste_site');
+    sql = criarSql(urlBanco, { max: 4 });
     await migrar(sql, () => {});
     await semearHistoricoSimulado(criarDb(sql), { ate: ATE, semanas: 2, nLotericas: 80 });
     pg = new FontePostgresRaioX(sql, () => ATE, { minhaLoterica: '980011' });
   }, 120_000);
   afterAll(async () => {
     await sql?.end();
+  });
+
+  it('pixel, tag do Google e domínio próprio: grava validado, o domínio leva ao slug e o Caddy só certifica os cadastrados', async () => {
+    const urlAntes = process.env.RADAR_SITE_URL;
+    const bancoAntes = process.env.DATABASE_URL;
+    process.env.RADAR_SITE_URL = 'https://radar.exemplo.com.br';
+    process.env.DATABASE_URL = urlBanco;
+    const base = { slug: 'trevo-de-ouro', whatsapp: '11 98888-7777' };
+    const site = await salvarSite(pg, '980011', { ...base, pixelMeta: '1234567890123456', tagGoogle: 'g-abc123xyz', dominio: 'https://Bolao.TrevoDeOuro.com.br/' });
+    expect(site).toMatchObject({ pixelMeta: '1234567890123456', tagGoogle: 'G-ABC123XYZ', dominio: 'bolao.trevodeouro.com.br' });
+    expect(await slugDoDominio('bolao.trevodeouro.com.br')).toBe('trevo-de-ouro');
+    expect(await slugDoDominio('radar.exemplo.com.br')).toBeNull();
+    expect((await getDominio(new Request('http://web:3000/api/site/dominio?domain=bolao.trevodeouro.com.br'))).status).toBe(200);
+    expect((await getDominio(new Request('http://web:3000/api/site/dominio?domain=qualquer.com.br'))).status).toBe(404);
+    await expect(salvarSite(pg, '980011', { ...base, pixelMeta: 'abc' })).rejects.toThrow(/Pixel/);
+    await expect(salvarSite(pg, '980011', { ...base, dominio: 'loja.radar.exemplo.com.br' })).rejects.toThrow(/próprio sistema/);
+    await salvarSite(pg, '980011', base);
+    process.env.RADAR_SITE_URL = urlAntes;
+    if (bancoAntes === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = bancoAntes;
   });
 
   it('grava o site, conta eventos em site_eventos e lê os bolões com os jogos do banco', async () => {

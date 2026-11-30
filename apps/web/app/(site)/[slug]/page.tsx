@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Consentimento } from '@/components/site/Consentimento';
 import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: titulo },
     description: descricao,
-    ...(base() ? { metadataBase: new URL(base()), alternates: { canonical: `/${slug}` } } : {}),
+    // com domínio próprio, o endereço canônico é ele (a busca do Google indexa um só)
+    ...(site.dominio ? { metadataBase: new URL(`https://${site.dominio}`), alternates: { canonical: '/' } } : base() ? { metadataBase: new URL(base()), alternates: { canonical: `/${slug}` } } : {}),
     openGraph: { title: titulo, description: descricao, type: 'website', locale: 'pt_BR', siteName: l.nome },
     robots: { index: true, follow: true },
   };
@@ -164,6 +166,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
           <footer className="site-suave space-y-1 pt-8 text-xs">
             <p>Bolões oficiais das Loterias CAIXA. O valor da cota inclui a tarifa de serviço de até 35%. Chances pelas tabelas oficiais (aproximadas para vários jogos).</p>
             <p>Aposte com responsabilidade. Proibido para menores de 18 anos.</p>
+            <Consentimento slug={site.slug} pixelMeta={site.pixelMeta ?? null} tagGoogle={site.tagGoogle ?? null} nome={site.loterica.nome} />
           </footer>
         </main>
       </Carrinho>

@@ -7,6 +7,9 @@ import {
   linkCaixaLoterica,
   metricasDoSite,
   normalizarCodigoLoterica,
+  normalizarDominio,
+  normalizarPixelMeta,
+  normalizarTagGoogle,
   normalizarWhatsapp,
   slugDoNome,
   slugValido,
@@ -42,6 +45,11 @@ export interface ConfigSite {
   sobre: string | null;
   tema: TemaSite;
   linkCaixa: string;
+  /** Pixel da Meta e tag do Google: só carregam depois do consentimento do visitante. */
+  pixelMeta?: string | null;
+  tagGoogle?: string | null;
+  /** Domínio próprio (ex.: bolao.minhaloterica.com.br). */
+  dominio?: string | null;
   origem: 'banco' | 'configuracao' | 'padrao';
   siteId: number | null;
 }
@@ -60,6 +68,9 @@ export interface BolaoPublico extends BolaoDoSite {
 interface SiteEnv {
   codigo: string;
   slug?: string;
+  pixelMeta?: string;
+  tagGoogle?: string;
+  dominio?: string;
   whatsapp?: string;
   instagram?: string;
   endereco?: string;
@@ -87,12 +98,12 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
   const porCodigo = new Map<string, ConfigSite>();
   const s = sql(fonte);
   if (s) {
-    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
-      select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
+    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
+      select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
       from sites s join lotericas l on l.id = s.loterica_id where s.ativo`;
     for (const r of rs) {
       const loterica: LotericaRef = { codigoCaixa: r.codigo_caixa, nome: r.nome, cidade: r.cidade, uf: r.uf, ...(r.bairro ? { bairro: r.bairro } : {}) };
-      const c: ConfigSite = { slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), origem: 'banco', siteId: Number(r.id) };
+      const c: ConfigSite = { slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, origem: 'banco', siteId: Number(r.id) };
       out.set(c.slug, c);
       porCodigo.set(r.codigo_caixa, c);
     }
@@ -105,7 +116,7 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
     const l = await ref(codigo);
     if (!l) continue;
     const slug = e.slug && slugValido(e.slug) ? e.slug : slugDoNome(l.nome);
-    const c: ConfigSite = { slug, loterica: l, whatsapp: normalizarWhatsapp(e.whatsapp), instagram: e.instagram?.replace(/^@/, '') ?? null, endereco: e.endereco ?? null, horario: e.horario ?? null, sobre: e.sobre ?? null, tema: tema(e.tema), linkCaixa: linkCaixaLoterica(codigo, e.linkCaixa), origem: 'configuracao', siteId: null };
+    const c: ConfigSite = { slug, loterica: l, whatsapp: normalizarWhatsapp(e.whatsapp), instagram: e.instagram?.replace(/^@/, '') ?? null, endereco: e.endereco ?? null, horario: e.horario ?? null, sobre: e.sobre ?? null, tema: tema(e.tema), linkCaixa: linkCaixaLoterica(codigo, e.linkCaixa), pixelMeta: e.pixelMeta ?? null, tagGoogle: e.tagGoogle ?? null, dominio: e.dominio ?? null, origem: 'configuracao', siteId: null };
     out.set(slug, c);
     porCodigo.set(codigo, c);
   }
@@ -230,6 +241,9 @@ export interface DadosSite {
   sobre?: string | null;
   tema?: string | null;
   slug?: string | null;
+  pixelMeta?: string | null;
+  tagGoogle?: string | null;
+  dominio?: string | null;
 }
 
 /** Grava (cria ou atualiza) o site de uma lotérica do dono no banco. */
@@ -240,10 +254,18 @@ export async function salvarSite(fonte: FonteDadosRaioX, codigo: string, d: Dado
   const slug = d.slug && slugValido(d.slug) ? d.slug : (atual?.slug ?? slugDoNome(codigo));
   const [l] = await s<{ id: string }[]>`select id::text from lotericas where codigo_caixa = ${codigo}`;
   if (!l) throw new Error(`lotérica ${codigo} ainda não está no banco`);
+  const pixel = normalizarPixelMeta(d.pixelMeta);
+  const google = normalizarTagGoogle(d.tagGoogle);
+  const dominio = normalizarDominio(d.dominio, process.env.RADAR_SITE_URL);
+  if (dominio) {
+    const [outro] = await s<{ n: number }[]>`select count(*)::int as n from sites where dominio = ${dominio} and loterica_id <> ${l.id}::bigint`;
+    if (outro?.n) throw new Error('esse domínio já está em uso por outro site');
+  }
   await s`
-    insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema)
-    values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)})
+    insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio)
+    values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio})
     on conflict (loterica_id) do update set slug = excluded.slug, whatsapp = excluded.whatsapp, instagram = excluded.instagram, endereco = excluded.endereco,
-      horario = excluded.horario, sobre = excluded.sobre, tema = excluded.tema, atualizado_em = now()`;
+      horario = excluded.horario, sobre = excluded.sobre, tema = excluded.tema, pixel_meta = excluded.pixel_meta, tag_google = excluded.tag_google,
+      dominio = excluded.dominio, atualizado_em = now()`;
   return (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo)!;
 }

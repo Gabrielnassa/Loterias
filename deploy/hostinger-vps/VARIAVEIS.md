@@ -126,6 +126,12 @@ hPanel: o volume está no mesmo disco.
 Todos com `restart: unless-stopped` (menos o `migrate`, que roda a cada implantação) e logs limitados a 30 MB por
 serviço.
 
+## Domínio próprio do site de uma lotérica
+
+Não precisa de variável. Em **Meu site › Domínio próprio**, cadastre o domínio (ex.: `bolao.minhaloterica.com.br`) e,
+no DNS dele, crie um **CNAME** para o `DOMINIO` deste sistema (ou um registro **A** para o IP do VPS). O Caddy só pede o
+certificado HTTPS de domínios cadastrados (pergunta ao sistema antes). Nesse domínio só abre o site da lotérica.
+
 ## Primeira conta
 
 Abra `https://DOMINIO/cadastro`. Com `RADAR_EMAIL=console`, o link de confirmação aparece no log do serviço `web`

@@ -1,6 +1,7 @@
 import { classificarRota, TELAS } from '@radar/core';
 import { NextResponse, type NextRequest } from 'next/server';
 import { modoContas, repositorioContas } from './lib/contas/ativo';
+import { podeSerDominioProprio, slugDoDominio } from './lib/site-dominio';
 import { CABECALHO_CONTEXTO, codificarContexto, contextoDoToken, COOKIE_SESSAO, type ContextoSessao } from './lib/contas/sessao';
 
 /**
@@ -12,6 +13,22 @@ import { CABECALHO_CONTEXTO, codificarContexto, contextoDoToken, COOKIE_SESSAO, 
  * - POST de outro site é recusado (Origin diferente), além do cookie SameSite=Lax.
  */
 export async function middleware(req: NextRequest) {
+  // domínio próprio do site de uma lotérica: só o site dela (e a API do site) responde nele
+  const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(':')[0]!.toLowerCase();
+  if (host && podeSerDominioProprio(host)) {
+    const slug = await slugDoDominio(host);
+    if (slug) {
+      const p = req.nextUrl.pathname;
+      const r = (u: URL) => {
+        const res = NextResponse.rewrite(u);
+        res.headers.set('Content-Security-Policy', `frame-ancestors 'self'`);
+        return res;
+      };
+      if (p === '/' || p === `/${slug}`) return r(new URL(`/${slug}${req.nextUrl.search}`, req.url));
+      if (p.startsWith('/api/site/') || p.startsWith('/api/artes/')) return NextResponse.next();
+      return NextResponse.redirect(new URL('/', req.url));
+    }
+  }
   const caminho = req.nextUrl.pathname;
   const { acesso, tela } = classificarRota(caminho);
   const cab = new Headers(req.headers);

@@ -164,3 +164,39 @@ export function metricasDoSite(eventos: readonly EventoSite[]): MetricasSite {
     porDia: [...dias.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([dia, a]) => ({ dia, visitas: a.visitas, pessoas: a.pessoas.size, whatsapp: a.whatsapp, caixa: a.caixa, carrinho: a.carrinho })),
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pixel de anúncios e domínio próprio do site público
+
+/** ID do Pixel da Meta (só dígitos, 6 a 20). Vazio = sem pixel; inválido = erro. */
+export function normalizarPixelMeta(v: string | null | undefined): string | null {
+  const s = (v ?? '').replace(/\s+/g, '');
+  if (!s) return null;
+  if (!/^\d{6,20}$/.test(s)) throw new Error('ID do Pixel da Meta inválido: só números (ex.: 1234567890123456)');
+  return s;
+}
+
+/** Tag do Google (Analytics G-..., Ads AW-..., ou GT-...). */
+export function normalizarTagGoogle(v: string | null | undefined): string | null {
+  const s = (v ?? '').trim().toUpperCase();
+  if (!s) return null;
+  if (!/^(G|AW|GT)-[A-Z0-9]{4,20}$/.test(s)) throw new Error('Tag do Google inválida (ex.: G-ABC123XYZ ou AW-123456789)');
+  return s;
+}
+
+/**
+ * Domínio próprio do site (ex.: bolao.minhaloterica.com.br). Aceita colado com https:// e barra no fim.
+ * Não aceita IP, porta, caminho nem o domínio do próprio sistema.
+ */
+export function normalizarDominio(v: string | null | undefined, dominioDoSistema?: string | null): string | null {
+  let s = (v ?? '').trim().toLowerCase();
+  if (!s) return null;
+  s = s.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  const rotulo = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
+  if (!new RegExp(`^${rotulo}(\\.${rotulo})+$`).test(s) || /^\d+(\.\d+){3}$/.test(s) || !/[a-z]/.test(s.split('.').at(-1)!)) {
+    throw new Error('domínio inválido: use só o nome, ex.: bolao.minhaloterica.com.br');
+  }
+  const sistema = (dominioDoSistema ?? '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
+  if (sistema && (s === sistema || s.endsWith(`.${sistema}`))) throw new Error('esse é o domínio do próprio sistema: use um domínio seu');
+  return s;
+}

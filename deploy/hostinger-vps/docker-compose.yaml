@@ -144,7 +144,8 @@ services:
       start_period: 60s
 
   caddy:
-    # HTTPS automático (Let's Encrypt) para DOMINIO; o DNS do domínio precisa apontar para este servidor
+    # HTTPS automático (Let's Encrypt) para DOMINIO e para os domínios próprios cadastrados nos sites;
+    # o DNS de cada domínio precisa apontar para este servidor
     image: caddy:2.10-alpine
     restart: unless-stopped
     <<: *logs
@@ -167,8 +168,15 @@ services:
       - |
         set -e
         {
-          if [ -n "$${EMAIL_ACME:-}" ]; then printf '{\n\temail %s\n}\n\n' "$$EMAIL_ACME"; fi
+          echo '{'
+          if [ -n "$${EMAIL_ACME:-}" ]; then printf '\temail %s\n' "$$EMAIL_ACME"; fi
           cat <<'CADDY'
+            # domínios próprios dos sites das lotéricas: certificado só para os cadastrados no sistema
+            on_demand_tls {
+                ask http://web:3000/api/site/dominio
+            }
+        }
+
         {$$DOMINIO} {
             encode zstd gzip
             header {
@@ -185,6 +193,27 @@ services:
                 output stdout
                 format console
             }
+        }
+
+        # site público de uma lotérica no domínio dela (ex.: bolao.minhaloterica.com.br)
+        https:// {
+            tls {
+                on_demand
+            }
+            encode zstd gzip
+            header {
+                Strict-Transport-Security "max-age=31536000"
+                X-Content-Type-Options "nosniff"
+                -Server
+            }
+            reverse_proxy web:3000 {
+                header_up X-Forwarded-Proto {scheme}
+                header_up X-Forwarded-Host {host}
+            }
+        }
+
+        http:// {
+            redir https://{host}{uri} 308
         }
         CADDY
         } > /etc/caddy/Caddyfile

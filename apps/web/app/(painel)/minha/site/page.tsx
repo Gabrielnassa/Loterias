@@ -32,7 +32,16 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           Endereço:{' '}
           <a className="link" href={`/${site.slug}`} target="_blank" rel="noopener noreferrer">
             /{site.slug}
-          </a>{' '}
+          </a>
+          {site.dominio ? (
+            <>
+              {' '}
+              e{' '}
+              <a className="link" href={`https://${site.dominio}`} target="_blank" rel="noopener noreferrer">
+                {site.dominio}
+              </a>
+            </>
+          ) : null}{' '}
           · temas:{' '}
           {(['classico', 'noite', 'sorte'] as const).map((t) => (
             <a key={t} className="link mr-2" href={`/${site.slug}?tema=${t}`} target="_blank" rel="noopener noreferrer">
@@ -81,6 +90,21 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
               <option value="noite">Noite (escuro)</option>
               <option value="sorte">Sorte (verde)</option>
             </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Domínio próprio (opcional)</span>
+            <input name="dominio" defaultValue={site.dominio ?? ''} placeholder="bolao.suafachada.com.br" className="campo" disabled={!editavel} />
+            <span className="text-xs text-zinc-500">No DNS do domínio, crie um CNAME para o endereço deste sistema (ou um registro A para o IP do servidor). O HTTPS sai sozinho em alguns minutos.</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">ID do Pixel da Meta (opcional)</span>
+            <input name="pixelMeta" defaultValue={site.pixelMeta ?? ''} placeholder="1234567890123456" inputMode="numeric" className="campo" disabled={!editavel} />
+            <span className="text-xs text-zinc-500">Para anúncios no Instagram/Facebook. Só carrega depois que o visitante aceita o aviso de cookies (LGPD).</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Tag do Google (opcional)</span>
+            <input name="tagGoogle" defaultValue={site.tagGoogle ?? ''} placeholder="G-ABC123XYZ" className="campo" disabled={!editavel} />
+            <span className="text-xs text-zinc-500">Google Analytics (G-…) ou Google Ads (AW-…). Também só depois do aceite.</span>
           </label>
           <label className="flex flex-col gap-1 md:col-span-2">
             <span className="rotulo">Sobre a lotérica</span>
