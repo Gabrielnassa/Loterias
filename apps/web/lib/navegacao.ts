@@ -67,6 +67,7 @@ export const MENU: GrupoMenu[] = [
     icone: 'mercado',
     itens: [
       { href: '/mercado', titulo: 'Monitoramento', busca: 'vitrine ao vivo previsão retrato ticket' },
+      { href: '/mercado/vai-zerar', titulo: 'Vai zerar?', busca: 'previsão sobra fechamento recomendação abrir bolão' },
       { href: '/mercado/vitrine', titulo: 'Bolões abertos', busca: 'vitrine à venda bolões das lotéricas página posição' },
       { href: '/mercado/filas', titulo: 'Filas', busca: 'fila páginas formatos faixas' },
       { href: '/estatisticas', titulo: 'Estatísticas', busca: 'panorama loterias lotéricas top 10 ficha' },

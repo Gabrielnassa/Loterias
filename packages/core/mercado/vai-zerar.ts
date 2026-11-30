@@ -1,0 +1,61 @@
+import type { Previsao } from './previsao';
+
+/**
+ * "Vai zerar?": transforma a previsão de fechamento (concursos parecidos) num veredito simples por concurso e
+ * numa recomendação para quem pensa em abrir mais bolão.
+ *  - ainda cedo: menos de 25% da janela de vendas (a previsão oscila muito);
+ *  - deve zerar: em 70% ou mais dos parecidos a sobra, aplicada ao que está à venda agora, some (ou a faixa toda é 0);
+ *  - deve sobrar: em 30% ou menos zera e até o melhor cenário sobra;
+ *  - em aberto: o resto.
+ * Recomendação: deve zerar = bom para abrir; deve sobrar com mais de 30% do R$ à venda sobrando = evitar; senão, com cuidado.
+ * Maturidade: firme a partir da metade da janela.
+ */
+export type VereditoZerar = 'deve-zerar' | 'em-aberto' | 'deve-sobrar' | 'ainda-cedo';
+export type RecomendacaoAbrir = 'bom-para-abrir' | 'com-cuidado' | 'evitar';
+
+export interface AvaliacaoZerar {
+  veredito: VereditoZerar;
+  recomendacao: RecomendacaoAbrir;
+  maturidade: 'cedo' | 'firme';
+  /** Fração dos concursos parecidos em que zeraria (0 a 1); null sem previsão. */
+  chanceZerar: number | null;
+  /** R$ que deve sobrar / R$ à venda agora. */
+  pctValorSobra: number | null;
+  explicacao: string;
+}
+
+export const LIMITES_ZERAR = { cedo: 0.25, firme: 0.5, zera: 0.7, sobra: 0.3, evitar: 0.3 } as const;
+
+export function avaliarZerar(i: { fracao: number; cotasAVenda: number; valorAVenda: number; previsao: Previsao | null }, l = LIMITES_ZERAR): AvaliacaoZerar {
+  const maturidade = i.fracao >= l.firme ? 'firme' : 'cedo';
+  if (i.cotasAVenda <= 0) {
+    return { veredito: 'deve-zerar', recomendacao: 'bom-para-abrir', maturidade, chanceZerar: 1, pctValorSobra: 0, explicacao: 'Nada à venda agora: tudo o que entrou já vendeu.' };
+  }
+  const p = i.previsao;
+  const parecidos = p?.parecidos ?? [];
+  const chanceZerar = parecidos.length ? parecidos.filter((x) => x.razaoCotas * i.cotasAVenda < 0.5).length / parecidos.length : null;
+  const pctValorSobra = p && i.valorAVenda > 0 ? Math.min(1, Math.max(0, p.valorSobra.previsto / i.valorAVenda)) : null;
+  if (i.fracao < l.cedo || !p || chanceZerar === null) {
+    return {
+      veredito: 'ainda-cedo',
+      recomendacao: 'com-cuidado',
+      maturidade: 'cedo',
+      chanceZerar,
+      pctValorSobra,
+      explicacao: !p ? 'Ainda sem concursos parecidos suficientes para prever.' : 'Começo da janela de vendas: a previsão ainda oscila muito.',
+    };
+  }
+  let veredito: VereditoZerar;
+  if (chanceZerar >= l.zera || p.cotasSobra.max <= 0) veredito = 'deve-zerar';
+  else if (chanceZerar <= l.sobra && p.cotasSobra.min > 0) veredito = 'deve-sobrar';
+  else veredito = 'em-aberto';
+  const recomendacao: RecomendacaoAbrir = veredito === 'deve-zerar' ? 'bom-para-abrir' : veredito === 'deve-sobrar' && (pctValorSobra ?? 0) > l.evitar ? 'evitar' : 'com-cuidado';
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const explicacao =
+    veredito === 'deve-zerar'
+      ? `Em ${pct(chanceZerar)} dos concursos parecidos tudo o que está à venda agora teria vendido.`
+      : veredito === 'deve-sobrar'
+        ? `Só em ${pct(chanceZerar)} dos parecidos zeraria; devem sobrar de ${Math.round(p.cotasSobra.min).toLocaleString('pt-BR')} a ${Math.round(p.cotasSobra.max).toLocaleString('pt-BR')} cotas.`
+        : `Zeraria em ${pct(chanceZerar)} dos parecidos: pode ir para os dois lados.`;
+  return { veredito, recomendacao, maturidade, chanceZerar, pctValorSobra, explicacao };
+}

@@ -25,6 +25,7 @@ import {
   type BolaoAberto,
   type FiltroVitrine,
   concorrenciaPorLocal,
+  avaliarZerar,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -528,4 +529,20 @@ export async function concorrencia(fonte: FonteDadosRaioX, o: { nivel: 'bairro' 
     }
   }
   return { de, ate: agora, locais: concorrenciaPorLocal(lotericas, participacoes, { nivel: o.nivel, uf: o.uf, cidade: o.cidade ?? null, de, ate: agora, abertos }) };
+}
+
+/** "Vai zerar?": para cada concurso à venda, a previsão de fechamento e o veredito com a recomendação. */
+export async function vaiZerar(fonte: FonteDadosRaioX) {
+  const m = fonteMercado(fonte);
+  const agora = m.agora();
+  const concursos = await m.concursosAVenda(agora);
+  const itens = await Promise.all(
+    concursos.map(async (c) => {
+      const p = await previsaoDoConcurso(fonte, c.chave, { em: agora }).catch(() => null);
+      if (!p || !('estado' in p) || !p.estado) return null;
+      const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao });
+      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao };
+    }),
+  );
+  return { agora, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };
 }

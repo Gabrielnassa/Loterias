@@ -8,12 +8,13 @@ serviços do concorrente.
 Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = valor para a lotérica.
 
 ## 1. Vai zerar? (painel de decisão por loteria)
-- [ ] Tela `/mercado/vai-zerar`: por concurso à venda, veredito (deve zerar / em aberto / deve sobrar / ainda cedo),
+- [x] Tela `/mercado/vai-zerar`: por concurso à venda, veredito (deve zerar / em aberto / deve sobrar / ainda cedo),
       maturidade da previsão, recomendação para abrir bolão (bom / com cuidado / evitar), % do R$ que deve sobrar,
       chance de zerar, faixa de sobra, prazo de cadastro, quando olhar de novo. Regra pura no core + teste.
-- [ ] "Tamanho que vende": % de bolões que sobraram por faixa de cota (até 10, 10–25, 25–50, 50–100, >100), 30 dias.
+- [~] "Tamanho que vende": hoje mostra a sobra por faixa de cota nos concursos parecidos (dentro de cada card); falta a
+      visão dos últimos 30 dias por faixa (até 10, 10–25, 25–50, 50–100, >100).
 - [ ] "Horário de venda": venda por hora nas 24 h antes do fechamento (últimos 8 concursos), horas mais fortes.
-- [ ] Histórico de acerto da previsão (já existe o backtest: mostrar aqui).
+- [x] Histórico de acerto da previsão (backtest mostrado em cada card).
 
 ## 2. Site público da lotérica
 - [ ] Porta de entrada +18 (o visitante confirma; guardado no navegador). Nunca automatizar isso no coletor.
