@@ -4,6 +4,8 @@ import { ConfiraJogo } from '@/components/site/ConfiraJogo';
 import { Consentimento } from '@/components/site/Consentimento';
 import { PalpiteSorte } from '@/components/site/PalpiteSorte';
 import { PortaIdade } from '@/components/site/PortaIdade';
+import { AvisoBolaoNovo } from '@/components/site/AvisoBolaoNovo';
+import { chavePublicaVapid } from '@/lib/avisos/ativo';
 import { proximoEspecial } from '@/lib/inicio';
 import { boloesBalcao } from '@/lib/balcao';
 import { notFound } from 'next/navigation';
@@ -64,12 +66,13 @@ export default async function SitePublico({ params, searchParams }: Props) {
   if (!site.publicado) return <SiteEmPausa nome={l.nome} whatsapp={site.whatsapp} tema={site.tema} />;
   const temaAtivo: TemaSite = sp.tema && (TEMAS as string[]).includes(sp.tema) ? (sp.tema as TemaSite) : site.tema;
   const ordem: OrdemSite = sp.ordem === 'preco' || sp.ordem === 'restam' ? sp.ordem : 'concurso';
-  const [todos, resultados, premiados, balcao, saiuAqui] = await Promise.all([
+  const [todos, resultados, premiados, balcao, saiuAqui, chavePush] = await Promise.all([
     boloesDoSite(fonte, site).then((b) => boloesVisiveis(b, { mostrarBoloes: site.mostrarBoloes, ocultos: site.boloesOcultos })),
     ultimosResultados(fonte).catch(() => []),
     site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa).catch(() => []),
     boloesBalcao(fonte, l.codigoCaixa, { soNoSite: true }).catch(() => []),
     saiuAquiDaLoja(fonte, l, site.saiuAquiDias).catch(() => []),
+    site.avisosVisitantes && site.siteId !== null ? chavePublicaVapid().catch(() => null) : Promise.resolve(null),
   ]);
   const especial = proximoEspecial(fonte.agora());
   const canais = canaisDeVenda(site.formaVenda, !!site.whatsapp);
@@ -212,6 +215,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
           ) : null}
         </header>
         <main id="boloes" className="mx-auto max-w-5xl space-y-4 px-4 pb-40">
+          {chavePush ? <AvisoBolaoNovo slug={slug} chavePublica={chavePush} /> : null}
           <form method="get" className="site-cartao flex flex-wrap items-end gap-3 p-3">
             <label className="flex flex-col gap-1 text-sm">
               <span className="site-suave">Loteria</span>

@@ -6,7 +6,7 @@ import { fonteDeDados } from '@/lib/fonte-dados';
 import { boloesBalcao } from '@/lib/balcao';
 import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
-import { boloesDoSite, metricasDoSiteNoPeriodo, sitesConhecidos, urlLogo } from '@/lib/site';
+import { boloesDoSite, inscritosDoSite, metricasDoSiteNoPeriodo, sitesConhecidos, urlLogo } from '@/lib/site';
 import { estadoDaLoja, FORMAS_VENDA, linkComOrigem, NOME_FORMA_VENDA, ORIGENS_VISITA, textoHorarios, type OrigemVisita } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
   const editavel = fonte.tipo === 'postgres';
   const balcao = editavel ? await boloesBalcao(fonte, loja.codigoCaixa) : [];
   const boloesMkp = await boloesDoSite(fonte, site).catch(() => []);
+  const inscritos = await inscritosDoSite(fonte, site).catch(() => 0);
   const ocultos = new Set(site.boloesOcultos);
   const enderecoSite = `${process.env.RADAR_SITE_URL?.replace(/\/$/, '') ?? ''}/${site.slug}`;
   const logo = urlLogo(site);
@@ -178,6 +179,11 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
               ))}
             </select>
             <span className="text-xs text-zinc-500">Lista oficial de ganhadores da CAIXA (quando ela informa o nome da lotérica) e os seus bolões premiados.</span>
+          </label>
+          <label className="flex items-center gap-2 text-sm md:col-span-2">
+            <input type="hidden" name="avisosVisitantes" value="off" />
+            <input type="checkbox" name="avisosVisitantes" value="on" defaultChecked={site.avisosVisitantes} disabled={!editavel} />
+            Visitantes podem pedir aviso de bolão novo no celular ({fmtInt(inscritos)} {inscritos === 1 ? 'inscrito' : 'inscritos'}; no máximo 1 aviso a cada 3 h, nunca entre 22h e 8h)
           </label>
           <label className="flex items-center gap-2 text-sm md:col-span-2">
             <input type="hidden" name="mostrarPremios" value="off" />

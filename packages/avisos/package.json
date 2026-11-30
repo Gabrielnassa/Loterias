@@ -10,7 +10,8 @@
     "./postgres": "./postgres.ts",
     "./push": "./push.ts",
     "./despachar": "./despachar.ts",
-    "./gerar": "./gerar.ts"
+    "./gerar": "./gerar.ts",
+    "./visitantes": "./visitantes.ts"
   },
   "scripts": {
     "test": "vitest run",

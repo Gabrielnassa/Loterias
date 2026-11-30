@@ -298,9 +298,22 @@ export const sites = pgTable('sites', {
   logoEm: tz('logo_em'),
   // 0019: destaque "Saiu aqui!" (0 = desligado)
   saiuAquiDias: smallint('saiu_aqui_dias').notNull().default(30),
+  // 0020: aviso de bolão novo para visitantes inscritos
+  avisosVisitantes: boolean('avisos_visitantes').notNull().default(true),
+  visitantesAvisadosEm: tz('visitantes_avisados_em'),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: tz('criado_em').notNull().defaultNow(),
   atualizadoEm: tz('atualizado_em').notNull().defaultNow(),
+});
+
+export const siteInscricoes = pgTable('site_inscricoes', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  siteId: id64('site_id').notNull(),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  criadoEm: tz('criado_em').notNull().defaultNow(),
+  enviadoEm: tz('enviado_em'),
 });
 
 export const siteEventos = pgTable('site_eventos', {
@@ -562,6 +575,7 @@ export const todasAsTabelas = {
   rateios,
   sites,
   siteEventos,
+  siteInscricoes,
   usuarios,
   contas,
   contaLojas,

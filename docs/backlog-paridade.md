@@ -28,7 +28,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Topo com resumo (bolões à venda, cotas livres, maior prêmio) e contagem regressiva do próximo sorteio.
 - [x] Origem das visitas por link rastreado (`?o=wa`, `?o=ig`, `?o=fb`) nas métricas (sem IP, sem robôs).
 - [x] Esconder/mostrar bolões no site (um a um ou todos); ligar/desligar o site (pausa fora da busca).
-- [ ] Aviso de bolão novo por push para visitantes (agrupado, no máx. 1 a cada 3 h, nunca entre 22 h e 8 h).
+- [x] Aviso de bolão novo por push para visitantes (agrupado, no máx. 1 a cada 3 h, nunca entre 22 h e 8 h).
 - [x] Logo da lotérica (upload) usado no site, na prévia do link e nas artes.
 - [x] Reserva de bolão de BALCÃO (Bolão CAIXA registrado no TFL que não foi para o Marketplace): o site só reserva
       pelo WhatsApp, com o aviso de que a cota só vale depois da confirmação da loja. Bolão informal (fora do terminal):

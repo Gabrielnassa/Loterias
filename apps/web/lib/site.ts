@@ -85,6 +85,8 @@ export interface ConfigSite {
   logoEm: Date | null;
   /** Destaque "Saiu aqui!": prêmios dos últimos N dias (0 = desligado). */
   saiuAquiDias: number;
+  /** Visitantes podem pedir aviso de bolão novo (Web Push anônimo). */
+  avisosVisitantes: boolean;
   origem: 'banco' | 'configuracao' | 'padrao';
   siteId: number | null;
 }
@@ -135,7 +137,7 @@ function lerSitesEnv(): SiteEnv[] {
 const tema = (t: string | null | undefined): TemaSite => (t === 'noite' || t === 'sorte' ? t : 'classico');
 
 /** Opções do site quando nada foi configurado. */
-export const OPCOES_PADRAO = { formaVenda: 'ambos' as FormaVenda, aviso: null, horarios: { segSex: null, sabado: null, domingo: null }, publicado: true, mostrarBoloes: true, boloesOcultos: [] as string[], logoEm: null, saiuAquiDias: 30 };
+export const OPCOES_PADRAO = { formaVenda: 'ambos' as FormaVenda, aviso: null, horarios: { segSex: null, sabado: null, domingo: null }, publicado: true, mostrarBoloes: true, boloesOcultos: [] as string[], logoEm: null, saiuAquiDias: 30, avisosVisitantes: true };
 
 const faixaOuNada = (v: string | null | undefined) => {
   try {
@@ -152,16 +154,16 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
   const porCodigo = new Map<string, ConfigSite>();
   const s = sql(fonte);
   if (s) {
-    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; forma_venda: string; aviso: string | null; horario_seg_sex: string | null; horario_sabado: string | null; horario_domingo: string | null; publicado: boolean; mostrar_boloes: boolean; boloes_ocultos: string[]; logo_em: Date | string | null; saiu_aqui_dias: number; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
+    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; forma_venda: string; aviso: string | null; horario_seg_sex: string | null; horario_sabado: string | null; horario_domingo: string | null; publicado: boolean; mostrar_boloes: boolean; boloes_ocultos: string[]; logo_em: Date | string | null; saiu_aqui_dias: number; avisos_visitantes: boolean; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
       select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, s.razao_social, s.cnpj, s.mostrar_premios,
-        s.forma_venda, s.aviso, s.horario_seg_sex, s.horario_sabado, s.horario_domingo, s.publicado, s.mostrar_boloes, s.boloes_ocultos, case when s.logo is null then null else s.logo_em end as logo_em, s.saiu_aqui_dias,
+        s.forma_venda, s.aviso, s.horario_seg_sex, s.horario_sabado, s.horario_domingo, s.publicado, s.mostrar_boloes, s.boloes_ocultos, case when s.logo is null then null else s.logo_em end as logo_em, s.saiu_aqui_dias, s.avisos_visitantes,
         l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
       from sites s join lotericas l on l.id = s.loterica_id where s.ativo`;
     for (const r of rs) {
       const loterica: LotericaRef = { codigoCaixa: r.codigo_caixa, nome: r.nome, cidade: r.cidade, uf: r.uf, ...(r.bairro ? { bairro: r.bairro } : {}) };
       const c: ConfigSite = {
         slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, razaoSocial: r.razao_social, cnpj: r.cnpj, mostrarPremios: r.mostrar_premios,
-        formaVenda: ehFormaVenda(r.forma_venda) ? r.forma_venda : 'ambos', aviso: r.aviso, horarios: { segSex: r.horario_seg_sex, sabado: r.horario_sabado, domingo: r.horario_domingo }, publicado: r.publicado, mostrarBoloes: r.mostrar_boloes, boloesOcultos: r.boloes_ocultos ?? [], logoEm: r.logo_em ? new Date(r.logo_em) : null, saiuAquiDias: Number(r.saiu_aqui_dias),
+        formaVenda: ehFormaVenda(r.forma_venda) ? r.forma_venda : 'ambos', aviso: r.aviso, horarios: { segSex: r.horario_seg_sex, sabado: r.horario_sabado, domingo: r.horario_domingo }, publicado: r.publicado, mostrarBoloes: r.mostrar_boloes, boloesOcultos: r.boloes_ocultos ?? [], logoEm: r.logo_em ? new Date(r.logo_em) : null, saiuAquiDias: Number(r.saiu_aqui_dias), avisosVisitantes: r.avisos_visitantes,
         origem: 'banco', siteId: Number(r.id),
       };
       out.set(c.slug, c);
@@ -318,6 +320,8 @@ export interface DadosSite {
   publicado?: string | boolean | null;
   /** 0, 7, 15, 30, 60 ou 90. */
   saiuAquiDias?: string | number | null;
+  /** Formulário: 'on'/'off'; JSON: boolean. Ausente = mantém. */
+  avisosVisitantes?: string | boolean | null;
 }
 
 const marcado = (v: string | boolean | null | undefined, atual: boolean) => (v === undefined || v === null ? atual : v === true || v === 'on' || v === 'true');
@@ -347,14 +351,15 @@ export async function salvarSite(fonte: FonteDadosRaioX, codigo: string, d: Dado
   const saiuAqui = d.saiuAquiDias === undefined || d.saiuAquiDias === null || d.saiuAquiDias === '' ? (atual?.saiuAquiDias ?? 30) : ehPrazoSaiuAqui(d.saiuAquiDias) ? Number(d.saiuAquiDias) : 30;
   await s`
     insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio, razao_social, cnpj, mostrar_premios,
-      forma_venda, aviso, horario_seg_sex, horario_sabado, horario_domingo, publicado, saiu_aqui_dias)
+      forma_venda, aviso, horario_seg_sex, horario_sabado, horario_domingo, publicado, saiu_aqui_dias, avisos_visitantes)
     values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio}, ${d.razaoSocial?.trim() || null}, ${normalizarCnpj(d.cnpj)}, ${marcado(d.mostrarPremios, atual?.mostrarPremios ?? true)},
-      ${forma}, ${aviso}, ${h.segSex}, ${h.sabado}, ${h.domingo}, ${marcado(d.publicado, atual?.publicado ?? true)}, ${saiuAqui})
+      ${forma}, ${aviso}, ${h.segSex}, ${h.sabado}, ${h.domingo}, ${marcado(d.publicado, atual?.publicado ?? true)}, ${saiuAqui}, ${marcado(d.avisosVisitantes, atual?.avisosVisitantes ?? true)})
     on conflict (loterica_id) do update set slug = excluded.slug, whatsapp = excluded.whatsapp, instagram = excluded.instagram, endereco = excluded.endereco,
       horario = excluded.horario, sobre = excluded.sobre, tema = excluded.tema, pixel_meta = excluded.pixel_meta, tag_google = excluded.tag_google,
       dominio = excluded.dominio, razao_social = excluded.razao_social, cnpj = excluded.cnpj, mostrar_premios = excluded.mostrar_premios,
       forma_venda = excluded.forma_venda, aviso = excluded.aviso, horario_seg_sex = excluded.horario_seg_sex, horario_sabado = excluded.horario_sabado,
-      horario_domingo = excluded.horario_domingo, publicado = excluded.publicado, saiu_aqui_dias = excluded.saiu_aqui_dias, atualizado_em = now()`;
+      horario_domingo = excluded.horario_domingo, publicado = excluded.publicado, saiu_aqui_dias = excluded.saiu_aqui_dias,
+      avisos_visitantes = excluded.avisos_visitantes, atualizado_em = now()`;
   return (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo)!;
 }
 
@@ -481,4 +486,44 @@ export async function saiuAquiDaLoja(fonte: FonteDadosRaioX, l: LotericaRef, dia
     itens.push({ modalidade: p.modalidade, concurso: p.concurso, data: p.data, descricao: p.faixas.join(' · '), ganhadores: 1, valor: p.premio, origem: 'bolao' });
   }
   return premiosSaiuAqui(itens, dias, hoje);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Aviso de bolão novo para visitantes (Web Push anônimo: só a inscrição do navegador)
+
+export interface InscricaoVisitante {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+/** Valida a inscrição que o navegador mandou (endereço https do serviço de push e chaves base64url). */
+export function validarInscricao(v: unknown): InscricaoVisitante | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } };
+  const endpoint = typeof o.endpoint === 'string' ? o.endpoint : '';
+  const p256dh = typeof o.keys?.p256dh === 'string' ? o.keys.p256dh : '';
+  const auth = typeof o.keys?.auth === 'string' ? o.keys.auth : '';
+  if (!/^https:\/\/[^\s]{10,990}$/.test(endpoint)) return null;
+  if (!/^[A-Za-z0-9_-]{40,200}=*$/.test(p256dh) || !/^[A-Za-z0-9_-]{10,100}=*$/.test(auth)) return null;
+  return { endpoint, p256dh, auth };
+}
+
+export async function inscreverVisitante(fonte: FonteDadosRaioX, site: ConfigSite, i: InscricaoVisitante): Promise<void> {
+  const s = sql(fonte);
+  if (!s || site.siteId === null) throw new Error('aviso de bolão novo precisa do banco');
+  await s`insert into site_inscricoes (site_id, endpoint, p256dh, auth) values (${site.siteId}, ${i.endpoint}, ${i.p256dh}, ${i.auth})
+    on conflict (endpoint) do update set site_id = excluded.site_id, p256dh = excluded.p256dh, auth = excluded.auth`;
+}
+
+export async function cancelarInscricao(fonte: FonteDadosRaioX, endpoint: string): Promise<void> {
+  const s = sql(fonte);
+  if (s) await s`delete from site_inscricoes where endpoint = ${endpoint}`;
+}
+
+export async function inscritosDoSite(fonte: FonteDadosRaioX, site: ConfigSite): Promise<number> {
+  const s = sql(fonte);
+  if (!s || site.siteId === null) return 0;
+  const [r] = await s<{ n: number }[]>`select count(*)::int as n from site_inscricoes where site_id = ${site.siteId}`;
+  return r?.n ?? 0;
 }

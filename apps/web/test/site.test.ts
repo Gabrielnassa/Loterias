@@ -14,7 +14,8 @@ import { dadosDaArte } from '../lib/artes-dados';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
-import { boloesDoSite, logoDoSite, saiuAquiDaLoja, metricasDoSiteNoPeriodo, registrarEvento, salvarBoloesDoSite, salvarLogo, salvarSite, siteDoSlug, sitesConhecidos, tipoDaImagem, urlLogo } from '../lib/site';
+import { avisarVisitantes } from '@radar/avisos/visitantes';
+import { boloesDoSite, inscreverVisitante, inscritosDoSite, logoDoSite, saiuAquiDaLoja, validarInscricao, metricasDoSiteNoPeriodo, registrarEvento, salvarBoloesDoSite, salvarLogo, salvarSite, siteDoSlug, sitesConhecidos, tipoDaImagem, urlLogo } from '../lib/site';
 
 /** Fase 5: site público e artes, na simulação e (com DATABASE_URL_TESTE) no banco com o seed. */
 const AGORA = horarioSP(2026, 11, 20, 23, 30);
@@ -223,6 +224,35 @@ suite('site e artes no Postgres (seed)', () => {
     expect(await saiuAquiDaLoja(pg, l, 0)).toEqual([]);
     expect(await saiuAquiDaLoja(pg, { ...l, nome: 'Outra Lotérica Qualquer' }, 90).then((x) => x.filter((p) => p.origem === 'lista-oficial'))).toEqual([]);
     await expect(salvarSite(pg, '980011', { slug: 'trevo-de-ouro', saiuAquiDias: '45' })).resolves.toMatchObject({ saiuAquiDias: 30 });
+  });
+
+  it('aviso de bolão novo para visitantes: inscrição anônima, agrupado, 1 a cada 3 h, expirada sai', async () => {
+    const site = await salvarSite(pg, '980011', { slug: 'trevo-de-ouro', avisosVisitantes: 'on' });
+    const chaves = { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) };
+    expect(validarInscricao({ endpoint: 'http://inseguro.exemplo/x', keys: chaves })).toBeNull();
+    expect(validarInscricao({ endpoint: 'https://push.exemplo.com/abc123', keys: { p256dh: '<script>', auth: 'x' } })).toBeNull();
+    for (const e of ['https://push.exemplo.com/um-aparelho', 'https://push.exemplo.com/expirado']) await inscreverVisitante(pg, site, validarInscricao({ endpoint: e, keys: chaves })!);
+    expect(await inscritosDoSite(pg, site)).toBe(2);
+    // um bolão da loja ainda à venda "entra" 1 h antes de agora (meio-dia em SP)
+    const [b] = await sql<{ id: string }[]>`
+      select b.id::text from boloes b join lotericas l on l.id = b.loterica_id join concursos c on c.id = b.concurso_id
+      where l.codigo_caixa = '980011' and b.status = 'a_venda' and b.cotas_disponiveis > 0 and not b.estornado and c.fecha_em > ${ATE.toISOString()}::timestamptz limit 1`;
+    const [antes] = await sql<{ f: Date }[]>`select first_seen_at as f from boloes where id = ${b!.id}::bigint`;
+    await sql`update boloes set first_seen_at = ${new Date(ATE.getTime() - 3_600_000).toISOString()}::timestamptz where id = ${b!.id}::bigint`;
+    const mandados: { endpoint: string; titulo: string; url: string }[] = [];
+    const enviar = async (a: { endpoint: string }, c: { titulo: string; url: string }) => {
+      mandados.push({ endpoint: a.endpoint, titulo: c.titulo, url: c.url });
+      return a.endpoint.endsWith('expirado') ? ('expirado' as const) : ('ok' as const);
+    };
+    const r = await avisarVisitantes(sql, enviar, ATE, { baseUrl: 'https://radar.exemplo.com.br' });
+    expect(r).toEqual({ sites: 1, enviados: 1, expirados: 1 });
+    expect(mandados[0]).toMatchObject({ titulo: expect.stringMatching(/bolão novo|bolões novos/), url: 'https://radar.exemplo.com.br/trevo-de-ouro?o=push' });
+    expect(await inscritosDoSite(pg, site)).toBe(1);
+    // 1 h depois: ainda dentro das 3 h, nada
+    expect(await avisarVisitantes(sql, enviar, new Date(ATE.getTime() + 3_600_000))).toEqual({ sites: 0, enviados: 0, expirados: 0 });
+    await sql`update boloes set first_seen_at = ${new Date(antes!.f).toISOString()}::timestamptz where id = ${b!.id}::bigint`;
+    await sql`delete from site_inscricoes`;
+    await sql`update sites set visitantes_avisados_em = null`;
   });
 
   it('grava o site, conta eventos em site_eventos e lê os bolões com os jogos do banco', async () => {

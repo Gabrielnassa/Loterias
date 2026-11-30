@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { GeradorDeAlertas } from '@radar/avisos/gerar';
 import { RepositorioAvisosPostgres } from '@radar/avisos/postgres';
 import { assuntoVapid, criarEnviarPush } from '@radar/avisos/push';
+import { avisarVisitantes } from '@radar/avisos/visitantes';
 import { criarDb, criarSql, garantirParticoes, migrar, removerParticoesAntigas } from '@radar/db';
 import { garantirChavesVapid } from '@radar/db/config-sistema';
 import { limparDadosDeOrigem } from '@radar/db/seed';
@@ -73,6 +74,19 @@ async function principal() {
       }, 20_000);
       finalizar.push(() => clearInterval(alertas));
       log.info({ push: !!enviar }, enviar ? 'alertas com Web Push ligados' : 'alertas ligados só na central (defina VAPID_* para Web Push)');
+      if (enviar) {
+        // aviso de bolão novo para os visitantes inscritos nos sites das lotéricas (agrupado; regra no core)
+        let visitando = false;
+        const visitantes = setInterval(() => {
+          if (visitando) return;
+          visitando = true;
+          void avisarVisitantes(sql, enviar, relogio.agora())
+            .then((r) => (r.sites ? log.info(r, 'avisos de bolão novo para visitantes dos sites') : undefined))
+            .catch((e) => log.warn({ erro: e instanceof Error ? e.message : String(e) }, 'falha nos avisos para visitantes'))
+            .finally(() => (visitando = false));
+        }, 5 * 60_000);
+        finalizar.push(() => clearInterval(visitantes));
+      }
     }
   } else {
     repo = new RepositorioMemoria();
