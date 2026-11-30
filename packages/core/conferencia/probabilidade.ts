@@ -62,7 +62,7 @@ export function colunasPadraoSuperSete(n: number): number[] {
   return Array.from({ length: 7 }, (_, i) => (i < n - 14 ? 3 : 2));
 }
 
-const FAIXAS_NUMEROS: Partial<Record<ModalidadeSlug, number[]>> = {
+export const FAIXAS_NUMEROS: Partial<Record<ModalidadeSlug, number[]>> = {
   'mega-sena': [6, 5, 4],
   quina: [5, 4, 3, 2],
   lotofacil: [15, 14, 13, 12, 11],

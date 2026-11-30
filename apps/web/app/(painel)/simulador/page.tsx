@@ -1,6 +1,6 @@
 import { Kpi } from '@/components/Kpi';
 import { fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
-import { ehModalidade, LIMITES_BOLAO, simularBolao, type ModalidadeSlug } from '@radar/core';
+import { criarAleatorio, ehModalidade, LIMITES_BOLAO, premiosPorAcertos, simularBolao, sugerirJogos, type ModalidadeSlug } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Simulador de bolões' };
@@ -26,6 +26,11 @@ export default async function Simulador({ searchParams }: { searchParams: Promis
     vendaEsperada: num(sp.venda, 80) / 100,
   };
   const s = simularBolao(e);
+  const tabela = premiosPorAcertos(modalidade, e.numeros);
+  const semente = sp.semente && /^\d{1,9}$/.test(sp.semente) ? Number(sp.semente) : null;
+  const sugeridos = semente !== null ? sugerirJogos(modalidade, Math.min(e.jogos, 20), e.numeros, criarAleatorio(semente).proximo) : [];
+  const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v !== undefined && k !== 'semente') as [string, string][]);
+  const novaSemente = (semente ?? Math.floor(Math.random() * 1e9)) + 7919;
   return (
     <div className="space-y-6">
       <div>
@@ -71,6 +76,53 @@ export default async function Simulador({ searchParams }: { searchParams: Promis
       </div>
       {lim?.observacao ? <p className="text-xs text-zinc-500">{lim.observacao}</p> : null}
       <p className="text-xs text-zinc-500">Limites das páginas oficiais da CAIXA (21/11/2026). Tarifa de serviço de 35% truncada por cota; comissão de 8,61% sobre as apostas quando vende ao menos uma cota.</p>
+
+      {tabela ? (
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Se o jogo de {e.numeros} números acertar…</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Cada jogo vale por todas as apostas simples que cabem nele. Prêmios por jogo do bolão:</p>
+          <div className="overflow-x-auto">
+            <table className="tabela whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>Acertou</th>
+                  <th>Ganha (apostas simples premiadas)</th>
+                </tr>
+              </thead>
+              <tbody className="tabular">
+                {tabela.map((l) => (
+                  <tr key={l.acertos}>
+                    <td>{l.acertos} {l.acertos === 1 ? 'número' : 'números'}</td>
+                    <td>{l.premios.map((p) => `${p.quantidade}× ${p.faixa} acertos`).join(' + ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {tabela || modalidade === 'mais-milionaria' ? (
+        <section className="cartao space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Sugerir dezenas</h2>
+            <a className="botao" href={`/simulador?${qs.toString()}${qs.toString() ? '&' : ''}semente=${novaSemente % 1e9}`}>
+              {sugeridos.length ? 'Sortear de novo' : `Sortear ${Math.min(e.jogos, 20)} ${e.jogos === 1 ? 'jogo' : 'jogos'}`}
+            </a>
+          </div>
+          {sugeridos.length ? (
+            <ol className="space-y-1 font-mono text-sm">
+              {sugeridos.map((j, i) => (
+                <li key={i}>
+                  <span className="mr-2 text-zinc-500">{String(i + 1).padStart(2, '0')}</span>
+                  {j.map((n) => String(n).padStart(2, '0')).join(' ')}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <p className="text-xs text-zinc-500">Números aleatórios, para quem não quer escolher: não mudam a chance de ganhar (todas as combinações têm a mesma chance).{modalidade === 'mais-milionaria' ? ' Os trevos você escolhe no volante.' : ''}</p>
+        </section>
+      ) : null}
     </div>
   );
 }
