@@ -46,7 +46,7 @@ export const TELAS: readonly Tela[] = [
 ];
 
 /** Rotas que qualquer pessoa logada abre (o próprio perfil e as próprias notificações). */
-export const ROTAS_LIVRES = ['/conta', '/notificacoes', '/sem-permissao', '/minha', '/status', '/comunicados', '/api/conta', '/api/notificacoes', '/api/push', '/api/status', '/api/comunicados'];
+export const ROTAS_LIVRES = ['/conta', '/notificacoes', '/sem-permissao', '/minha', '/status', '/comunicados', '/ajuda', '/api/conta', '/api/notificacoes', '/api/push', '/api/status', '/api/comunicados'];
 
 /** Rotas públicas (sem login): entrar, cadastro, convite, webhooks, site público e a API pública (com chave). */
 export const ROTAS_PUBLICAS = ['/entrar', '/cadastro', '/convite', '/api/auth', '/api/webhooks', '/api/site', '/api/publica'];

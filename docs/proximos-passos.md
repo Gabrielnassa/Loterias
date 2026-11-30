@@ -218,3 +218,27 @@ Pendentes que dependem de decisão ou de conta externa:
    e precisa de opt-in). Hoje: botão Compartilhar do celular.
 4. Arte com foto do bilhete (OCR) e vídeos: OCR de bilhete térmico é pouco confiável; vídeos curtos dá para gerar no
    navegador. Decidir se vale.
+
+## Sessão 10 (30/11/2026) — backlog de paridade completo
+
+Respostas do Gabriel aplicadas: bolão de balcão só como reserva de bolão REGISTRADO no terminal (nunca informal);
+comunicados = mural manual (admin publica, lotéricos enviam; nada de robô no portal de parceiros); indicação =
+1 mês grátis para quem indicou quando o indicado paga a 1ª mensalidade (sem corrente nem grupo fechado); franquia
+editável por loja (R$ 8.000 é só o padrão).
+
+- [x] Indicação (migração 0017) e Comunicados na demo.
+- [x] Vai zerar?: tamanho que vende (30 dias) e horário de venda (24 h antes do fechamento).
+- [x] Site: forma de venda, aviso, horário com "aberto agora", pausa, esconder bolões, logo, origem das visitas
+      (0018); "Saiu aqui!" pela lista oficial de ganhadores (0019); aviso de bolão novo para visitantes (0020).
+- [x] Mídias: story por bolão, balcão em 3 estilos, premiado com os jogos, resultados por data, "corre amanhã",
+      etiquetas A4/Carta com página de teste.
+- [x] Minha lotérica: chance de esgotar e visibilidade nos Bolões MKP; calendário e correção da sobra no Financeiro
+      (0021); filtros da Conferência; planejamento da abertura e concorrência por dia na Posição.
+- [x] Notificações: posição na vitrine, "vai zerar" forte do mercado, prêmio pela lista oficial com valor mínimo,
+      abas na central.
+- [x] Estatísticas: ficha com 6 meses e ranking nos especiais; Mega da Virada com formatos, UF e dezenas (amostra);
+      calendário com números projetados e Mega de final 0/5; simulador com prêmios por acertos e sugestão de dezenas;
+      formatos da Loteca.
+- [x] Conta: tamanho da letra, loja atual no menu, excluir minha conta (LGPD, 0022), Ajuda.
+
+Ficam para decisão do Gabriel: arte a partir da foto do bilhete (OCR) e vídeos; chat de suporte (quem atende?).

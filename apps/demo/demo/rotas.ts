@@ -49,6 +49,7 @@ export const ROTAS = {
   conta: { pagina: () => import('@/app/(painel)/conta/page') },
   status: { pagina: () => import('@/app/(painel)/status/page') },
   comunicados: { pagina: () => import('@/app/(painel)/comunicados/page') },
+  ajuda: { pagina: () => import('@/app/(painel)/ajuda/page') },
   'sem-permissao': { pagina: () => import('@/app/(painel)/sem-permissao/page') },
 } satisfies Record<string, { pagina: () => Promise<unknown>; layout?: Carregar<Layout> }>;
 
