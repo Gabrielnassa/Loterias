@@ -263,3 +263,84 @@ export function topLotericas(todos: readonly BolaoHistorico[], o: { de: string; 
     .sort((a, b) => b[chave] - a[chave] || a.loterica.nome.localeCompare(b.loterica.nome))
     .slice(0, o.limite ?? 10);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Ficha: evolução mês a mês e ranking nos concursos especiais
+
+export interface MesDaLoterica {
+  /** YYYY-MM (mês em SP). */
+  mes: string;
+  boloes: number;
+  valorInserido: number;
+  pctVendido: number | null;
+  /** Só dos concursos encerrados. */
+  lucro: number;
+  /** R$ colocado em relação ao mês anterior (0,1 = +10%); null sem base. */
+  variacao: number | null;
+}
+
+/** Os últimos `meses` meses (o atual incluído, mesmo vazio) da lotérica, a partir dos bolões dela. */
+export function evolucaoMensal(boloes: readonly BolaoHistorico[], agora: Date, meses = 6): MesDaLoterica[] {
+  const atual = diaSP(agora).slice(0, 7);
+  const [a, m] = atual.split('-').map(Number) as [number, number];
+  const lista = Array.from({ length: meses }, (_, i) => {
+    const t = a * 12 + (m - 1) - (meses - 1 - i);
+    return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+  });
+  let anterior: number | null = null;
+  return lista.map((mes) => {
+    const bs = boloes.filter((b) => diaSP(b.entrouEm).slice(0, 7) === mes);
+    const cotas = bs.reduce((s, b) => s + b.cotasTotal, 0);
+    const valorInserido = centavos(bs.reduce((s, b) => s + valorTotal(b), 0));
+    const linha: MesDaLoterica = {
+      mes,
+      boloes: bs.length,
+      valorInserido,
+      pctVendido: cotas ? bs.reduce((s, b) => s + b.cotasTotal - b.disponiveis, 0) / cotas : null,
+      lucro: somarResultados(bs.filter((b) => b.encerrado).map(financeiro)).lucro,
+      variacao: anterior ? valorInserido / anterior - 1 : null,
+    };
+    anterior = valorInserido || null;
+    return linha;
+  });
+}
+
+export interface PosicaoNoRanking {
+  posicao: number;
+  total: number;
+}
+
+export interface RankingNoConcurso {
+  boloes: number;
+  valor: number;
+  cidade: PosicaoNoRanking;
+  uf: PosicaoNoRanking;
+  brasil: PosicaoNoRanking;
+}
+
+/**
+ * Colocação da lotérica num concurso (ex.: Mega da Virada) pelo R$ colocado em bolões (valor base), na cidade,
+ * na UF e no Brasil; empate = mais bolões. null se a lotérica não colocou bolão nele.
+ */
+export function rankingNoConcurso(boloes: readonly Pick<BolaoHistorico, 'loterica' | 'cotasTotal' | 'valorCotaBase'>[], codigo: string): RankingNoConcurso | null {
+  const por = new Map<string, { l: LotericaRef; valor: number; boloes: number }>();
+  for (const b of boloes) {
+    const x = por.get(b.loterica.codigoCaixa) ?? { l: b.loterica, valor: 0, boloes: 0 };
+    x.valor += b.cotasTotal * b.valorCotaBase;
+    x.boloes++;
+    por.set(b.loterica.codigoCaixa, x);
+  }
+  const eu = por.get(codigo);
+  if (!eu) return null;
+  const todos = [...por.values()];
+  const posicao = (lista: typeof todos): PosicaoNoRanking => ({ posicao: 1 + lista.filter((x) => x.valor > eu.valor || (x.valor === eu.valor && x.boloes > eu.boloes)).length, total: lista.length });
+  const mesmaUf = todos.filter((x) => x.l.uf === eu.l.uf);
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return {
+    boloes: eu.boloes,
+    valor: centavos(eu.valor),
+    cidade: posicao(mesmaUf.filter((x) => norm(x.l.cidade) === norm(eu.l.cidade))),
+    uf: posicao(mesmaUf),
+    brasil: posicao(todos),
+  };
+}

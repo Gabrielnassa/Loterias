@@ -63,7 +63,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Abas na central: todas / vendas / resultados / encerrados / avisos.
 
 ## 6. Estatísticas e calendário
-- [ ] Ficha da lotérica: evolução mês a mês, ranking nos concursos especiais (cidade/UF/Brasil).
+- [x] Ficha da lotérica: evolução mês a mês, ranking nos concursos especiais (cidade/UF/Brasil).
 - [x] Mega da Virada: dezenas mais marcadas (amostra), formatos mais colocados, por UF.
 - [x] Calendário: concursos especiais (finais 0/5 da Mega etc.), próximos 7 dias, salvar como imagem.
 - [x] Simulador: franquia, sugerir dezenas, prêmios a receber por nº de acertos.

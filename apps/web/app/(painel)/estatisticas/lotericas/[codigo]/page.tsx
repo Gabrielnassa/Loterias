@@ -55,10 +55,69 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           </table>
         </section>
         <section className="cartao space-y-3">
-          <h2 className="font-semibold">Evolução mensal</h2>
-          <Grafico tipo="barras" rotulos={f.evolucaoMensal.map((m) => m.mes)} series={[{ nome: 'R$ inserido', valores: f.evolucaoMensal.map((m) => m.valorInserido), cor: 'text-sky-500' }, { nome: 'lucro', valores: f.evolucaoMensal.map((m) => Math.max(0, m.lucro)), cor: 'text-emerald-500' }]} altura={160} />
+          <h2 className="font-semibold">Evolução mês a mês (6 meses)</h2>
+          <Grafico tipo="barras" rotulos={f.evolucao.map((m) => m.mes.slice(5) + '/' + m.mes.slice(2, 4))} series={[{ nome: 'R$ inserido', valores: f.evolucao.map((m) => m.valorInserido), cor: 'text-sky-500' }, { nome: 'lucro', valores: f.evolucao.map((m) => Math.max(0, m.lucro)), cor: 'text-emerald-500' }]} altura={160} />
+          <table className="tabela tabular">
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th className="text-right">Bolões</th>
+                <th className="text-right">R$ inserido</th>
+                <th className="text-right">vs. anterior</th>
+                <th className="text-right">% vendido</th>
+                <th className="text-right">Lucro*</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.evolucao.map((m) => (
+                <tr key={m.mes}>
+                  <td>{m.mes.slice(5)}/{m.mes.slice(0, 4)}</td>
+                  <td className="text-right">{fmtInt(m.boloes)}</td>
+                  <td className="text-right">{fmtMoeda(m.valorInserido)}</td>
+                  <td className={`text-right ${m.variacao === null ? '' : m.variacao >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{m.variacao === null ? '—' : `${m.variacao >= 0 ? '+' : ''}${fmtPct(m.variacao)}`}</td>
+                  <td className="text-right">{fmtPct(m.pctVendido)}</td>
+                  <td className="text-right">{fmtMoeda(m.lucro)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-zinc-500">*Lucro estimado só dos concursos encerrados (terceiros: o balcão não aparece na vitrine).</p>
         </section>
       </div>
+      {f.especiais.length ? (
+        <section className="cartao space-y-3">
+          <h2 className="font-semibold">Nos concursos especiais</h2>
+          <div className="overflow-x-auto">
+            <table className="tabela tabular whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>Concurso</th>
+                  <th className="text-right">Bolões</th>
+                  <th className="text-right">R$ colocado</th>
+                  <th className="text-right">Na cidade</th>
+                  <th className="text-right">Na UF</th>
+                  <th className="text-right">No Brasil</th>
+                </tr>
+              </thead>
+              <tbody>
+                {f.especiais.map(({ concurso: c, ranking: r }) => (
+                  <tr key={c.chave}>
+                    <td>
+                      {NOME_MODALIDADE[c.modalidade]} {c.concurso} <span className="text-xs text-zinc-500">especial</span>
+                    </td>
+                    <td className="text-right">{fmtInt(r.boloes)}</td>
+                    <td className="text-right">{fmtMoeda(r.valor)}</td>
+                    <td className="text-right">{fmtInt(r.cidade.posicao)}º <span className="text-xs text-zinc-500">de {fmtInt(r.cidade.total)}</span></td>
+                    <td className="text-right">{fmtInt(r.uf.posicao)}º <span className="text-xs text-zinc-500">de {fmtInt(r.uf.total)}</span></td>
+                    <td className="text-right">{fmtInt(r.brasil.posicao)}º <span className="text-xs text-zinc-500">de {fmtInt(r.brasil.total)}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-zinc-500">Colocação pelo R$ colocado em bolões (valor sem tarifa) entre as lotéricas que puseram bolão no concurso.</p>
+        </section>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Perfil dos bolões</h2>

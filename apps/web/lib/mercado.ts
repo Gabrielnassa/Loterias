@@ -33,6 +33,8 @@ import {
   dezenasMaisMarcadas,
   disponiveisEm,
   formatosMaisUsados,
+  evolucaoMensal,
+  rankingNoConcurso,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -65,8 +67,8 @@ export interface FonteMercado {
   concurso(chave: string): Promise<ConcursoMercado | null>;
   /** Bolões do concurso com a história de cotas até `ate`. */
   boloes(chave: string, ate: Date): Promise<BolaoMercado[]>;
-  /** Bolões que entraram em [de, ate] (todas as lotéricas), para estatísticas. */
-  historico(de: Date, ate: Date): Promise<BolaoHistorico[]>;
+  /** Bolões que entraram em [de, ate] (todas as lotéricas, ou só a de `codigo`), para estatísticas. */
+  historico(de: Date, ate: Date, codigo?: string): Promise<BolaoHistorico[]>;
   /** O concurso especial (Mega da Virada) mais recente, se houver. */
   megaDaVirada(em: Date): Promise<ConcursoMercado | null>;
   /** Concursos normais da modalidade que fecharam antes de `antesDe` (mais recentes primeiro). */
@@ -111,9 +113,9 @@ class MercadoSimulado implements FonteMercado {
     const sim = this.f.historico().verdade(chave);
     return sim ? vitrineSimulada(sim, ate) : [];
   }
-  async historico(de: Date, ate: Date): Promise<BolaoHistorico[]> {
+  async historico(de: Date, ate: Date, codigo?: string): Promise<BolaoHistorico[]> {
     const todos = await cacheado(this.cache as Map<string, { em: number; v: Promise<BolaoHistorico[]> }>, `hist|${Math.floor(ate.getTime() / 300_000)}`, async () => historicoDeBoloesSimulado(this.f.historico(), ate), 300_000);
-    return todos.filter((b) => b.entrouEm.getTime() >= de.getTime() && b.entrouEm.getTime() <= ate.getTime());
+    return todos.filter((b) => b.entrouEm.getTime() >= de.getTime() && b.entrouEm.getTime() <= ate.getTime() && (!codigo || b.loterica.codigoCaixa === codigo));
   }
   async megaDaVirada(em: Date): Promise<ConcursoMercado | null> {
     return paraConcurso(await this.virada(em));
@@ -235,8 +237,8 @@ class MercadoPostgres implements FonteMercado {
       });
     });
   }
-  async historico(de: Date, ate: Date): Promise<BolaoHistorico[]> {
-    return cacheado(this.cache as Map<string, { em: number; v: Promise<BolaoHistorico[]> }>, `h|${diaSP(de)}|${Math.floor(ate.getTime() / 300_000)}`, async () => {
+  async historico(de: Date, ate: Date, codigo?: string): Promise<BolaoHistorico[]> {
+    return cacheado(this.cache as Map<string, { em: number; v: Promise<BolaoHistorico[]> }>, `h|${diaSP(de)}|${Math.floor(ate.getTime() / 300_000)}|${codigo ?? ''}`, async () => {
       const rs = await this.sql<{
         id: string; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null; slug: string; numero: number; jogos: number; dezenas: number;
         cotas_total: number; valor_cota: string; first_seen_at: Date | string; esgotou_em: Date | string | null; disponiveis: number; encerrado: boolean;
@@ -244,7 +246,8 @@ class MercadoPostgres implements FonteMercado {
         select b.id::text, l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro, m.slug, c.numero, b.jogos, b.dezenas, b.cotas_total, b.valor_cota, b.first_seen_at, b.esgotou_em,
                coalesce(b.sobra_final, b.cotas_disponiveis) as disponiveis, (b.status = 'encerrado' or c.encerrado_em is not null) as encerrado
         from boloes b join lotericas l on l.id = b.loterica_id join concursos c on c.id = b.concurso_id join modalidades m on m.id = c.modalidade_id
-        where b.first_seen_at >= ${de.toISOString()}::timestamptz and b.first_seen_at <= ${ate.toISOString()}::timestamptz and not b.estornado`;
+        where b.first_seen_at >= ${de.toISOString()}::timestamptz and b.first_seen_at <= ${ate.toISOString()}::timestamptz and not b.estornado
+          and (${codigo ?? null}::text is null or l.codigo_caixa = ${codigo ?? null})`;
       return rs.map((b) => ({
         id: b.id,
         loterica: { codigoCaixa: b.codigo_caixa, nome: b.nome, cidade: b.cidade, uf: b.uf, ...(b.bairro ? { bairro: b.bairro } : {}) },
@@ -399,7 +402,32 @@ export async function fichaDaLoterica(fonte: FonteDadosRaioX, codigo: string, o:
   const agora = m.agora();
   const p = periodo(agora, o.dias ?? 30);
   const todos = await m.historico(p.inicio, agora);
-  return fichaLoterica(codigo, todos, { agora, de: p.de, ate: p.ate });
+  const ficha = fichaLoterica(codigo, todos, { agora, de: p.de, ate: p.ate });
+  if (!ficha) return null;
+  // evolução dos últimos 6 meses (só os bolões desta lotérica) e colocação nos concursos especiais
+  const seisMeses = noDiaSP(somarDias(diaSP(agora), -190), 0, 0);
+  const evolucao = evolucaoMensal(await m.historico(seisMeses, agora, codigo), agora, 6);
+  const especiais: { concurso: ConcursoMercado; ranking: NonNullable<ReturnType<typeof rankingNoConcurso>> }[] = [];
+  const lista: ConcursoMercado[] = [];
+  const virada = await m.megaDaVirada(agora).catch(() => null);
+  if (virada) lista.push(virada);
+  if (fonte.tipo === 'postgres') {
+    const sql = (fonte as FontePostgresRaioX).sql;
+    const rs = await sql<{ slug: ModalidadeSlug; numero: number; abre_em: Date | string; fecha_em: Date | string | null; sorteio_em: Date | string | null }[]>`
+      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em from concursos c join modalidades m on m.id = c.modalidade_id
+      where c.especial and c.abre_em > ${new Date(agora.getTime() - 800 * 86_400_000).toISOString()}::timestamptz order by c.abre_em desc limit 6`.catch(() => []);
+    for (const r of rs) {
+      const chave = `${r.slug}-${r.numero}`;
+      if (!lista.some((x) => x.chave === chave)) lista.push({ chave, modalidade: r.slug, concurso: r.numero, abreEm: new Date(r.abre_em), fechaEm: r.fecha_em ? new Date(r.fecha_em) : null, sorteioEm: r.sorteio_em ? new Date(r.sorteio_em) : null, especial: true, premioEstimado: null });
+    }
+  }
+  for (const c of lista) {
+    const ate = c.fechaEm && c.fechaEm.getTime() < agora.getTime() ? new Date(c.fechaEm.getTime() - 1) : agora;
+    const boloes = await m.boloes(c.chave, ate).catch(() => []);
+    const ranking = rankingNoConcurso(boloes.filter((b) => b.entrouEm <= ate.getTime()), codigo);
+    if (ranking) especiais.push({ concurso: c, ranking });
+  }
+  return { ...ficha, evolucao, especiais };
 }
 
 /** Mega da Virada: retrato, filas e evolução do concurso especial. */
