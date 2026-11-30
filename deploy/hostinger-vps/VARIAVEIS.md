@@ -74,6 +74,7 @@ Para passar para a vitrine real:
 | `RADAR_EMAIL` | não | não | `console` | `console` = o link de acesso sai só no log do `web` (dá para criar a 1ª conta assim); `smtp` = envia de verdade |
 | `SMTP_URL` | com `smtp` | **sim** | vazio | Ex.: `smtps://nao-responda%40nassatech.com.br:SENHA@smtp.hostinger.com:465` (o `@` do usuário vira `%40`) |
 | `EMAIL_REMETENTE` | não | não | vazio | Ex.: `Radar Lotérico <nao-responda@nassatech.com.br>` |
+| `RADAR_ADMINS` | não | não | vazio | E-mails de quem administra o sistema (separados por vírgula): publicam e moderam o mural de Comunicados |
 | `RADAR_EMBED_ORIGENS` | não | não | vazio | Sites que podem mostrar o site público da lotérica em iframe (WordPress), separados por espaço: `https://nassatech.com.br https://www.nassatech.com.br` |
 
 ## Cobrança (Asaas, só sandbox nesta versão)

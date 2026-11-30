@@ -1,0 +1,150 @@
+import { ASSUNTOS_COMUNICADO, NOME_ASSUNTO } from '@radar/core';
+import { listarComunicados, souAdmin } from '@/lib/comunicados';
+import { contexto } from '@/lib/contexto';
+import { fonteDeDados } from '@/lib/fonte-dados';
+import { fmtDataCurta } from '@/lib/formato';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Comunicados' };
+
+type Props = { searchParams: Promise<Record<string, string | undefined>> };
+
+/**
+ * Mural de comunicados para lotéricos: avisos, manuais e novidades publicados à mão por quem administra o
+ * sistema. Qualquer pessoa pode mandar material, que entra depois de avaliado.
+ */
+export default async function Comunicados({ searchParams }: Props) {
+  const sp = await searchParams;
+  const fonte = fonteDeDados();
+  const ctx = await contexto();
+  const admin = souAdmin(ctx?.usuario.email);
+  const assunto = sp.assunto && (ASSUNTOS_COMUNICADO as readonly string[]).includes(sp.assunto) ? sp.assunto : null;
+  const lista = await listarComunicados(fonte, { admin, busca: sp.q ?? null, assunto });
+  const comBanco = fonte.tipo === 'postgres';
+  const mensagem = sp.ok === 'enviado' ? 'Recebido! O material entra no mural depois de avaliado.' : sp.ok === 'publicado' ? 'Publicado no mural.' : sp.ok === 'moderado' ? 'Mural atualizado.' : null;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl">Comunicados</h1>
+        <p className="text-sm text-zinc-500">Avisos, manuais e novidades para lotéricos, publicados à mão. Tem algo útil para compartilhar? Mande no formulário abaixo.</p>
+      </div>
+      {mensagem ? <p className="rounded-md border border-sky-600/40 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-500/10">{mensagem}</p> : null}
+      {sp.erro ? <p className="rounded-md border border-rose-500/40 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">{sp.erro}</p> : null}
+
+      <form method="get" action="/comunicados" className="cartao flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="rotulo">Buscar</span>
+          <input name="q" defaultValue={sp.q ?? ''} className="campo w-56" placeholder="título ou resumo" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="rotulo">Assunto</span>
+          <select name="assunto" defaultValue={assunto ?? ''} className="campo">
+            <option value="">Todos</option>
+            {ASSUNTOS_COMUNICADO.map((a) => (
+              <option key={a} value={a}>
+                {NOME_ASSUNTO[a]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="botao" type="submit">
+          Filtrar
+        </button>
+      </form>
+
+      {!comBanco ? (
+        <p className="cartao text-sm text-zinc-500">O mural precisa do banco de dados (sistema completo).</p>
+      ) : lista.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {lista.map((c) => (
+            <article key={c.id} className={`cartao space-y-2 ${c.situacao !== 'publicado' ? 'border-dashed opacity-90' : ''}`}>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rotulo">{NOME_ASSUNTO[c.assunto]}</span>
+                <span className="text-zinc-500">{fmtDataCurta(c.publicadoEm ?? c.criadoEm)}</span>
+                {c.novo ? <span className="rounded bg-sky-600 px-1.5 text-[10px] font-bold uppercase text-white dark:bg-[#b8ef3d] dark:text-zinc-950">novo</span> : null}
+                {c.situacao !== 'publicado' ? <span className="rounded border border-amber-500/60 px-1.5 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">{c.situacao}</span> : null}
+              </div>
+              <h2 className="font-semibold">{c.titulo}</h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{c.resumo}</p>
+              {c.corpo ? (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-zinc-500">Ler o comunicado</summary>
+                  <p className="mt-2 whitespace-pre-line">{c.corpo}</p>
+                </details>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                {c.link ? (
+                  <a className="link" href={c.link} target="_blank" rel="noopener noreferrer">
+                    abrir o material
+                  </a>
+                ) : null}
+                {admin ? (
+                  <form method="post" action="/api/comunicados" className="ml-auto flex gap-2">
+                    <input type="hidden" name="id" value={c.id} />
+                    {c.situacao !== 'publicado' ? (
+                      <button className="botao" name="acao" value="publicar">
+                        Publicar
+                      </button>
+                    ) : null}
+                    {c.situacao === 'pendente' ? (
+                      <button className="botao" name="acao" value="recusar">
+                        Recusar
+                      </button>
+                    ) : null}
+                    <button className="botao" name="acao" value="apagar">
+                      Apagar
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="cartao text-sm text-zinc-500">Nenhum comunicado {sp.q || assunto ? 'com esses filtros' : 'publicado ainda'}.</p>
+      )}
+
+      {ctx && comBanco ? (
+        <section className="cartao space-y-3">
+          <h2 className="font-semibold">{admin ? 'Publicar comunicado' : 'Enviar material para o mural'}</h2>
+          {!admin ? <p className="text-sm text-zinc-500">A equipe avalia antes de publicar. Não envie dados de clientes nem senhas.</p> : null}
+          <form method="post" action="/api/comunicados" className="grid gap-3 md:grid-cols-2">
+            <input type="hidden" name="acao" value="enviar" />
+            <label className="flex flex-col gap-1">
+              <span className="rotulo">Título</span>
+              <input name="titulo" required minLength={4} maxLength={160} className="campo" />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="rotulo">Assunto</span>
+              <select name="assunto" className="campo" defaultValue="aviso">
+                {ASSUNTOS_COMUNICADO.map((a) => (
+                  <option key={a} value={a}>
+                    {NOME_ASSUNTO[a]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 md:col-span-2">
+              <span className="rotulo">Resumo</span>
+              <input name="resumo" required minLength={10} maxLength={600} className="campo" />
+            </label>
+            <label className="flex flex-col gap-1 md:col-span-2">
+              <span className="rotulo">Texto (opcional)</span>
+              <textarea name="corpo" rows={4} className="campo" />
+            </label>
+            <label className="flex flex-col gap-1 md:col-span-2">
+              <span className="rotulo">Link do arquivo ou da página (opcional, https)</span>
+              <input name="link" type="url" placeholder="https://" className="campo" />
+            </label>
+            <div>
+              <button className="botao" type="submit">
+                {admin ? 'Publicar' : 'Enviar'}
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
+    </div>
+  );
+}

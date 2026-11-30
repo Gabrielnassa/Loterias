@@ -38,6 +38,7 @@ export * from './raio-x/ranking';
 export * from './raio-x/elite';
 export * from './raio-x/concorrencia';
 export * from './contas/permissoes';
+export * from './contas/comunicados';
 export * from './notificacoes/alertas';
 export * from './planos/planos';
 export * from './gestao/gestao';

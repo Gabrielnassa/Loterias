@@ -503,6 +503,20 @@ export const boloesBalcao = pgTable('boloes_balcao', {
   atualizadoEm: tz('atualizado_em').notNull().defaultNow(),
 });
 
+// Mural de comunicados (0016_comunicados.sql)
+export const comunicados = pgTable('comunicados', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  titulo: text('titulo').notNull(),
+  resumo: text('resumo').notNull(),
+  corpo: text('corpo'),
+  assunto: text('assunto').notNull(),
+  link: text('link'),
+  situacao: text('situacao').notNull().default('pendente'),
+  enviadoPor: uuid('enviado_por'),
+  criadoEm: tz('criado_em').notNull().defaultNow(),
+  publicadoEm: tz('publicado_em'),
+});
+
 export const todasAsTabelas = {
   modalidades,
   lotericas,
@@ -538,4 +552,5 @@ export const todasAsTabelas = {
   chavesApi,
   configSistema,
   boloesBalcao,
+  comunicados,
 };

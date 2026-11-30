@@ -30,6 +30,7 @@ export const MENU: GrupoMenu[] = [
     itens: [
       { href: '/', titulo: 'Início', busca: 'resumo hoje kpi' },
       { href: '/notificacoes', titulo: 'Notificações', busca: 'avisos alertas push', exigeConta: true },
+      { href: '/comunicados', titulo: 'Comunicados', busca: 'mural avisos circulares manuais novidades', exigeConta: true },
     ],
   },
   {

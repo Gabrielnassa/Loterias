@@ -7,6 +7,7 @@ import { POST as postEvento } from '../app/api/site/[slug]/evento/route';
 import { GET as getDominio } from '../app/api/site/dominio/route';
 import { slugDoDominio } from '../lib/site-dominio';
 import { atualizarBolaoBalcao, boloesBalcao, criarBolaoBalcao } from '../lib/balcao';
+import { enviarComunicado, listarComunicados, moderarComunicado } from '../lib/comunicados';
 import sitemap from '../app/sitemap';
 import { renderizarPng, TIPOS_ARTE } from '../lib/artes';
 import { dadosDaArte } from '../lib/artes-dados';
@@ -145,6 +146,22 @@ suite('site e artes no Postgres (seed)', () => {
     await expect(atualizarBolaoBalcao(pg, '980011', lista[0]!.id, { disponiveis: 11 })).rejects.toThrow();
     lista = await boloesBalcao(pg, '980011');
     expect(lista[0]!.disponiveis).toBe(0);
+  });
+
+  it('mural de comunicados: lotérico envia (pendente), admin publica; validação no core', async () => {
+    const [u] = await sql<{ id: string }[]>`insert into usuarios (email, nome) values ('loterico@exemplo.com', 'Lotérico') returning id`;
+    const d = { titulo: 'Nova circular de bolões', resumo: 'Resumo da circular para todos.', assunto: 'aviso' };
+    expect(await enviarComunicado(pg, d, { id: u!.id, admin: false })).toBe('pendente');
+    expect(await listarComunicados(pg)).toHaveLength(0);
+    const pendentes = await listarComunicados(pg, { admin: true });
+    expect(pendentes.map((c) => c.situacao)).toEqual(['pendente']);
+    await moderarComunicado(pg, pendentes[0]!.id, 'publicar');
+    const publicados = await listarComunicados(pg, { busca: 'circular' });
+    expect(publicados).toHaveLength(1);
+    expect(publicados[0]!.novo).toBe(true);
+    await expect(enviarComunicado(pg, { ...d, link: 'http://inseguro' }, { id: u!.id, admin: true })).rejects.toThrow(/https/);
+    await moderarComunicado(pg, pendentes[0]!.id, 'apagar');
+    expect(await listarComunicados(pg, { admin: true })).toHaveLength(0);
   });
 
   it('grava o site, conta eventos em site_eventos e lê os bolões com os jogos do banco', async () => {
