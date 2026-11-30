@@ -172,11 +172,19 @@ suite('várias lotéricas do dono (multi-loja) no Postgres', () => {
 });
 
 describe('Minha lotérica sem banco', () => {
-  it('bolões/financeiro/conferência respondem 409 explicando que precisa do banco', async () => {
-    definirFonteDeDados(new FonteSimuladaRaioX(() => ATE, 60 * 60_000, { semanas: 2, nLotericas: 100 }));
+  it('bolões vêm da vitrine (sem balcão nem estorno); financeiro e conferência respondem 409 pedindo o banco', async () => {
+    const fonte = new FonteSimuladaRaioX(() => ATE, 60 * 60_000, { semanas: 2, nLotericas: 100 });
+    definirFonteDeDados(fonte);
+    const d = await boloesMkp(fonte, { dias: 7 });
+    expect(d.pelaVitrine).toBe(true);
+    for (const l of d.linhas) {
+      expect(l.vendidasBalcao).toBe(0);
+      expect(l.estornado).toBe(false);
+      if (l.status === 'a_venda') expect(l.colocacaoAtual?.brasil.posicao).toBeGreaterThan(0);
+    }
     const r = await getBoloes(req('/api/minha/boloes'));
-    expect(r.status).toBe(409);
-    expect(((await r.json()) as { erro: string }).erro).toMatch(/banco/);
+    expect(r.status).toBe(200);
+    await expect(financeiroMkp(fonte, {})).rejects.toThrow(/banco/);
     definirFonteDeDados(undefined);
   });
 });
