@@ -4,13 +4,17 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
 import { conferenciaMkp, MinhaIndisponivel } from '@/lib/minha';
+import { ehModalidade, filtrarConferencia, lerMostrar, lerOrdem, lerPeriodo } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Conferência MKP' };
 
 export default async function ConferenciaMkp({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const dias = Number(sp.dias) || 30;
+  const dias = lerPeriodo(sp.dias);
+  const mostrar = lerMostrar(sp.mostrar);
+  const ordem = lerOrdem(sp.ordem);
+  const modalidade = sp.loteria && ehModalidade(sp.loteria) ? sp.loteria : null;
   let d;
   try {
     d = await conferenciaMkp(fonteDeDados(), { dias, loja: sp.loja ?? null });
@@ -19,6 +23,8 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
     throw e;
   }
   const premiados = d.linhas.filter((l) => l.premioTotal > 0);
+  const lista = filtrarConferencia(d.linhas, { mostrar, ordem, modalidade, busca: sp.q ?? null });
+  const loterias = [...new Set(d.linhas.map((l) => l.modalidade))];
   const simulado = d.linhas.some((l) => l.origemResultado === 'seed');
   return (
     <div className="space-y-6">
@@ -32,7 +38,17 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
         <div className="flex flex-wrap items-end justify-between gap-3">
           <FormFiltros>
             <input type="hidden" name="loja" value={d.loterica.codigoCaixa} />
-            <Seletor nome="dias" rotulo="Período" valor={String(dias)} opcoes={[['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias']]} />
+            <Seletor nome="dias" rotulo="Período" valor={String(dias)} opcoes={[['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['180', '6 meses'], ['365', '1 ano']]} />
+            <Seletor nome="mostrar" rotulo="Mostrar" valor={mostrar} opcoes={[['todos', 'Todos'], ['premiados', 'Premiados'], ['seu-premio', 'Com prêmio para a loja']]} />
+            <Seletor nome="loteria" rotulo="Loteria" valor={modalidade ?? ''} opcoes={[['', 'Todas'], ...loterias.map((m) => [m, NOME_MODALIDADE[m] ?? m] as [string, string])]} />
+            <Seletor nome="ordem" rotulo="Ordem" valor={ordem} opcoes={[['data', 'Mais recentes'], ['premio', 'Maior prêmio'], ['seu-premio', 'Maior prêmio da loja'], ['acertos', 'Mais acertos']]} />
+            <label className="flex flex-col gap-1">
+              <span className="rotulo">Buscar</span>
+              <input name="q" defaultValue={sp.q ?? ''} placeholder="mega 3088, quadra..." className="campo w-44" />
+            </label>
+            <button className="botao" type="submit">
+              Buscar
+            </button>
           </FormFiltros>
           <div className="flex gap-2">
             <a className="botao" href={`/api/minha/conferencia?dias=${dias}&loja=${d.loterica.codigoCaixa}&formato=csv`}>CSV</a>
@@ -49,7 +65,7 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
               </tr>
             </thead>
             <tbody className="tabular">
-              {d.linhas.map((l) => (
+              {lista.map((l) => (
                 <tr key={l.id} className={l.premioTotal > 0 ? 'bg-emerald-50/60 dark:bg-emerald-500/5' : ''}>
                   <td className="whitespace-nowrap">{NOME_MODALIDADE[l.modalidade]} {l.concurso}</td>
                   <td>{fmtDataCurta(l.dataApuracao)}</td>
@@ -68,7 +84,15 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
               ))}
             </tbody>
           </table>
-          {d.linhas.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nenhum bolão com resultado e jogos no período.</p> : null}
+          {d.linhas.length === 0 ? (
+            <p className="py-6 text-center text-sm text-zinc-500">Nenhum bolão com resultado e jogos no período.</p>
+          ) : lista.length === 0 ? (
+            <p className="py-6 text-center text-sm text-zinc-500">Nenhum bolão com esses filtros.</p>
+          ) : lista.length < d.linhas.length ? (
+            <p className="pt-2 text-xs text-zinc-500">
+              {lista.length} de {d.linhas.length} bolões
+            </p>
+          ) : null}
           <p className="pt-2 text-xs text-zinc-500">
             Confere as 10 modalidades com o rateio oficial. Trevos, Time do Coração, Mês da Sorte, colunas do Super Sete e palpites da Loteca
             só entram quando o MKP informa a marcação do jogo; sem ela, a faixa fica como aviso e não é somada.
