@@ -8,6 +8,9 @@ import {
   financeiroDoBolao,
   formatarCodigoBolao,
   validarCorrecaoSobra,
+  concorrenciaPorDiaSemana,
+  planejamentoAbertura,
+  proximaAbertura,
   calendarioFinanceiro,
   destaquesFinanceiro,
   franquiaDisponivel,
@@ -341,10 +344,19 @@ export async function posicaoMinha(fonte: FonteDadosRaioX, o: { dias?: number; l
   const loterica = await minhaLoterica(fonte, o.loja);
   const [aberturas, participacoes, lotericas] = await Promise.all([fonte.aberturas(), fonte.participacoes(), fonte.lotericas()]);
   const dias = o.dias === 7 || o.dias === 90 ? o.dias : 30;
-  return { loterica, ...posicaoNaAbertura(loterica, aberturas, participacoes, new Map(lotericas.map((l) => [l.codigoCaixa, l])), { dias, ate: fonte.agora() }) };
+  const mapa = new Map(lotericas.map((l) => [l.codigoCaixa, l]));
+  const agora = fonte.agora();
+  const franquiaLimite = loterica.franquiaLimite ?? Number(process.env.RADAR_FRANQUIA_LIMITE ?? 8000);
+  return {
+    loterica,
+    ...posicaoNaAbertura(loterica, aberturas, participacoes, mapa, { dias, ate: agora }),
+    concorrencia: concorrenciaPorDiaSemana(aberturas, participacoes, mapa, loterica.uf, agora),
+    planejamento: planejamentoAbertura({ loterica, aberturas, participacoes, lotericas: mapa, ate: agora, franquiaLimite }),
+    franquiaLimite,
+    proxima: proximaAbertura(agora),
+  };
 }
 
-/** Estorno manual (marcar/desmarcar) de um bolão da MINHA lotérica. */
 /**
  * Corrige a sobra de um bolão encerrado (cotas "em pagamento" no fechamento que depois foram pagas ou voltaram).
  * null = volta a valer a sobra lida pelo coletor. Só nas lojas do dono.
@@ -383,6 +395,7 @@ export async function fechamentosParaConferir(fonte: FonteDadosRaioX, o: { de: s
     }));
 }
 
+/** Estorno manual (marcar/desmarcar) de um bolão da MINHA lotérica. */
 export async function marcarEstorno(fonte: FonteDadosRaioX, bolaoId: number, estornado: boolean): Promise<boolean> {
   const sql = sqlDe(fonte);
   const minhas = (await fonte.minhasLotericas()).map((l) => l.codigoCaixa);

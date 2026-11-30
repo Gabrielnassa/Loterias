@@ -62,6 +62,7 @@ export * from './minha/resumo-vitrine';
 export * from './minha/visibilidade';
 export * from './minha/financeiro-calendario';
 export * from './minha/filtro-conferencia';
+export * from './minha/planejamento-abertura';
 export * from './sugestoes/otimizador';
 export * from './abertura/simulador-posicao';
 export * from './site/site';

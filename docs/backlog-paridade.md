@@ -51,9 +51,9 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Financeiro: calendário do período com resultado por dia, melhor/pior dia, formato mais usado, maiores lucros e
       prejuízos, "resumo para imprimir", correção manual de cotas "em pagamento" no fechamento.
 - [x] Conferência: filtros (premiados / seu prêmio / todos), busca, ordenação, períodos longos.
-- [ ] Abertura (planejamento): página típica dos seus bolões na abertura (mediana 30 dias) e quanto da franquia usar
+- [x] Abertura (planejamento): página típica dos seus bolões na abertura (mediana 30 dias) e quanto da franquia usar
       na abertura, modo seguro x arriscado.
-- [ ] Posição na abertura: concorrência por dia da semana (baixa…muito alta) e aviso da próxima abertura.
+- [x] Posição na abertura: concorrência por dia da semana (baixa…muito alta) e aviso da próxima abertura.
 
 ## 5. Notificações
 - [ ] Seu bolão mudou de página na vitrine (cidade/UF/Brasil; no máx. 1 a cada 30 min por bolão) e "primeira

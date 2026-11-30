@@ -3,7 +3,9 @@ import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { DIAS_SEMANA, fmtAtraso, fmtDataCurta, fmtPct } from '@/lib/formato';
+import { Contagem } from '@/components/Contagem';
+import { DIAS_SEMANA, fmtAtraso, fmtDataCurta, fmtHora, fmtMoeda, fmtPct } from '@/lib/formato';
+import { isodowDoDia, diaSP } from '@radar/core';
 import { MinhaIndisponivel, posicaoMinha } from '@/lib/minha';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +14,12 @@ export const metadata = { title: 'Posição na abertura' };
 const COR = { rapido: 'faixa-pag1', medio: 'faixa-pag2-3', lento: 'faixa-pag4+' } as const;
 const NOME = { rapido: 'rápido', medio: 'médio', lento: 'lento' } as const;
 const fmtPag = (x: number | null) => (x === null ? '—' : x.toFixed(1).replace('.', ','));
+const NIVEL: Record<string, [string, string]> = {
+  baixa: ['baixa', 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200'],
+  media: ['média', 'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-200'],
+  alta: ['alta', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'],
+  'muito-alta': ['muito alta', 'bg-rose-100 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200'],
+};
 
 export default async function PosicaoNaAbertura({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -25,6 +33,9 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
   }
   const r = d.resumo;
   const primeiroIsodow = d.calendario[0]?.isodow ?? 1;
+  const p = d.planejamento;
+  const dowProxima = isodowDoDia(diaSP(d.proxima.t0));
+  const concProxima = d.concorrencia.find((c) => c.isodow === dowProxima);
   return (
     <div className="space-y-6">
       <section className="cartao">
@@ -39,6 +50,83 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         <Kpi rotulo="Página média na UF" valor={fmtPag(r.paginaMediaUf)} detalhe={`outras lotéricas da UF: ${fmtPag(r.paginaMediaUfOutras)}`} />
         <Kpi rotulo="Abriu rápido?" valor={`${r.rapidas} rápidas`} detalhe={`${r.medias} médias · ${r.lentas} lentas`} />
       </div>
+      <section className="cartao space-y-2 border-sky-600/40 dark:border-[#b8ef3d]/30">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">
+            Próxima abertura: {DIAS_SEMANA[dowProxima - 1]} {fmtDataCurta(d.proxima.t0)} às {fmtHora(d.proxima.t0).slice(0, 5)}
+          </h2>
+          <span className="text-sm">
+            {d.proxima.emAndamento ? 'em andamento' : <Contagem alvo={d.proxima.t0.toISOString()} rotulo="faltam" />}
+          </span>
+        </div>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Concorrência nesse dia na sua UF:{' '}
+          {concProxima?.nivel ? (
+            <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${NIVEL[concProxima.nivel]![1]}`}>{NIVEL[concProxima.nivel]![0]}</span>
+          ) : (
+            'sem histórico'
+          )}
+          {concProxima?.mediaLotericas ? ` (em média ${String(concProxima.mediaLotericas).replace('.', ',')} lotéricas entram)` : ''}
+          {p.paginaTipica ? ` · sua página típica na UF: ${p.paginaTipica}` : ''}. O horário é o padrão (feriados e concursos especiais mudam).
+        </p>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="cartao space-y-3">
+          <h2 className="font-semibold">Planejamento da abertura (30 dias)</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="rotulo">Página típica na UF</div>
+              <div className="visor text-2xl font-semibold">{p.paginaTipica ?? '—'}</div>
+              <div className="text-xs text-zinc-500">mediana do seu 1º bolão · {p.aberturas} aberturas</div>
+            </div>
+            <div>
+              <div className="rotulo">Atraso mediano</div>
+              <div className="visor text-2xl font-semibold">{fmtAtraso(p.atrasoMedianoS)}</div>
+              <div className="text-xs text-zinc-500">depois do horário de abertura</div>
+            </div>
+            <div>
+              <div className="rotulo">Modo seguro</div>
+              <div className="visor text-2xl font-semibold">{p.seguro ? fmtMoeda(p.seguro.valor) : '—'}</div>
+              <div className="text-xs text-zinc-500">{p.seguro ? `${fmtPct(p.seguro.pctFranquia)} da franquia de ${fmtMoeda(d.franquiaLimite)}` : 'sem histórico com resultado'}</div>
+            </div>
+            <div>
+              <div className="rotulo">Modo arriscado</div>
+              <div className="visor text-2xl font-semibold">{p.arriscado ? fmtMoeda(p.arriscado.valor) : '—'}</div>
+              <div className="text-xs text-zinc-500">{p.arriscado ? `${fmtPct(p.arriscado.pctFranquia)} da franquia` : ''}</div>
+            </div>
+          </div>
+          <p className="text-xs text-zinc-500">
+            Quanto colocar na 1ª hora da abertura. Seguro = o valor típico das aberturas que venderam ao menos 80%; arriscado = o mais alto que ainda vendeu ao menos 60%.
+            {p.base === 'uf' ? ' Você tem poucas aberturas com resultado: a conta usa as lotéricas da sua UF.' : ''} A franquia da abertura conta no dia (janela até 23h). Estimativa, não garantia.
+          </p>
+        </section>
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Concorrência por dia da semana (8 semanas, UF)</h2>
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th>Dia</th>
+                <th className="text-right">Aberturas</th>
+                <th className="text-right">Lotéricas por abertura</th>
+                <th>Concorrência</th>
+              </tr>
+            </thead>
+            <tbody className="tabular">
+              {d.concorrencia.map((c) => (
+                <tr key={c.isodow} className={c.isodow === dowProxima ? 'font-semibold' : undefined}>
+                  <td>{DIAS_SEMANA[c.isodow - 1]}</td>
+                  <td className="text-right">{c.aberturas}</td>
+                  <td className="text-right">{c.mediaLotericas === null ? '—' : String(c.mediaLotericas).replace('.', ',')}</td>
+                  <td>{c.nivel ? <span className={`rounded px-1.5 py-0.5 text-xs ${NIVEL[c.nivel]![1]}`}>{NIVEL[c.nivel]![0]}</span> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-zinc-500">Comparado com a média dos dias: abaixo de 75% = baixa, até 100% = média, até 125% = alta, acima = muito alta.</p>
+        </section>
+      </div>
+
       <section className="cartao overflow-x-auto">
         <h2 className="mb-2 font-semibold">Por dia da semana</h2>
         <table className="tabela min-w-[640px]">
