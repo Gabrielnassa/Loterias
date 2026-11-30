@@ -6,7 +6,8 @@ import { fonteDeDados } from '@/lib/fonte-dados';
 import { boloesBalcao } from '@/lib/balcao';
 import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
-import { metricasDoSiteNoPeriodo, sitesConhecidos } from '@/lib/site';
+import { boloesDoSite, metricasDoSiteNoPeriodo, sitesConhecidos, urlLogo } from '@/lib/site';
+import { estadoDaLoja, FORMAS_VENDA, linkComOrigem, NOME_FORMA_VENDA, ORIGENS_VISITA, textoHorarios, type OrigemVisita } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Meu site' };
@@ -26,6 +27,14 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
   const m = await metricasDoSiteNoPeriodo(fonte, site, 30);
   const editavel = fonte.tipo === 'postgres';
   const balcao = editavel ? await boloesBalcao(fonte, loja.codigoCaixa) : [];
+  const boloesMkp = await boloesDoSite(fonte, site).catch(() => []);
+  const ocultos = new Set(site.boloesOcultos);
+  const enderecoSite = `${process.env.RADAR_SITE_URL?.replace(/\/$/, '') ?? ''}/${site.slug}`;
+  const logo = urlLogo(site);
+  const estado = estadoDaLoja(site.horarios, fonte.agora());
+  // retorno do formulário: só na seção que foi salva (o de balcão volta sem `secao`)
+  const retorno = (secao: string) =>
+    sp.secao !== secao ? null : sp.erro ? <p className="text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : sp.ok ? <p className="text-sm text-emerald-700 dark:text-emerald-400">Salvo.</p> : null;
   return (
     <div className="space-y-6">
       <section className="cartao space-y-2">
@@ -52,6 +61,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           ))}
         </p>
         <p className="text-xs text-zinc-500">Configuração: {site.origem === 'banco' ? 'banco' : site.origem === 'configuracao' ? 'variável RADAR_SITES' : 'padrão (complete abaixo)'}.</p>
+        {!site.publicado ? <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">O site está EM PAUSA: o visitante vê só o nome e o WhatsApp, e ele sai da busca do Google. Religue em "Dados do site".</p> : null}
       </section>
       <section className="cartao space-y-3">
         <h2 className="font-semibold">QR code do site</h2>
@@ -64,20 +74,76 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
         <Kpi rotulo="Cliques CAIXA" valor={fmtInt(m.caixa)} />
         <Kpi rotulo="Carrinho" valor={fmtInt(m.carrinho)} detalhe={`conversão ${fmtPct(m.conversao)}`} />
       </div>
+      <section className="cartao space-y-3">
+        <h2 className="font-semibold">Links rastreados</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Use um link para cada lugar onde você divulga o site. As visitas aparecem separadas por origem (sem guardar quem é o visitante).</p>
+        <div className="grid gap-2 md:grid-cols-2">
+          {(['wa', 'ig', 'fb', 'qr'] as OrigemVisita[]).map((o) => (
+            <label key={o} className="flex flex-col gap-1">
+              <span className="rotulo">{ORIGENS_VISITA[o]}</span>
+              <input readOnly value={linkComOrigem(enderecoSite, o)} className="campo font-mono text-xs" />
+            </label>
+          ))}
+        </div>
+        {m.porOrigem.length ? (
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th>Origem (30 dias)</th>
+                <th className="text-right">Visitas</th>
+                <th className="text-right">Pessoas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {m.porOrigem.map((o) => (
+                <tr key={o.origem ?? 'direto'}>
+                  <td>{o.origem ? (ORIGENS_VISITA[o.origem as OrigemVisita] ?? o.origem) : 'Direto / outros'}</td>
+                  <td className="tabular text-right">{fmtInt(o.visitas)}</td>
+                  <td className="tabular text-right">{fmtInt(o.pessoas)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </section>
       <section className="cartao">
         <Grafico titulo="Visitas por dia" tipo="barras" rotulos={m.porDia.map((d) => fmtDataCurta(d.dia))} series={[{ nome: 'visitas', valores: m.porDia.map((d) => d.visitas), cor: 'text-sky-500' }, { nome: 'WhatsApp', valores: m.porDia.map((d) => d.whatsapp), cor: 'text-emerald-500' }]} />
       </section>
-      <section className="cartao space-y-3">
+      <section id="dados" className="cartao space-y-3">
         <h2 className="font-semibold">Dados do site</h2>
         {!editavel ? <p className="text-sm text-amber-700 dark:text-amber-400">Para editar, ligue o banco (DATABASE_URL). Na simulação vale a variável RADAR_SITES.</p> : null}
+        {retorno('dados')}
         <form method="post" action={`/api/minha/site?loja=${loja.codigoCaixa}`} className="grid gap-3 md:grid-cols-2">
+          <label className="flex items-center gap-2 text-sm md:col-span-2">
+            <input type="hidden" name="publicado" value="off" />
+            <input type="checkbox" name="publicado" value="on" defaultChecked={site.publicado} disabled={!editavel} />
+            <strong>Site no ar</strong> <span className="text-zinc-500">(desmarque para pôr em pausa: o visitante vê só o nome e o WhatsApp)</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Forma de venda</span>
+            <select name="formaVenda" defaultValue={site.formaVenda} className="campo" disabled={!editavel}>
+              {FORMAS_VENDA.map((f) => (
+                <option key={f} value={f}>
+                  {NOME_FORMA_VENDA[f]}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-zinc-500">Sem número de WhatsApp, o site mostra só o botão da CAIXA.</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Aviso em destaque (opcional, até 240 letras)</span>
+            <input name="aviso" defaultValue={site.aviso ?? ''} maxLength={240} placeholder="Ex.: Fechado na quarta (feriado). Bolões da Mega da Virada já à venda!" className="campo" disabled={!editavel} />
+          </label>
           {(
             [
               ['slug', 'Endereço (slug)', site.slug],
               ['whatsapp', 'WhatsApp (com DDD)', site.whatsapp ?? ''],
               ['instagram', 'Instagram (sem @)', site.instagram ?? ''],
               ['endereco', 'Endereço da loja', site.endereco ?? ''],
-              ['horario', 'Horário (ex.: Mo-Fr 08:00-18:00)', site.horario ?? ''],
+              ['horarioSegSex', 'Horário seg a sex (ex.: 8h às 18h)', site.horarios.segSex ?? ''],
+              ['horarioSabado', 'Horário sábado (ou "fechado")', site.horarios.sabado ?? ''],
+              ['horarioDomingo', 'Horário domingo e feriados (ou "fechado")', site.horarios.domingo ?? ''],
+              ['horario', 'Horário em texto livre (só se os de cima estiverem vazios)', site.horario ?? ''],
             ] as const
           ).map(([nome, rotulo, valor]) => (
             <label key={nome} className="flex flex-col gap-1">
@@ -125,11 +191,95 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
             <span className="rotulo">Sobre a lotérica</span>
             <textarea name="sobre" defaultValue={site.sobre ?? ''} rows={3} className="campo" disabled={!editavel} />
           </label>
-          <div>
+          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
             <button className="botao" type="submit" disabled={!editavel}>
               Salvar
             </button>
+            {textoHorarios(site.horarios) ? (
+              <span className="text-xs text-zinc-500">
+                No site: {textoHorarios(site.horarios)}
+                {estado ? ` (${estado.texto})` : ''}
+              </span>
+            ) : null}
           </div>
+        </form>
+      </section>
+      <section id="logo" className="cartao space-y-3">
+        <h2 className="font-semibold">Logo da lotérica</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Aparece no topo do site e na prévia quando o link é compartilhado. PNG, JPEG ou WebP, até 300 KB (quadrada fica melhor).</p>
+        {retorno('logo')}
+        <div className="flex flex-wrap items-center gap-4">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="Logo atual" className="size-20 rounded-lg border border-zinc-200 object-contain dark:border-zinc-700" />
+          ) : (
+            <span className="text-sm text-zinc-500">Sem logo.</span>
+          )}
+          <form method="post" encType="multipart/form-data" action={`/api/minha/site?loja=${loja.codigoCaixa}`} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="acao" value="logo" />
+            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" disabled={!editavel} />
+            <button className="botao" type="submit" disabled={!editavel}>
+              Enviar
+            </button>
+          </form>
+          {logo ? (
+            <form method="post" encType="multipart/form-data" action={`/api/minha/site?loja=${loja.codigoCaixa}`}>
+              <input type="hidden" name="acao" value="logo" />
+              <input type="hidden" name="remover" value="1" />
+              <button className="botao" type="submit" disabled={!editavel}>
+                Tirar a logo
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </section>
+      <section id="boloes-no-site" className="cartao space-y-3">
+        <h2 className="font-semibold">Bolões do Marketplace no site</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Os bolões que você tem à venda na vitrine da CAIXA aparecem no site sozinhos. Aqui dá para esconder um a um ou todos.</p>
+        {retorno('boloes-no-site')}
+        <form method="post" action={`/api/minha/site?loja=${loja.codigoCaixa}`} className="space-y-3">
+          <input type="hidden" name="acao" value="boloes" />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="hidden" name="mostrarBoloes" value="off" />
+            <input type="checkbox" name="mostrarBoloes" value="on" defaultChecked={site.mostrarBoloes} disabled={!editavel} />
+            Mostrar os bolões no site
+          </label>
+          {boloesMkp.length ? (
+            <div className="overflow-x-auto">
+              <table className="tabela whitespace-nowrap">
+                <thead>
+                  <tr>
+                    <th>No site</th>
+                    <th>Bolão</th>
+                    <th className="text-right">Cota (com tarifa)</th>
+                    <th className="text-right">Restam</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {boloesMkp.map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        <input type="hidden" name="todos" value={b.id} />
+                        <input type="checkbox" name="mostrar" value={b.id} defaultChecked={!ocultos.has(b.id)} disabled={!editavel} aria-label={`Mostrar ${b.nomeModalidade} ${b.concurso} ${b.formato}`} />
+                      </td>
+                      <td>
+                        {b.nomeModalidade} {b.concurso} <span className="font-mono text-xs">{b.formato}</span>
+                      </td>
+                      <td className="tabular text-right">{fmtMoeda(b.valorCota)}</td>
+                      <td className="tabular text-right">
+                        {fmtInt(b.disponiveis)}/{fmtInt(b.cotasTotal)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">Nenhum bolão seu à venda agora.</p>
+          )}
+          <button className="botao" type="submit" disabled={!editavel}>
+            Salvar
+          </button>
         </form>
       </section>
       <section id="balcao" className="cartao space-y-3">
@@ -138,7 +288,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           Para Bolão CAIXA <strong>já registrado no terminal</strong> que você não colocou no Marketplace: o site mostra o bolão e o cliente reserva pelo WhatsApp; a cota só fica garantida quando a loja confirma.
           Bolão montado fora do terminal não pode ir para o site. Na dúvida, confirme com o seu gerente de rede da CAIXA. O bolão sai do site 1 hora antes do sorteio.
         </p>
-        {sp.erro ? <p className="text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : null}
+        {sp.erro && !sp.secao ? <p className="text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : null}
         {!editavel ? (
           <p className="text-sm text-amber-700 dark:text-amber-400">Precisa do banco (DATABASE_URL).</p>
         ) : (

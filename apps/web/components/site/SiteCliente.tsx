@@ -16,8 +16,20 @@ function visitante(): string {
   }
 }
 
+/** Origem da visita pelo link rastreado (`?o=wa`), guardada só nesta aba para os cliques seguintes. */
+function origem(): string | null {
+  try {
+    const o = new URLSearchParams(location.search).get('o');
+    if (o && /^[a-z]{1,4}$/i.test(o)) sessionStorage.setItem('radar:origem', o.toLowerCase());
+    return sessionStorage.getItem('radar:origem');
+  } catch {
+    return null;
+  }
+}
+
 export function enviarEvento(slug: string, tipo: 'visita' | 'whatsapp' | 'caixa' | 'carrinho', bolaoId?: string) {
-  const corpo = JSON.stringify({ tipo, visitante: visitante(), ...(bolaoId ? { bolaoId } : {}) });
+  const o = origem();
+  const corpo = JSON.stringify({ tipo, visitante: visitante(), ...(bolaoId ? { bolaoId } : {}), ...(o ? { origem: o } : {}) });
   const url = `/api/site/${slug}/evento`;
   try {
     if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([corpo], { type: 'application/json' }));

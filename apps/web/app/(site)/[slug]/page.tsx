@@ -10,8 +10,24 @@ import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
-import { boloesDoSite, premiadosDaLoja, siteDoSlug, TEMAS, ultimosResultados, type TemaSite } from '@/lib/site';
-import { conferivelNoSite, ehModalidade, filtrarBoloesDoSite, formatarCnpj, linkComoChegar, linkWhatsapp, MODALIDADES, noDiaSP, type ModalidadeSlug, type OrdemSite } from '@radar/core';
+import { boloesDoSite, premiadosDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlLogo, type TemaSite } from '@/lib/site';
+import {
+  boloesVisiveis,
+  canaisDeVenda,
+  conferivelNoSite,
+  ehModalidade,
+  estadoDaLoja,
+  filtrarBoloesDoSite,
+  formatarCnpj,
+  linkComoChegar,
+  linkWhatsapp,
+  MODALIDADES,
+  noDiaSP,
+  openingHoursSchema,
+  textoHorarios,
+  type ModalidadeSlug,
+  type OrdemSite,
+} from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,8 +48,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: descricao,
     // com domínio próprio, o endereço canônico é ele (a busca do Google indexa um só)
     ...(site.dominio ? { metadataBase: new URL(`https://${site.dominio}`), alternates: { canonical: '/' } } : base() ? { metadataBase: new URL(base()), alternates: { canonical: `/${slug}` } } : {}),
-    openGraph: { title: titulo, description: descricao, type: 'website', locale: 'pt_BR', siteName: l.nome },
-    robots: { index: true, follow: true },
+    openGraph: { title: titulo, description: descricao, type: 'website', locale: 'pt_BR', siteName: l.nome, ...(urlLogo(site) ? { images: [urlLogo(site)!] } : {}) },
+    // site em pausa fica fora da busca
+    robots: site.publicado ? { index: true, follow: true } : { index: false, follow: false },
   };
 }
 
@@ -44,15 +61,21 @@ export default async function SitePublico({ params, searchParams }: Props) {
   const site = await siteDoSlug(fonte, slug);
   if (!site) notFound();
   const l = site.loterica;
+  if (!site.publicado) return <SiteEmPausa nome={l.nome} whatsapp={site.whatsapp} tema={site.tema} />;
   const temaAtivo: TemaSite = sp.tema && (TEMAS as string[]).includes(sp.tema) ? (sp.tema as TemaSite) : site.tema;
   const ordem: OrdemSite = sp.ordem === 'preco' || sp.ordem === 'restam' ? sp.ordem : 'concurso';
   const [todos, resultados, premiados, balcao] = await Promise.all([
-    boloesDoSite(fonte, site),
+    boloesDoSite(fonte, site).then((b) => boloesVisiveis(b, { mostrarBoloes: site.mostrarBoloes, ocultos: site.boloesOcultos })),
     ultimosResultados(fonte).catch(() => []),
     site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa).catch(() => []),
     boloesBalcao(fonte, l.codigoCaixa, { soNoSite: true }).catch(() => []),
   ]);
   const especial = proximoEspecial(fonte.agora());
+  const canais = canaisDeVenda(site.formaVenda, !!site.whatsapp);
+  const horarioTexto = textoHorarios(site.horarios) ?? site.horario;
+  const estado = estadoDaLoja(site.horarios, fonte.agora());
+  const logo = urlLogo(site);
+  const horasSchema = openingHoursSchema(site.horarios);
   // resumo do topo: o que está à venda e o próximo fechamento de cotas
   const cotasLivres = todos.reduce((t, b) => t + b.disponiveis, 0);
   const menorCota = todos.length ? Math.min(...todos.map((b) => b.valorCota)) : null;
@@ -72,23 +95,41 @@ export default async function SitePublico({ params, searchParams }: Props) {
     description: site.sobre ?? `Lotérica em ${l.cidade}/${l.uf} com bolões oficiais CAIXA.`,
     address: { '@type': 'PostalAddress', ...(site.endereco ? { streetAddress: site.endereco } : {}), addressLocality: l.cidade, addressRegion: l.uf, addressCountry: 'BR' },
     ...(site.whatsapp ? { telephone: `+${site.whatsapp}` } : {}),
-    ...(site.horario ? { openingHours: site.horario } : {}),
+    ...(horasSchema.length ? { openingHours: horasSchema } : site.horario ? { openingHours: site.horario } : {}),
+    ...(logo && base() ? { logo: `${base()}${logo}` } : {}),
     ...(base() ? { url: `${base()}/${slug}` } : {}),
     ...(site.instagram ? { sameAs: [`https://www.instagram.com/${site.instagram}`] } : {}),
   };
-  const zap = site.whatsapp ? linkWhatsapp(site.whatsapp, `Olá, ${l.nome}! Quero saber dos bolões disponíveis.`) : null;
+  const zap = canais.whatsapp && site.whatsapp ? linkWhatsapp(site.whatsapp, `Olá, ${l.nome}! Quero saber dos bolões disponíveis.`) : null;
   return (
     <div className="site min-h-screen" data-tema={temaAtivo}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <RegistrarVisita slug={slug} />
       <PortaIdade slug={slug} nome={l.nome} />
-      <Carrinho slug={slug} nome={l.nome} whatsapp={site.whatsapp}>
+      <Carrinho slug={slug} nome={l.nome} whatsapp={canais.whatsapp ? site.whatsapp : null}>
+        {site.aviso ? (
+          <div className="px-4 py-2 text-center text-sm font-semibold" style={{ background: 'var(--s-destaque)', color: 'var(--s-destaque-texto)' }} role="note">
+            {site.aviso}
+          </div>
+        ) : null}
         <header className="mx-auto max-w-5xl space-y-3 px-4 pb-4 pt-8">
-          <h1 className="text-3xl font-bold">{l.nome}</h1>
+          <div className="flex items-center gap-3">
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logo} alt={`Logo da ${l.nome}`} className="size-16 shrink-0 rounded-lg object-contain" />
+            ) : null}
+            <h1 className="text-3xl font-bold">{l.nome}</h1>
+          </div>
           <p className="site-suave">
             {site.endereco ?? `${l.bairro ? `${l.bairro}, ` : ''}${l.cidade}/${l.uf}`}
-            {site.horario ? ` · ${site.horario}` : ''}
+            {horarioTexto ? ` · ${horarioTexto}` : ''}
           </p>
+          {estado ? (
+            <p className="text-sm font-semibold">
+              <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: estado.aberto ? '#16a34a' : '#9ca3af' }} />
+              {estado.texto}
+            </p>
+          ) : null}
           {site.sobre ? <p className="max-w-2xl">{site.sobre}</p> : null}
           <div className="flex flex-wrap gap-2">
             {zap ? (
@@ -96,9 +137,11 @@ export default async function SitePublico({ params, searchParams }: Props) {
                 Falar no WhatsApp
               </LinkRastreado>
             ) : null}
-            <LinkRastreado slug={slug} tipo="caixa" href={site.linkCaixa} className="site-botao-linha">
-              Ver no site da CAIXA
-            </LinkRastreado>
+            {canais.caixa ? (
+              <LinkRastreado slug={slug} tipo="caixa" href={site.linkCaixa} className={zap ? 'site-botao-linha' : 'site-botao'}>
+                Ver no site da CAIXA
+              </LinkRastreado>
+            ) : null}
             {site.instagram ? (
               <a className="site-botao-linha" href={`https://www.instagram.com/${site.instagram}`} target="_blank" rel="noopener noreferrer">
                 @{site.instagram}
@@ -215,10 +258,12 @@ export default async function SitePublico({ params, searchParams }: Props) {
                   </details>
                 ) : null}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <BotaoAdicionar id={b.id} modalidade={b.nomeModalidade} concurso={b.concurso} formato={b.formato} valorCota={b.valorCota} max={b.disponiveis} />
-                  <LinkRastreado slug={slug} tipo="caixa" bolaoId={b.id} href={site.linkCaixa} className="site-botao-linha">
-                    Comprar na CAIXA
-                  </LinkRastreado>
+                  {canais.whatsapp ? <BotaoAdicionar id={b.id} modalidade={b.nomeModalidade} concurso={b.concurso} formato={b.formato} valorCota={b.valorCota} max={b.disponiveis} /> : null}
+                  {canais.caixa ? (
+                    <LinkRastreado slug={slug} tipo="caixa" bolaoId={b.id} href={site.linkCaixa} className={canais.whatsapp ? 'site-botao-linha' : 'site-botao'}>
+                      Comprar na CAIXA
+                    </LinkRastreado>
+                  ) : null}
                 </div>
               </article>
             ))}
@@ -290,7 +335,8 @@ export default async function SitePublico({ params, searchParams }: Props) {
           <footer className="site-suave space-y-1 pt-8 text-xs">
             <p>Bolões oficiais das Loterias CAIXA. O valor da cota inclui a tarifa de serviço de até 35%. Chances pelas tabelas oficiais (aproximadas para vários jogos).</p>
             <p>
-              Reserva pelo WhatsApp: a cota só fica garantida depois que a lotérica confirma. Compra online: direto no site da CAIXA. Resultados oficiais em{' '}
+              {canais.whatsapp ? 'Reserva pelo WhatsApp: a cota só fica garantida depois que a lotérica confirma. ' : ''}
+              {canais.caixa ? 'Compra online: direto no site da CAIXA. ' : ''}Resultados oficiais em{' '}
               <a className="underline" href="https://loterias.caixa.gov.br" target="_blank" rel="noopener noreferrer">
                 loterias.caixa.gov.br
               </a>
@@ -307,6 +353,24 @@ export default async function SitePublico({ params, searchParams }: Props) {
           </footer>
         </main>
       </Carrinho>
+    </div>
+  );
+}
+
+/** Site desligado em Meu site: só o nome, o contato e o aviso legal (fora da busca). */
+function SiteEmPausa({ nome, whatsapp, tema }: { nome: string; whatsapp: string | null; tema: TemaSite }) {
+  return (
+    <div className="site flex min-h-screen items-center justify-center p-6" data-tema={tema}>
+      <div className="site-cartao max-w-md space-y-3 p-6 text-center">
+        <h1 className="text-2xl font-bold">{nome}</h1>
+        <p className="site-suave">O site está em pausa no momento. Para bolões e informações, fale com a lotérica.</p>
+        {whatsapp ? (
+          <a className="site-botao inline-block" href={linkWhatsapp(whatsapp, `Olá, ${nome}!`)} target="_blank" rel="noopener noreferrer">
+            Falar no WhatsApp
+          </a>
+        ) : null}
+        <p className="site-suave text-xs">Proibido para menores de 18 anos.</p>
+      </div>
     </div>
   );
 }

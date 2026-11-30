@@ -5,6 +5,7 @@
  */
 import {
   bigint,
+  customType,
   bigserial,
   boolean,
   char,
@@ -27,6 +28,7 @@ import type { PartidaLoteca } from '@radar/core';
 
 const tz = (nome: string) => timestamp(nome, { withTimezone: true, mode: 'date' });
 const id64 = (nome: string) => bigint(nome, { mode: 'number' });
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
 export const modalidades = pgTable('modalidades', {
   id: smallserial('id').primaryKey(),
@@ -282,6 +284,18 @@ export const sites = pgTable('sites', {
   razaoSocial: text('razao_social'),
   cnpj: text('cnpj'),
   mostrarPremios: boolean('mostrar_premios').notNull().default(true),
+  // 0018: opções do site
+  formaVenda: text('forma_venda', { enum: ['ambos', 'whatsapp', 'caixa'] }).notNull().default('ambos'),
+  aviso: text('aviso'),
+  horarioSegSex: text('horario_seg_sex'),
+  horarioSabado: text('horario_sabado'),
+  horarioDomingo: text('horario_domingo'),
+  publicado: boolean('publicado').notNull().default(true),
+  mostrarBoloes: boolean('mostrar_boloes').notNull().default(true),
+  boloesOcultos: text('boloes_ocultos').array().notNull().default([]),
+  logo: bytea('logo'),
+  logoTipo: text('logo_tipo', { enum: ['image/png', 'image/jpeg', 'image/webp'] }),
+  logoEm: tz('logo_em'),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: tz('criado_em').notNull().defaultNow(),
   atualizadoEm: tz('atualizado_em').notNull().defaultNow(),
@@ -294,6 +308,7 @@ export const siteEventos = pgTable('site_eventos', {
   tipo: text('tipo', { enum: ['visita', 'whatsapp', 'caixa', 'carrinho'] }).notNull(),
   visitante: text('visitante').notNull(),
   bolaoId: text('bolao_id'),
+  origem: text('origem'),
 });
 
 // Fase 6: contas, equipe e login (0007_contas.sql)

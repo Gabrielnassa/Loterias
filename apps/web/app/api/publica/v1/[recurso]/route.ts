@@ -1,9 +1,9 @@
-import { MODALIDADES, normalizarCodigoLoterica, slugDoNome } from '@radar/core';
+import { boloesVisiveis, MODALIDADES, normalizarCodigoLoterica, slugDoNome } from '@radar/core';
 import { repositorioContas } from '@/lib/contas/ativo';
 import { autenticarChave, chaveDaRequisicao, ErroChave, type AcessoApi } from '@/lib/contas/chaves-api';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { lerCriterio, lerEscopo, lerSemanas, fichaAberturas, rankingPeriodo } from '@/lib/servico';
-import { boloesDoSite, sitesConhecidos, type ConfigSite } from '@/lib/site';
+import { boloesDoSite, OPCOES_PADRAO, sitesConhecidos, type ConfigSite } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,8 +95,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ recurso:
       const loja = bruto ? (lojas.find((l) => l.codigo === bruto) ?? lojas.find((l) => l.codigo === normalizarCodigoLoterica(bruto))) : lojas[0];
       if (!loja) return json({ erro: 'loja fora da conta desta chave' }, 403);
       const l = (await fonte.loterica(loja.codigo)) ?? { codigoCaixa: loja.codigo, nome: loja.nome, cidade: '', uf: '' };
-      const site: ConfigSite = siteDa(loja.codigo) ?? { slug: slugDoNome(loja.nome), loterica: l, whatsapp: null, instagram: null, endereco: null, horario: null, sobre: null, tema: 'classico', linkCaixa: '', origem: 'padrao', siteId: null };
-      const boloes = await boloesDoSite(fonte, site);
+      const site: ConfigSite = siteDa(loja.codigo) ?? { slug: slugDoNome(loja.nome), loterica: l, whatsapp: null, instagram: null, endereco: null, horario: null, sobre: null, tema: 'classico', linkCaixa: '', ...OPCOES_PADRAO, origem: 'padrao', siteId: null };
+      const boloes = boloesVisiveis(await boloesDoSite(fonte, site), { mostrarBoloes: site.mostrarBoloes, ocultos: site.boloesOcultos });
       return json({ loja: { ...loja, whatsapp: site.whatsapp, site: siteDa(loja.codigo) ? `${base(req)}/${site.slug}` : null }, boloes });
     }
     default:

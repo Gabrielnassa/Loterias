@@ -20,14 +20,15 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Porta de entrada +18 (o visitante confirma; guardado no navegador). Nunca automatizar isso no coletor.
 - [x] "Confira seu jogo": último resultado de cada loteria e o visitante digita os números para ver os acertos.
 - [x] "Como chegar" (link de mapa pelo endereço) e rodapé legal (razão social, CNPJ, permissionária, reserva, +18).
-- [ ] Forma de venda (WhatsApp, CAIXA ou ambos), aviso em destaque, horário estruturado (seg–sex, sáb, dom/feriado).
+- [x] Forma de venda (WhatsApp, CAIXA ou ambos), aviso em destaque, horário estruturado (seg–sex, sáb, dom/feriado)
+      com "aberto agora".
 - [x] Bolões premiados da loja no site (liga/desliga em Meu site; últimos 90 dias da Conferência).
 - [ ] Destaque "Saiu aqui!" por prazo (7/15/30/60/90 dias) com a lista oficial de ganhadores.
 - [x] Topo com resumo (bolões à venda, cotas livres, maior prêmio) e contagem regressiva do próximo sorteio.
-- [ ] Origem das visitas por link rastreado (`?o=wa`, `?o=ig`, `?o=fb`) nas métricas (sem IP, sem robôs).
-- [ ] Esconder/mostrar bolões no site (um a um ou todos); ligar/desligar o site.
+- [x] Origem das visitas por link rastreado (`?o=wa`, `?o=ig`, `?o=fb`) nas métricas (sem IP, sem robôs).
+- [x] Esconder/mostrar bolões no site (um a um ou todos); ligar/desligar o site (pausa fora da busca).
 - [ ] Aviso de bolão novo por push para visitantes (agrupado, no máx. 1 a cada 3 h, nunca entre 22 h e 8 h).
-- [ ] Logo da lotérica (upload) usado no site e nas artes.
+- [x] Logo da lotérica (upload) usado no site, na prévia do link e nas artes.
 - [x] Reserva de bolão de BALCÃO (Bolão CAIXA registrado no TFL que não foi para o Marketplace): o site só reserva
       pelo WhatsApp, com o aviso de que a cota só vale depois da confirmação da loja. Bolão informal (fora do terminal):
       NUNCA (a permissionária só presta serviços autorizados pela CAIXA; decisão do Gabriel em 30/11/2026).

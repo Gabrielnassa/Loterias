@@ -126,6 +126,8 @@ export interface EventoSite {
   em: Date;
   tipo: TipoEventoSite;
   visitante: string;
+  /** Origem da visita pelo link rastreado (`?o=wa`); null = direto/outros. */
+  origem?: string | null;
 }
 
 export interface MetricasSite {
@@ -137,12 +139,15 @@ export interface MetricasSite {
   /** Cliques (WhatsApp + CAIXA) por visita. */
   conversao: number | null;
   porDia: { dia: string; visitas: number; pessoas: number; whatsapp: number; caixa: number; carrinho: number }[];
+  /** Visitas por origem do link (null = direto/outros), da maior para a menor. */
+  porOrigem: { origem: string | null; visitas: number; pessoas: number }[];
 }
 
 export function metricasDoSite(eventos: readonly EventoSite[]): MetricasSite {
   const dias = new Map<string, { visitas: number; pessoas: Set<string>; whatsapp: number; caixa: number; carrinho: number }>();
   const pessoas = new Set<string>();
   const tot = { visitas: 0, whatsapp: 0, caixa: 0, carrinho: 0 };
+  const origens = new Map<string | null, { visitas: number; pessoas: Set<string> }>();
   for (const e of eventos) {
     const d = diaSP(e.em);
     const a = dias.get(d) ?? { visitas: 0, pessoas: new Set<string>(), whatsapp: 0, caixa: 0, carrinho: 0 };
@@ -151,6 +156,10 @@ export function metricasDoSite(eventos: readonly EventoSite[]): MetricasSite {
       tot.visitas++;
       a.pessoas.add(e.visitante);
       pessoas.add(e.visitante);
+      const o = origens.get(e.origem ?? null) ?? { visitas: 0, pessoas: new Set<string>() };
+      o.visitas++;
+      o.pessoas.add(e.visitante);
+      origens.set(e.origem ?? null, o);
     } else {
       a[e.tipo]++;
       tot[e.tipo]++;
@@ -162,6 +171,7 @@ export function metricasDoSite(eventos: readonly EventoSite[]): MetricasSite {
     pessoas: pessoas.size,
     conversao: tot.visitas ? (tot.whatsapp + tot.caixa) / tot.visitas : null,
     porDia: [...dias.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([dia, a]) => ({ dia, visitas: a.visitas, pessoas: a.pessoas.size, whatsapp: a.whatsapp, caixa: a.caixa, carrinho: a.carrinho })),
+    porOrigem: [...origens.entries()].map(([origem, o]) => ({ origem, visitas: o.visitas, pessoas: o.pessoas.size })).sort((a, b) => b.visitas - a.visitas),
   };
 }
 

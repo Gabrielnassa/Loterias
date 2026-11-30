@@ -23,6 +23,12 @@ import {
   type LotericaRef,
   type ModalidadeSlug,
   type TipoEventoSite,
+  ehFormaVenda,
+  normalizarAviso,
+  normalizarFaixaHorario,
+  normalizarOrigem,
+  type FormaVenda,
+  type HorariosLoja,
 } from '@radar/core';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
@@ -58,6 +64,20 @@ export interface ConfigSite {
   cnpj?: string | null;
   /** Mostra os bolões premiados da loja no site. */
   mostrarPremios?: boolean;
+  /** Botões de venda: WhatsApp, CAIXA ou os dois. */
+  formaVenda: FormaVenda;
+  /** Aviso em destaque no topo (uma linha). */
+  aviso: string | null;
+  /** Horário estruturado (o campo `horario` livre continua valendo quando este está vazio). */
+  horarios: HorariosLoja;
+  /** Site no ar (false = página "em pausa", fora da busca). */
+  publicado: boolean;
+  /** Mostra os bolões do Marketplace no site (false = esconde todos). */
+  mostrarBoloes: boolean;
+  /** Bolões escondidos um a um (ids). */
+  boloesOcultos: string[];
+  /** Quando a logo foi enviada (null = sem logo). Serve também para renovar o cache da imagem. */
+  logoEm: Date | null;
   origem: 'banco' | 'configuracao' | 'padrao';
   siteId: number | null;
 }
@@ -89,6 +109,11 @@ interface SiteEnv {
   sobre?: string;
   tema?: string;
   linkCaixa?: string;
+  formaVenda?: string;
+  aviso?: string;
+  horarioSegSex?: string;
+  horarioSabado?: string;
+  horarioDomingo?: string;
 }
 
 function lerSitesEnv(): SiteEnv[] {
@@ -101,6 +126,17 @@ function lerSitesEnv(): SiteEnv[] {
 }
 
 const tema = (t: string | null | undefined): TemaSite => (t === 'noite' || t === 'sorte' ? t : 'classico');
+
+/** Opções do site quando nada foi configurado. */
+export const OPCOES_PADRAO = { formaVenda: 'ambos' as FormaVenda, aviso: null, horarios: { segSex: null, sabado: null, domingo: null }, publicado: true, mostrarBoloes: true, boloesOcultos: [] as string[], logoEm: null };
+
+const faixaOuNada = (v: string | null | undefined) => {
+  try {
+    return normalizarFaixaHorario(v);
+  } catch {
+    return null;
+  }
+};
 const sql = (fonte: FonteDadosRaioX) => (fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null);
 
 /** Todos os sites conhecidos (banco + RADAR_SITES + padrão das lotéricas do dono). */
@@ -109,12 +145,18 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
   const porCodigo = new Map<string, ConfigSite>();
   const s = sql(fonte);
   if (s) {
-    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
-      select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, s.razao_social, s.cnpj, s.mostrar_premios, l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
+    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; forma_venda: string; aviso: string | null; horario_seg_sex: string | null; horario_sabado: string | null; horario_domingo: string | null; publicado: boolean; mostrar_boloes: boolean; boloes_ocultos: string[]; logo_em: Date | string | null; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
+      select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, s.razao_social, s.cnpj, s.mostrar_premios,
+        s.forma_venda, s.aviso, s.horario_seg_sex, s.horario_sabado, s.horario_domingo, s.publicado, s.mostrar_boloes, s.boloes_ocultos, case when s.logo is null then null else s.logo_em end as logo_em,
+        l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
       from sites s join lotericas l on l.id = s.loterica_id where s.ativo`;
     for (const r of rs) {
       const loterica: LotericaRef = { codigoCaixa: r.codigo_caixa, nome: r.nome, cidade: r.cidade, uf: r.uf, ...(r.bairro ? { bairro: r.bairro } : {}) };
-      const c: ConfigSite = { slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, razaoSocial: r.razao_social, cnpj: r.cnpj, mostrarPremios: r.mostrar_premios, origem: 'banco', siteId: Number(r.id) };
+      const c: ConfigSite = {
+        slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, razaoSocial: r.razao_social, cnpj: r.cnpj, mostrarPremios: r.mostrar_premios,
+        formaVenda: ehFormaVenda(r.forma_venda) ? r.forma_venda : 'ambos', aviso: r.aviso, horarios: { segSex: r.horario_seg_sex, sabado: r.horario_sabado, domingo: r.horario_domingo }, publicado: r.publicado, mostrarBoloes: r.mostrar_boloes, boloesOcultos: r.boloes_ocultos ?? [], logoEm: r.logo_em ? new Date(r.logo_em) : null,
+        origem: 'banco', siteId: Number(r.id),
+      };
       out.set(c.slug, c);
       porCodigo.set(r.codigo_caixa, c);
     }
@@ -127,7 +169,7 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
     const l = await ref(codigo);
     if (!l) continue;
     const slug = e.slug && slugValido(e.slug) ? e.slug : slugDoNome(l.nome);
-    const c: ConfigSite = { slug, loterica: l, whatsapp: normalizarWhatsapp(e.whatsapp), instagram: e.instagram?.replace(/^@/, '') ?? null, endereco: e.endereco ?? null, horario: e.horario ?? null, sobre: e.sobre ?? null, tema: tema(e.tema), linkCaixa: linkCaixaLoterica(codigo, e.linkCaixa), pixelMeta: e.pixelMeta ?? null, tagGoogle: e.tagGoogle ?? null, dominio: e.dominio ?? null, razaoSocial: e.razaoSocial ?? null, cnpj: e.cnpj ?? null, mostrarPremios: e.mostrarPremios ?? true, origem: 'configuracao', siteId: null };
+    const c: ConfigSite = { slug, loterica: l, whatsapp: normalizarWhatsapp(e.whatsapp), instagram: e.instagram?.replace(/^@/, '') ?? null, endereco: e.endereco ?? null, horario: e.horario ?? null, sobre: e.sobre ?? null, tema: tema(e.tema), linkCaixa: linkCaixaLoterica(codigo, e.linkCaixa), pixelMeta: e.pixelMeta ?? null, tagGoogle: e.tagGoogle ?? null, dominio: e.dominio ?? null, razaoSocial: e.razaoSocial ?? null, cnpj: e.cnpj ?? null, mostrarPremios: e.mostrarPremios ?? true, ...OPCOES_PADRAO, formaVenda: ehFormaVenda(e.formaVenda) ? e.formaVenda : 'ambos', aviso: (() => { try { return normalizarAviso(e.aviso); } catch { return null; } })(), horarios: { segSex: faixaOuNada(e.horarioSegSex), sabado: faixaOuNada(e.horarioSabado), domingo: faixaOuNada(e.horarioDomingo) }, origem: 'configuracao', siteId: null };
     out.set(slug, c);
     porCodigo.set(codigo, c);
   }
@@ -135,7 +177,7 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
     if (porCodigo.has(l.codigoCaixa)) continue;
     const slug = slugDoNome(l.nome);
     if (!slugValido(slug) || out.has(slug)) continue;
-    out.set(slug, { slug, loterica: l, whatsapp: null, instagram: null, endereco: null, horario: null, sobre: null, tema: 'classico', linkCaixa: linkCaixaLoterica(l.codigoCaixa), origem: 'padrao', siteId: null });
+    out.set(slug, { slug, loterica: l, whatsapp: null, instagram: null, endereco: null, horario: null, sobre: null, tema: 'classico', linkCaixa: linkCaixaLoterica(l.codigoCaixa), ...OPCOES_PADRAO, origem: 'padrao', siteId: null });
   }
   return [...out.values()];
 }
@@ -216,15 +258,16 @@ export async function boloesDoSite(fonte: FonteDadosRaioX, site: ConfigSite): Pr
 
 const EVENTOS_MEMORIA = new Map<string, EventoSite[]>();
 
-export async function registrarEvento(fonte: FonteDadosRaioX, site: ConfigSite, e: { tipo: TipoEventoSite; visitante: string; bolaoId?: string | null }): Promise<void> {
+export async function registrarEvento(fonte: FonteDadosRaioX, site: ConfigSite, e: { tipo: TipoEventoSite; visitante: string; bolaoId?: string | null; origem?: string | null }): Promise<void> {
   const visitante = e.visitante.slice(0, 64);
+  const origem = normalizarOrigem(e.origem);
   const s = sql(fonte);
   if (s && site.siteId !== null) {
-    await s`insert into site_eventos (site_id, tipo, visitante, bolao_id) values (${site.siteId}, ${e.tipo}, ${visitante}, ${e.bolaoId ?? null})`;
+    await s`insert into site_eventos (site_id, tipo, visitante, bolao_id, origem) values (${site.siteId}, ${e.tipo}, ${visitante}, ${e.bolaoId ?? null}, ${origem})`;
     return;
   }
   const lista = EVENTOS_MEMORIA.get(site.slug) ?? [];
-  lista.push({ em: fonte.agora(), tipo: e.tipo, visitante });
+  lista.push({ em: fonte.agora(), tipo: e.tipo, visitante, origem });
   if (lista.length > 50_000) lista.splice(0, lista.length - 50_000);
   EVENTOS_MEMORIA.set(site.slug, lista);
 }
@@ -235,9 +278,9 @@ export async function metricasDoSiteNoPeriodo(fonte: FonteDadosRaioX, site: Conf
   const s = sql(fonte);
   let eventos: EventoSite[];
   if (s && site.siteId !== null) {
-    const rs = await s<{ em: Date | string; tipo: TipoEventoSite; visitante: string }[]>`
-      select em, tipo, visitante from site_eventos where site_id = ${site.siteId} and em >= ${new Date(`${de}T03:00:00Z`).toISOString()}::timestamptz`;
-    eventos = rs.map((r) => ({ em: new Date(r.em), tipo: r.tipo, visitante: r.visitante }));
+    const rs = await s<{ em: Date | string; tipo: TipoEventoSite; visitante: string; origem: string | null }[]>`
+      select em, tipo, visitante, origem from site_eventos where site_id = ${site.siteId} and em >= ${new Date(`${de}T03:00:00Z`).toISOString()}::timestamptz`;
+    eventos = rs.map((r) => ({ em: new Date(r.em), tipo: r.tipo, visitante: r.visitante, origem: r.origem }));
   } else {
     eventos = (EVENTOS_MEMORIA.get(site.slug) ?? []).filter((e) => diaSP(e.em) >= de);
   }
@@ -259,7 +302,16 @@ export interface DadosSite {
   cnpj?: string | null;
   /** Formulário: 'on' ou ausente; JSON: boolean. */
   mostrarPremios?: string | boolean | null;
+  formaVenda?: string | null;
+  aviso?: string | null;
+  horarioSegSex?: string | null;
+  horarioSabado?: string | null;
+  horarioDomingo?: string | null;
+  /** Formulário: 'on' ou ausente; JSON: boolean. Ausente no JSON = mantém. */
+  publicado?: string | boolean | null;
 }
+
+const marcado = (v: string | boolean | null | undefined, atual: boolean) => (v === undefined || v === null ? atual : v === true || v === 'on' || v === 'true');
 
 /** Grava (cria ou atualiza) o site de uma lotérica do dono no banco. */
 export async function salvarSite(fonte: FonteDadosRaioX, codigo: string, d: DadosSite): Promise<ConfigSite> {
@@ -276,14 +328,75 @@ export async function salvarSite(fonte: FonteDadosRaioX, codigo: string, d: Dado
     const [outro] = await s<{ n: number }[]>`select count(*)::int as n from sites where dominio = ${dominio} and loterica_id <> ${l.id}::bigint`;
     if (outro?.n) throw new Error('esse domínio já está em uso por outro site');
   }
+  const forma = d.formaVenda === undefined || d.formaVenda === null ? (atual?.formaVenda ?? 'ambos') : ehFormaVenda(d.formaVenda) ? d.formaVenda : 'ambos';
+  const aviso = d.aviso === undefined ? (atual?.aviso ?? null) : normalizarAviso(d.aviso);
+  const h = {
+    segSex: d.horarioSegSex === undefined ? (atual?.horarios.segSex ?? null) : normalizarFaixaHorario(d.horarioSegSex),
+    sabado: d.horarioSabado === undefined ? (atual?.horarios.sabado ?? null) : normalizarFaixaHorario(d.horarioSabado),
+    domingo: d.horarioDomingo === undefined ? (atual?.horarios.domingo ?? null) : normalizarFaixaHorario(d.horarioDomingo),
+  };
   await s`
-    insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio, razao_social, cnpj, mostrar_premios)
-    values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio}, ${d.razaoSocial?.trim() || null}, ${normalizarCnpj(d.cnpj)}, ${d.mostrarPremios === undefined || d.mostrarPremios === null ? (atual?.mostrarPremios ?? true) : d.mostrarPremios === true || d.mostrarPremios === 'on' || d.mostrarPremios === 'true'})
+    insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio, razao_social, cnpj, mostrar_premios,
+      forma_venda, aviso, horario_seg_sex, horario_sabado, horario_domingo, publicado)
+    values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio}, ${d.razaoSocial?.trim() || null}, ${normalizarCnpj(d.cnpj)}, ${marcado(d.mostrarPremios, atual?.mostrarPremios ?? true)},
+      ${forma}, ${aviso}, ${h.segSex}, ${h.sabado}, ${h.domingo}, ${marcado(d.publicado, atual?.publicado ?? true)})
     on conflict (loterica_id) do update set slug = excluded.slug, whatsapp = excluded.whatsapp, instagram = excluded.instagram, endereco = excluded.endereco,
       horario = excluded.horario, sobre = excluded.sobre, tema = excluded.tema, pixel_meta = excluded.pixel_meta, tag_google = excluded.tag_google,
-      dominio = excluded.dominio, razao_social = excluded.razao_social, cnpj = excluded.cnpj, mostrar_premios = excluded.mostrar_premios, atualizado_em = now()`;
+      dominio = excluded.dominio, razao_social = excluded.razao_social, cnpj = excluded.cnpj, mostrar_premios = excluded.mostrar_premios,
+      forma_venda = excluded.forma_venda, aviso = excluded.aviso, horario_seg_sex = excluded.horario_seg_sex, horario_sabado = excluded.horario_sabado,
+      horario_domingo = excluded.horario_domingo, publicado = excluded.publicado, atualizado_em = now()`;
   return (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo)!;
 }
+
+/** Esconde/mostra bolões no site: todos (mostrarBoloes) e um a um (ocultos). Cria o site se preciso. */
+export async function salvarBoloesDoSite(fonte: FonteDadosRaioX, codigo: string, o: { mostrarBoloes: boolean; ocultos: readonly string[] }): Promise<void> {
+  const s = sql(fonte);
+  if (!s) throw new Error('editar o site precisa do banco (DATABASE_URL)');
+  const atual = (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo);
+  if (!atual || atual.siteId === null) await salvarSite(fonte, codigo, {});
+  const ocultos = [...new Set(o.ocultos.map((x) => String(x).slice(0, 40)))].slice(0, 500);
+  await s`update sites set mostrar_boloes = ${o.mostrarBoloes}, boloes_ocultos = ${ocultos}::text[], atualizado_em = now()
+    where loterica_id = (select id from lotericas where codigo_caixa = ${codigo})`;
+}
+
+export const LOGO_MAX_BYTES = 300 * 1024;
+export const TIPOS_LOGO = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
+/** Confere o tipo pela assinatura do arquivo (não pelo nome nem pelo que o navegador disse). */
+export function tipoDaImagem(b: Uint8Array): (typeof TIPOS_LOGO)[number] | null {
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/** Grava (ou apaga, com null) a logo do site. */
+export async function salvarLogo(fonte: FonteDadosRaioX, codigo: string, arquivo: Uint8Array | null): Promise<void> {
+  const s = sql(fonte);
+  if (!s) throw new Error('enviar a logo precisa do banco (DATABASE_URL)');
+  let tipo: string | null = null;
+  if (arquivo) {
+    if (arquivo.length > LOGO_MAX_BYTES) throw new Error('a logo pode ter até 300 KB');
+    tipo = tipoDaImagem(arquivo);
+    if (!tipo) throw new Error('a logo precisa ser PNG, JPEG ou WebP');
+  }
+  const atual = (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo);
+  if (!atual || atual.siteId === null) await salvarSite(fonte, codigo, {});
+  await s`update sites set logo = ${arquivo ? Buffer.from(arquivo) : null}, logo_tipo = ${tipo}, logo_em = ${arquivo ? new Date().toISOString() : null}::timestamptz, atualizado_em = now()
+    where loterica_id = (select id from lotericas where codigo_caixa = ${codigo})`;
+}
+
+/** A logo do site (bytes e tipo) ou null. */
+export async function logoDoSite(fonte: FonteDadosRaioX, slug: string): Promise<{ bytes: Uint8Array; tipo: string; em: Date } | null> {
+  const s = sql(fonte);
+  if (!s) return null;
+  const [r] = await s<{ logo: Buffer | null; logo_tipo: string | null; logo_em: Date | string | null }[]>`select logo, logo_tipo, logo_em from sites where slug = ${slug} and ativo`;
+  if (!r?.logo || !r.logo_tipo) return null;
+  return { bytes: new Uint8Array(r.logo), tipo: r.logo_tipo, em: new Date(r.logo_em ?? 0) };
+}
+
+/** Endereço da logo para o site e as artes (com a data para renovar o cache), ou null. */
+export const urlLogo = (site: Pick<ConfigSite, 'slug' | 'logoEm'>) => (site.logoEm ? `/api/site/${site.slug}/logo?v=${site.logoEm.getTime()}` : null);
 
 // ---------------------------------------------------------------------------------------------
 // Ferramentas do site para o visitante: último resultado de cada loteria ("Confira seu jogo") e os

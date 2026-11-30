@@ -14,7 +14,7 @@ import { dadosDaArte } from '../lib/artes-dados';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
-import { boloesDoSite, metricasDoSiteNoPeriodo, registrarEvento, salvarSite, siteDoSlug, sitesConhecidos } from '../lib/site';
+import { boloesDoSite, logoDoSite, metricasDoSiteNoPeriodo, registrarEvento, salvarBoloesDoSite, salvarLogo, salvarSite, siteDoSlug, sitesConhecidos, tipoDaImagem, urlLogo } from '../lib/site';
 
 /** Fase 5: site público e artes, na simulação e (com DATABASE_URL_TESTE) no banco com o seed. */
 const AGORA = horarioSP(2026, 11, 20, 23, 30);
@@ -162,6 +162,45 @@ suite('site e artes no Postgres (seed)', () => {
     await expect(enviarComunicado(pg, { ...d, link: 'http://inseguro' }, { id: u!.id, admin: true })).rejects.toThrow(/https/);
     await moderarComunicado(pg, pendentes[0]!.id, 'apagar');
     expect(await listarComunicados(pg, { admin: true })).toHaveLength(0);
+  });
+
+  it('opções do site: forma de venda, aviso, horário, pausa, bolões escondidos, logo e origem das visitas', async () => {
+    const base = { slug: 'trevo-de-ouro', whatsapp: '11 98888-7777' };
+    let site = await salvarSite(pg, '980011', { ...base, formaVenda: 'whatsapp', aviso: '  Fechado   na quarta ', horarioSegSex: '8h às 18h', horarioSabado: '8-13', horarioDomingo: 'fechado' });
+    expect(site).toMatchObject({ formaVenda: 'whatsapp', aviso: 'Fechado na quarta', horarios: { segSex: '08:00-18:00', sabado: '08:00-13:00', domingo: 'fechado' }, publicado: true, mostrarBoloes: true });
+    // campos ausentes no JSON mantêm o que estava; formulário manda "off" para desligar
+    site = await salvarSite(pg, '980011', { ...base, publicado: 'off' });
+    expect(site).toMatchObject({ formaVenda: 'whatsapp', aviso: 'Fechado na quarta', publicado: false });
+    await expect(salvarSite(pg, '980011', { ...base, horarioSabado: '18-8' })).rejects.toThrow(/horário/);
+    await expect(salvarSite(pg, '980011', { ...base, aviso: 'x'.repeat(300) })).rejects.toThrow(/240/);
+    site = await salvarSite(pg, '980011', { ...base, publicado: 'on', aviso: '' });
+    expect(site).toMatchObject({ publicado: true, aviso: null });
+
+    await salvarBoloesDoSite(pg, '980011', { mostrarBoloes: true, ocultos: ['10', '11', '10'] });
+    expect((await siteDoSlug(pg, 'trevo-de-ouro'))!.boloesOcultos).toEqual(['10', '11']);
+    await salvarBoloesDoSite(pg, '980011', { mostrarBoloes: false, ocultos: [] });
+    expect((await siteDoSlug(pg, 'trevo-de-ouro'))).toMatchObject({ mostrarBoloes: false, boloesOcultos: [] });
+
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    expect(tipoDaImagem(png)).toBe('image/png');
+    await expect(salvarLogo(pg, '980011', new Uint8Array([1, 2, 3, 4]))).rejects.toThrow(/PNG/);
+    await expect(salvarLogo(pg, '980011', new Uint8Array(301 * 1024))).rejects.toThrow(/300 KB/);
+    await salvarLogo(pg, '980011', png);
+    site = (await siteDoSlug(pg, 'trevo-de-ouro'))!;
+    expect(urlLogo(site)).toMatch(/^\/api\/site\/trevo-de-ouro\/logo\?v=\d+$/);
+    expect(await logoDoSite(pg, 'trevo-de-ouro')).toMatchObject({ tipo: 'image/png', bytes: png });
+    await salvarLogo(pg, '980011', null);
+    expect(await logoDoSite(pg, 'trevo-de-ouro')).toBeNull();
+    expect((await siteDoSlug(pg, 'trevo-de-ouro'))!.logoEm).toBeNull();
+
+    await registrarEvento(pg, site, { tipo: 'visita', visitante: 'o1', origem: 'WA' });
+    await registrarEvento(pg, site, { tipo: 'visita', visitante: 'o2', origem: 'inventada' });
+    const m = await metricasDoSiteNoPeriodo(pg, site, 30);
+    expect(m.porOrigem).toEqual(expect.arrayContaining([{ origem: 'wa', visitas: 1, pessoas: 1 }]));
+    expect(m.porOrigem.find((o) => o.origem === null)?.visitas).toBeGreaterThanOrEqual(1);
+    await salvarBoloesDoSite(pg, '980011', { mostrarBoloes: true, ocultos: [] });
+    await salvarSite(pg, '980011', { ...base, formaVenda: 'ambos', horarioSegSex: '', horarioSabado: '', horarioDomingo: '' });
+    await sql`delete from site_eventos`;
   });
 
   it('grava o site, conta eventos em site_eventos e lê os bolões com os jogos do banco', async () => {

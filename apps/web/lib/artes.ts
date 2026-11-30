@@ -19,6 +19,8 @@ export interface Marca {
   instagram?: string | null;
   endereco?: string | null;
   cidadeUf?: string | null;
+  /** Logo da lotérica como data URI (PNG ou JPEG), no rodapé ao lado do nome. */
+  logo?: string | null;
 }
 
 export interface DadosResultado {
@@ -75,12 +77,17 @@ function moldura(cor: string, rotulo: string, titulo: string, subtitulo: string,
     h('div', { flex: 1, flexDirection: 'column', justifyContent: 'center', padding: '0 72px' }, corpo),
     h(
       'div',
-      { backgroundColor: 'rgba(255,255,255,0.95)', color: '#0f172a', padding: '32px 72px', flexDirection: 'column' },
-      h('div', { fontSize: 44, fontWeight: 700 }, marca.nome),
+      { backgroundColor: 'rgba(255,255,255,0.95)', color: '#0f172a', padding: '32px 72px', alignItems: 'center', gap: 28 },
+      marca.logo ? { type: 'img', props: { src: marca.logo, width: 104, height: 104, style: { objectFit: 'contain', borderRadius: 16 } } } : null,
       h(
         'div',
-        { fontSize: 28, marginTop: 6, color: '#334155', flexWrap: 'wrap' },
-        [marca.whatsapp ? `WhatsApp ${fone(marca.whatsapp)}` : null, marca.instagram ? `@${marca.instagram}` : null, marca.endereco ?? marca.cidadeUf ?? null].filter(Boolean).join('   ·   '),
+        { flexDirection: 'column', flex: 1 },
+        h('div', { fontSize: 44, fontWeight: 700 }, marca.nome),
+        h(
+          'div',
+          { fontSize: 28, marginTop: 6, color: '#334155', flexWrap: 'wrap' },
+          [marca.whatsapp ? `WhatsApp ${fone(marca.whatsapp)}` : null, marca.instagram ? `@${marca.instagram}` : null, marca.endereco ?? marca.cidadeUf ?? null].filter(Boolean).join('   ·   '),
+        ),
       ),
     ),
   );

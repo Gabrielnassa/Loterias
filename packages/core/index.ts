@@ -62,6 +62,7 @@ export * from './abertura/simulador-posicao';
 export * from './site/site';
 export * from './site/jogo-visitante';
 export * from './site/balcao';
+export * from './site/opcoes';
 export * from './simulador/bolao';
 export * from './loteca/marcacao';
 export * from './calendario/sorteios';

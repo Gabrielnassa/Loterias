@@ -8,5 +8,5 @@ export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.RADAR_SITE_URL?.replace(/\/$/, '') ?? 'http://localhost:3000';
   const sites = await sitesConhecidos(fonteDeDados());
-  return sites.map((s) => ({ url: `${base}/${s.slug}`, changeFrequency: 'hourly', priority: 0.8 }));
+  return sites.filter((s) => s.publicado).map((s) => ({ url: `${base}/${s.slug}`, changeFrequency: 'hourly', priority: 0.8 }));
 }

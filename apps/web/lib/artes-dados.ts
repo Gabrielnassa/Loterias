@@ -5,7 +5,7 @@ import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { fmtDataLonga } from './formato';
 import { conferenciaMkp, minhaLoterica } from './minha';
-import { boloesDoSite, sitesConhecidos } from './site';
+import { boloesDoSite, logoDoSite, sitesConhecidos } from './site';
 
 const NOME_FAIXA: Partial<Record<ModalidadeSlug, Record<number, string>>> = {
   'mega-sena': { 6: 'Sena', 5: 'Quina', 4: 'Quadra' },
@@ -31,7 +31,10 @@ function descreverPremio(modalidade: ModalidadeSlug, faixas: { acertos: number |
 export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: { loja?: string | null; modalidade?: string | null } = {}) {
   const loterica = await minhaLoterica(fonte, o.loja);
   const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loterica.codigoCaixa);
-  const marca: Marca = { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}` };
+  // logo da loja (o Satori desenha PNG e JPEG; WebP fica só no site)
+  const arquivoLogo = site?.logoEm ? await logoDoSite(fonte, site.slug).catch(() => null) : null;
+  const logo = arquivoLogo && arquivoLogo.tipo !== 'image/webp' ? `data:${arquivoLogo.tipo};base64,${Buffer.from(arquivoLogo.bytes).toString('base64')}` : null;
+  const marca: Marca = { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}`, logo };
   const sql = fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null;
   if (tipo === 'resultado') {
     const mod: ModalidadeSlug = o.modalidade && ehModalidade(o.modalidade) ? o.modalidade : 'mega-sena';
