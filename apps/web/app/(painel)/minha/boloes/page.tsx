@@ -6,6 +6,7 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtHora, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { boloesMkp, MinhaIndisponivel } from '@/lib/minha';
+import { extrasBoloesMkp } from '@/lib/minha-extras';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Bolões MKP' };
@@ -21,6 +22,13 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
     throw e;
   }
   const ativos = d.linhas.filter((l) => l.status === 'a_venda' && !l.estornado);
+  const extras = await extrasBoloesMkp(fonteDeDados(), d.linhas).catch(() => ({ porBolao: new Map(), reguas: [] }));
+  const poucaVisibilidade = ativos.filter((l) => extras.porBolao.get(String(l.id))?.visibilidade === 'baixa');
+  const VIS: Record<string, [string, string]> = {
+    quente: ['zona quente', 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200'],
+    boa: ['visível', 'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-200'],
+    baixa: ['pouca visibilidade', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'],
+  };
   const total = d.linhas.filter((l) => !l.estornado);
   return (
     <div className="space-y-6">
@@ -35,6 +43,58 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
         <Kpi rotulo={`Recebido (${dias} dias)`} valor={fmtMoeda(total.reduce((s, l) => s + l.recebido, 0))} detalhe={`internet ${total.reduce((s, l) => s + l.vendidasInternet, 0)} · balcão ${total.reduce((s, l) => s + l.vendidasBalcao, 0)} cotas`} />
         <Kpi rotulo={`Lucro (${dias} dias)`} valor={fmtMoeda(total.reduce((s, l) => s + l.lucro, 0))} detalhe="tarifa − sobra + comissão" />
       </div>
+
+      {poucaVisibilidade.length ? (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <strong>{poucaVisibilidade.length === 1 ? '1 bolão está' : `${poucaVisibilidade.length} bolões estão`} depois da página 5 na UF</strong> (pouca gente rola até lá):{' '}
+          {poucaVisibilidade.map((l) => `${NOME_MODALIDADE[l.modalidade]} ${l.concurso} ${l.formato}`).join(', ')}. Bolões da 1ª fila (o 1º de cada lotérica) ficam na frente: entrar cedo na abertura ajuda.
+        </p>
+      ) : null}
+
+      {extras.reguas.length ? (
+        <section className="cartao space-y-4">
+          <h2 className="font-semibold">Onde estão os seus bolões na vitrine</h2>
+          {extras.reguas.map(({ concurso: c, regua: r }) => (
+            <div key={c.chave} className="space-y-1">
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <strong>
+                  {NOME_MODALIDADE[c.modalidade]} {c.concurso}
+                </strong>
+                <span className="text-xs text-zinc-500">{r.totalPaginas} páginas na vitrine Brasil · {r.filas.length} filas</span>
+              </div>
+              <div className="relative h-7 overflow-hidden rounded-md border border-zinc-300 dark:border-zinc-700" role="img" aria-label={`Régua de páginas: ${r.filas.map((f) => `${f.fila}ª fila páginas ${f.de} a ${f.ate}`).join('; ')}`}>
+                {r.filas.map((f, i) => (
+                  <span
+                    key={f.fila}
+                    title={`${f.fila}ª fila: págs. ${f.de} a ${f.ate}`}
+                    className={`absolute inset-y-0 ${i % 2 ? 'bg-zinc-200 dark:bg-zinc-800' : 'bg-zinc-100 dark:bg-zinc-900'}`}
+                    style={{ left: `${((f.de - 1) / Math.max(1, r.totalPaginas)) * 100}%`, width: `${((f.ate - f.de + 1) / Math.max(1, r.totalPaginas)) * 100}%` }}
+                  />
+                ))}
+                <span className="absolute inset-y-0 left-0 bg-emerald-500/30" style={{ width: `${(Math.min(2, r.totalPaginas) / Math.max(1, r.totalPaginas)) * 100}%`, minWidth: 6 }} title="zona quente: págs. 1 e 2" />
+                {r.meus.map((b) => (
+                  <span key={b.id} className="absolute inset-y-0 w-1 bg-sky-600 dark:bg-[#b8ef3d]" style={{ left: `calc(${((b.pagina - 0.5) / Math.max(1, r.totalPaginas)) * 100}% - 2px)` }} title={`seu bolão: pág. ${b.pagina} (${b.fila}ª fila)`} />
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-x-4 text-xs text-zinc-500">
+                <span>
+                  <span className="mr-1 inline-block size-2 bg-emerald-500/50" />
+                  zona quente (págs. 1–2)
+                </span>
+                <span>
+                  <span className="mr-1 inline-block size-2 bg-sky-600 dark:bg-[#b8ef3d]" />
+                  seus bolões: {r.meus.map((b) => `pág. ${b.pagina}`).join(', ') || '—'}
+                </span>
+                {r.filas.slice(0, 3).map((f) => (
+                  <span key={f.fila}>
+                    {f.fila}ª fila: págs. {f.de}–{f.ate}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       {d.breakEven.length ? (
         <section className="cartao">
@@ -65,7 +125,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="tabela min-w-[1100px]">
+          <table className="tabela min-w-[1300px]">
             <thead>
               <tr>
                 <th>Entrada</th>
@@ -80,6 +140,8 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                 <th className="text-right" title="colocação atual (entrada)">UF</th>
                 <th className="text-right">Cidade</th>
                 <th className="text-right">Brasil</th>
+                <th>Visibilidade</th>
+                <th className="text-right" title="pelos bolões parecidos (mesma faixa de cota e % vendido na mesma altura da janela) dos concursos fechados nos últimos 30 dias">Chance de esgotar</th>
                 <th>Situação</th>
               </tr>
             </thead>
@@ -113,6 +175,25 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="text-right">{c ? `${c.cidade.posicao}º` : '—'}</td>
                     <td className="text-right">{c ? `${c.brasil.posicao}º` : '—'}</td>
+                    <td className="whitespace-nowrap">
+                      {(() => {
+                        const x = extras.porBolao.get(String(l.id));
+                        if (!x) return '—';
+                        const v = x.visibilidade ? VIS[x.visibilidade] : null;
+                        return (
+                          <>
+                            {v ? <span className={`rounded px-1.5 py-0.5 text-xs ${v[1]}`}>{v[0]}</span> : null}
+                            <span className="ml-1 text-xs text-zinc-500">no ar há {x.tempoNoAr}</span>
+                          </>
+                        );
+                      })()}
+                    </td>
+                    <td className="text-right">
+                      {(() => {
+                        const ch = extras.porBolao.get(String(l.id))?.chance;
+                        return ch ? <span title={`${ch.n} bolões parecidos${ch.base === 'todas' ? ' (todas as faixas de cota)' : ''}`}>{fmtPct(ch.chance)}</span> : '—';
+                      })()}
+                    </td>
                     <td className="whitespace-nowrap">
                       {l.estornado ? 'estornado' : l.status === 'a_venda' ? 'à venda' : l.status === 'esgotado' ? 'esgotou' : `encerrado${l.disponiveis ? `, sobrou ${l.disponiveis}` : ''}`}{' '}
                       {d.pelaVitrine ? null : <EstornoBotao id={l.id} estornado={l.estornado} />}

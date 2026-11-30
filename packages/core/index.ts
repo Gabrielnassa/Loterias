@@ -59,6 +59,7 @@ export * from './conferencia/destaque';
 export * from './minha/financeiro-mkp';
 export * from './minha/posicao';
 export * from './minha/resumo-vitrine';
+export * from './minha/visibilidade';
 export * from './sugestoes/otimizador';
 export * from './abertura/simulador-posicao';
 export * from './site/site';

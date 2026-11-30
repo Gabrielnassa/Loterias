@@ -46,7 +46,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [?] Arte a partir da foto do bilhete (OCR) e vídeos animados: avaliar custo/benefício.
 
 ## 4. Minha lotérica
-- [ ] Bolões MKP: chance de esgotar por bolão, alerta de pouca visibilidade (página alta), régua de páginas por fila
+- [x] Bolões MKP: chance de esgotar por bolão, alerta de pouca visibilidade (página alta), régua de páginas por fila
       com "zona quente" (págs. 1–2), tempo no ar.
 - [ ] Financeiro: calendário do período com resultado por dia, melhor/pior dia, formato mais usado, maiores lucros e
       prejuízos, "resumo para imprimir", correção manual de cotas "em pagamento" no fechamento.
