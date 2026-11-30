@@ -36,13 +36,13 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Palpite da sorte (raspar para ver números aleatórios), com aviso de que não aumenta a chance.
 
 ## 3. Mídias
-- [ ] Arte por bolão à venda (formato story 1080x1920): loteria, concurso, sorteio, prêmio, jogos, cota, cotas
+- [x] Arte por bolão à venda (formato story 1080x1920): loteria, concurso, sorteio, prêmio, jogos, cota, cotas
       restantes com barra, marca da loja, selo 18+.
 - [ ] Impressão de etiquetas (PDF): folhas A4 e Carta de etiquetas 25,4 mm (modelos comuns de papelaria), com página
       de teste de alinhamento; textos próprios.
-- [ ] Gerador de arte de bolão de balcão: o dono digita loteria, concurso, jogos, cotas e valor; 3 estilos próprios.
-- [ ] Premiados com os jogos do bolão e os números acertados em destaque.
-- [ ] Mídias de resultado do dia com filtro por data (últimos 7 dias de sorteio) e "corre amanhã" (prêmios estimados).
+- [x] Gerador de arte de bolão de balcão: o dono digita loteria, concurso, jogos, cotas e valor; 3 estilos próprios.
+- [x] Premiados com os jogos do bolão e os números acertados em destaque.
+- [x] Mídias de resultado do dia com filtro por data (últimos 7 dias de sorteio) e "corre amanhã" (prêmios estimados).
 - [?] Arte a partir da foto do bilhete (OCR) e vídeos animados: avaliar custo/benefício.
 
 ## 4. Minha lotérica

@@ -53,6 +53,7 @@ export * from './conferencia/resultado';
 export * from './conferencia/premios';
 export * from './conferencia/probabilidade';
 export * from './conferencia/ganhadores';
+export * from './conferencia/destaque';
 
 // Minha lotérica (Fase 3)
 export * from './minha/financeiro-mkp';

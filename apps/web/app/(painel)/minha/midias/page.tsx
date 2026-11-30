@@ -1,69 +1,198 @@
+import { diaSP, ehModalidade, MODALIDADES, sorteiosDoDia, somarDias, type ModalidadeSlug } from '@radar/core';
 import { CompartilharArte } from '@/components/CompartilharArte';
 import { Indisponivel } from '@/components/Indisponivel';
+import { ESTILOS_BALCAO } from '@/lib/artes';
 import { fonteDeDados } from '@/lib/fonte-dados';
+import { fmtDataCurta, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
+import { boloesDoSite, sitesConhecidos } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mídias' };
 
 const ARTES: [string, string, string][] = [
-  ['resultado', 'Resultado do sorteio', 'Com a sua marca, logo depois do sorteio'],
   ['boloes', 'Bolões disponíveis', 'Os bolões à venda agora, com o valor da cota'],
-  ['premiado', 'Bolão premiado', 'O maior prêmio dos seus bolões nos últimos 30 dias'],
+  ['amanha', 'Corre amanhã', 'Os sorteios de amanhã com o prêmio estimado'],
+  ['premiado', 'Bolão premiado', 'O maior prêmio dos seus bolões em 30 dias, com os números acertados'],
   ['saiu-aqui', 'Saiu aqui!', 'Para comemorar o prêmio na lotérica'],
   ['adesivo', 'Adesivo "Bolões aqui"', 'Com o QR code do seu site: imprima para a vitrine e o balcão'],
 ];
 
+const NOME_ESTILO: Record<string, string> = { faixa: 'Faixa', cartaz: 'Cartaz', minimo: 'Mínimo (claro)' };
+
+function Arte({ url, titulo, desc, nome, alta = false }: { url: string; titulo: string; desc?: string; nome: string; alta?: boolean }) {
+  return (
+    <figure className="cartao space-y-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${url}&tamanho=540`} alt={titulo} width={540} height={alta ? 960 : 540} className={`h-auto w-full rounded-lg ${alta ? 'mx-auto max-w-xs' : ''}`} loading="lazy" />
+      <figcaption className="flex items-center justify-between gap-2">
+        <span>
+          <strong>{titulo}</strong>
+          {desc ? <span className="block text-xs text-zinc-500">{desc}</span> : null}
+        </span>
+        <span className="flex shrink-0 gap-2">
+          <CompartilharArte url={url} nome={nome} />
+          <a className="botao" href={`${url}&baixar=1`}>
+            Baixar
+          </a>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
 export default async function Midias({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
+  const fonte = fonteDeDados();
   let loja;
   try {
-    loja = await minhaLoterica(fonteDeDados(), sp.loja ?? null);
+    loja = await minhaLoterica(fonte, sp.loja ?? null);
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
     throw e;
   }
-  const modalidade = sp.modalidade ?? 'mega-sena';
-  const q = (tipo: string) => `/api/artes/${tipo}?loja=${loja.codigoCaixa}${tipo === 'resultado' ? `&modalidade=${modalidade}` : ''}`;
+  const base = `loja=${loja.codigoCaixa}`;
+  const q = (tipo: string, extra = '') => `/api/artes/${tipo}?${base}${extra}`;
+  // resultados: os últimos 7 dias com sorteio (pelo calendário), um de cada loteria sorteada no dia escolhido
+  const hoje = diaSP(fonte.agora());
+  const diasComSorteio: string[] = [];
+  for (let i = 0; diasComSorteio.length < 7 && i < 14; i++) {
+    const d = somarDias(hoje, -i);
+    if (sorteiosDoDia(d).sorteios.length) diasComSorteio.push(d);
+  }
+  const dia = sp.dia && diasComSorteio.includes(sp.dia) ? sp.dia : diasComSorteio[0]!;
+  const doDia = sorteiosDoDia(dia).sorteios.map((s) => s.modalidade).filter((m) => m !== 'loteca');
+  // story: um bolão à venda
+  const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loja.codigoCaixa);
+  const boloes = site ? await boloesDoSite(fonte, site).catch(() => []) : [];
+  const bolao = boloes.find((b) => b.id === sp.bolao) ?? boloes[0] ?? null;
+  // gerador de balcão
+  const modBalcao: ModalidadeSlug = sp.bmod && ehModalidade(sp.bmod) ? sp.bmod : 'mega-sena';
+  const balcao = { concurso: sp.bconc ?? '', jogos: sp.bjogos ?? '1', numeros: sp.bnum ?? '8', cotas: sp.bcotas ?? '10', sorteio: sp.bsorteio ?? '', estilo: sp.bestilo ?? 'faixa' };
+  const extraBalcao = `&modalidade=${modBalcao}&concurso=${encodeURIComponent(balcao.concurso)}&jogos=${encodeURIComponent(balcao.jogos)}&numeros=${encodeURIComponent(balcao.numeros)}&cotas=${encodeURIComponent(balcao.cotas)}${balcao.sorteio ? `&sorteio=${encodeURIComponent(balcao.sorteio)}` : ''}`;
+  const manter = (fora: string[]) =>
+    Object.entries(sp)
+      .filter(([k, v]) => v !== undefined && !fora.includes(k))
+      .map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />);
+
   return (
-    <div className="space-y-4">
-      <form method="get" className="cartao flex flex-wrap items-end gap-3">
-        <input type="hidden" name="loja" value={loja.codigoCaixa} />
-        <label className="flex flex-col gap-1">
-          <span className="rotulo">Resultado de</span>
-          <select name="modalidade" defaultValue={modalidade} className="campo">
-            {['mega-sena', 'lotofacil', 'quina', 'dupla-sena', 'lotomania', 'timemania', 'dia-de-sorte', 'mais-milionaria', 'super-sete'].map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="botao" type="submit">
-          Gerar
-        </button>
-        <p className="text-xs text-zinc-500">A marca (nome, WhatsApp, Instagram, endereço) vem da configuração do seu site. Sem banco ou sem prêmio no período, as artes usam dados de demonstração.</p>
-      </form>
-      <div className="grid gap-4 md:grid-cols-2">
-        {ARTES.map(([tipo, titulo, desc]) => (
-          <figure key={tipo} className="cartao space-y-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${q(tipo)}&tamanho=540`} alt={titulo} width={540} height={540} className="h-auto w-full rounded-lg" loading="lazy" />
-            <figcaption className="flex items-center justify-between gap-2">
-              <span>
-                <strong>{titulo}</strong>
-                <span className="block text-xs text-zinc-500">{desc}</span>
-              </span>
-              <span className="flex shrink-0 gap-2">
-                <CompartilharArte url={q(tipo)} nome={`arte-${tipo}`} />
-                <a className="botao" href={`${q(tipo)}&baixar=1`}>
-                  Baixar
-                </a>
-              </span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+    <div className="space-y-6">
+      <p className="text-xs text-zinc-500">A marca (nome, logo, WhatsApp, Instagram, endereço) vem de Meu site. Sem banco ou sem prêmio no período, as artes usam dados de demonstração.</p>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Resultados do dia</h2>
+        <form method="get" className="flex flex-wrap items-end gap-2">
+          {manter(['dia'])}
+          {diasComSorteio.map((d) => (
+            <button key={d} name="dia" value={d} className={`botao ${d === dia ? 'ring-2 ring-sky-600 dark:ring-[#b8ef3d]' : ''}`} type="submit">
+              {d === hoje ? 'hoje' : fmtDataCurta(d)}
+            </button>
+          ))}
+        </form>
+        {fonte.tipo === 'postgres' ? (
+          <>
+            <div className="grid gap-4 md:grid-cols-3">
+              {doDia.map((m) => (
+                <Arte key={m} url={q('resultado', `&modalidade=${m}&data=${dia}`)} titulo={`${NOME_MODALIDADE[m]} · ${fmtDataCurta(dia)}`} nome={`resultado-${m}-${dia}`} />
+              ))}
+            </div>
+            <p className="text-xs text-zinc-500">Cada arte usa o resultado oficial daquele dia (ou o último antes dele, se ainda não saiu).</p>
+          </>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            <Arte url={q('resultado', '&modalidade=mega-sena')} titulo="Exemplo" desc="Sem banco, só o resultado real da Mega-Sena 3.088; com o coletor ligado, sai uma arte por loteria sorteada no dia" nome="resultado-exemplo" />
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Story de um bolão à venda</h2>
+        {boloes.length ? (
+          <form method="get" className="flex flex-wrap items-end gap-2">
+            {manter(['bolao'])}
+            <label className="flex flex-col gap-1">
+              <span className="rotulo">Bolão</span>
+              <select name="bolao" defaultValue={bolao?.id} className="campo">
+                {boloes.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.nomeModalidade} {b.concurso} · {b.formato} · {fmtMoeda(b.valorCota)} · restam {b.disponiveis}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="botao" type="submit">
+              Gerar
+            </button>
+          </form>
+        ) : (
+          <p className="text-sm text-zinc-500">Nenhum bolão seu à venda agora: o story abaixo é um exemplo.</p>
+        )}
+        <div className="max-w-sm">
+          <Arte url={q('story', bolao ? `&bolao=${encodeURIComponent(bolao.id)}` : '')} titulo="Story (1080 x 1920)" desc="Loteria, sorteio, prêmio, jogos, cota e cotas que restam" nome="story-bolao" alta />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Arte de bolão de balcão</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Para o Bolão CAIXA que você registrou no terminal. O valor da cota sai do simulador (regras oficiais), já com a tarifa.</p>
+        <form method="get" className="cartao grid gap-3 md:grid-cols-4">
+          {manter(['bmod', 'bconc', 'bjogos', 'bnum', 'bcotas', 'bsorteio', 'bestilo'])}
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Loteria</span>
+            <select name="bmod" defaultValue={modBalcao} className="campo">
+              {(['mega-sena', 'lotofacil', 'quina', 'dupla-sena', 'dia-de-sorte', 'timemania', 'lotomania', 'mais-milionaria', 'super-sete'] as ModalidadeSlug[]).map((m) => (
+                <option key={m} value={m}>
+                  {MODALIDADES[m].nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(
+            [
+              ['bconc', 'Concurso', balcao.concurso, 'number'],
+              ['bjogos', 'Jogos', balcao.jogos, 'number'],
+              ['bnum', 'Números por jogo', balcao.numeros, 'number'],
+              ['bcotas', 'Cotas', balcao.cotas, 'number'],
+              ['bsorteio', 'Sorteio', balcao.sorteio, 'datetime-local'],
+            ] as const
+          ).map(([nome, rotulo, valor, tipo]) => (
+            <label key={nome} className="flex flex-col gap-1">
+              <span className="rotulo">{rotulo}</span>
+              <input name={nome} type={tipo} defaultValue={valor} className="campo" min={tipo === 'number' ? 1 : undefined} />
+            </label>
+          ))}
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Estilo</span>
+            <select name="bestilo" defaultValue={balcao.estilo} className="campo">
+              {ESTILOS_BALCAO.map((e) => (
+                <option key={e} value={e}>
+                  {NOME_ESTILO[e]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button className="botao" type="submit">
+              Gerar
+            </button>
+          </div>
+        </form>
+        <div className="grid gap-4 md:grid-cols-3">
+          {ESTILOS_BALCAO.map((e) => (
+            <Arte key={e} url={q('balcao', `${extraBalcao}&estilo=${e}`)} titulo={`Balcão · ${NOME_ESTILO[e]}`} nome={`balcao-${e}`} />
+          ))}
+        </div>
+        <p className="text-xs text-zinc-500">Se os números não formarem um bolão válido (limites oficiais), a imagem não é gerada: confira no Simulador de bolões.</p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Mais artes</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {ARTES.map(([tipo, titulo, desc]) => (
+            <Arte key={tipo} url={q(tipo)} titulo={titulo} desc={desc} nome={`arte-${tipo}`} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

@@ -42,3 +42,19 @@ describe('lista oficial de ganhadores', () => {
     expect(premiosSaiuAqui(itens, 0, '2026-11-30')).toEqual([]);
   });
 });
+
+describe('jogos em destaque na arte do premiado', () => {
+  it('os de mais acertos primeiro, com os acertados marcados', async () => {
+    const { jogosEmDestaque } = await import('../conferencia/destaque');
+    const r = jogosEmDestaque([{ numeros: [5, 1, 2, 3, 4, 6] }, { numeros: [10, 21, 24, 28, 1, 2] }, { numeros: [] }, { numeros: [10, 21, 3, 4, 5, 6] }], [10, 21, 24, 28, 34, 44], 2);
+    expect(r.map((j) => [j.ordem, j.acertos])).toEqual([
+      [1, 4],
+      [3, 2],
+    ]);
+    expect(r[0]!.numeros.slice(0, 3)).toEqual([
+      { n: 1, acertou: false },
+      { n: 2, acertou: false },
+      { n: 10, acertou: true },
+    ]);
+  });
+});

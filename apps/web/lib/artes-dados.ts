@@ -1,9 +1,9 @@
-import { ehModalidade, type ModalidadeSlug } from '@radar/core';
+import { diaSP, ehModalidade, jogosEmDestaque, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
-import { arteAdesivo, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, type Marca, type TipoArte } from './artes';
+import { arteAdesivo, arteAmanha, arteBalcao, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, ESTILOS_BALCAO, type EstiloBalcao, type Marca, type TipoArte } from './artes';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
-import { fmtDataLonga } from './formato';
+import { fmtDataLonga, fmtHora } from './formato';
 import { conferenciaMkp, minhaLoterica } from './minha';
 import { boloesDoSite, logoDoSite, saiuAquiDaLoja, sitesConhecidos } from './site';
 
@@ -27,8 +27,30 @@ function descreverPremio(modalidade: ModalidadeSlug, faixas: { acertos: number |
     .join(' e ');
 }
 
+export class ErroArte extends Error {}
+
+export interface OpcoesArte {
+  loja?: string | null;
+  modalidade?: string | null;
+  /** story: id do bolão à venda (sem ele, o 1º). */
+  bolao?: string | null;
+  /** resultado: o sorteio desse dia (YYYY-MM-DD) ou o último antes dele. */
+  data?: string | null;
+  /** balcao: estilo e os dados digitados pelo dono. */
+  estilo?: string | null;
+  concurso?: string | null;
+  jogos?: string | null;
+  numeros?: string | null;
+  cotas?: string | null;
+  /** datetime-local (horário de SP). */
+  sorteio?: string | null;
+}
+
+const diaSemanaCurto = (d: Date) => fmtDataLonga(d).replace(/\s*de\s*\d{4}$/, '');
+const quando = (d: Date) => `${fmtDataLonga(d).slice(0, 10)} às ${fmtHora(d).slice(0, 5).replace(':00', 'h')}`;
+
 /** Monta a arte pedida para a lotérica do dono. `demonstracao` = dados de exemplo (sem banco ou sem prêmio). */
-export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: { loja?: string | null; modalidade?: string | null } = {}) {
+export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: OpcoesArte = {}) {
   const loterica = await minhaLoterica(fonte, o.loja);
   const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loterica.codigoCaixa);
   // logo da loja (o Satori desenha PNG e JPEG; WebP fica só no site)
@@ -43,7 +65,8 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: { l
         select c.numero, r.data_apuracao, r.dezenas, r.trevos, r.time_coracao, r.mes_sorte, r.acumulado, ra.ganhadores, ra.valor_premio as valor
         from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
         left join rateios ra on ra.concurso_id = r.concurso_id and ra.faixa = 1
-        where m.slug = ${mod} order by r.data_apuracao desc, c.numero desc limit 1`;
+        where m.slug = ${mod} and (${o.data && /^\d{4}-\d{2}-\d{2}$/.test(o.data) ? o.data : null}::date is null or r.data_apuracao <= ${o.data && /^\d{4}-\d{2}-\d{2}$/.test(o.data) ? o.data : null}::date)
+        order by r.data_apuracao desc, c.numero desc limit 1`;
       if (r) {
         const data = typeof r.data_apuracao === 'string' ? r.data_apuracao.slice(0, 10) : r.data_apuracao.toISOString().slice(0, 10);
         const destaque = r.acumulado || !r.ganhadores ? 'Acumulou!' : `${r.ganhadores} ganhador${r.ganhadores > 1 ? 'es' : ''} de ${Number(r.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
@@ -64,13 +87,61 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: { l
     const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b1018', light: '#ffffff' } });
     return { demonstracao: !(site?.dominio || base), no: arteAdesivo({ url, qrSvg }, marca) };
   }
+  if (tipo === 'story') {
+    const lista = site ? await boloesDoSite(fonte, site) : [];
+    const b = lista.find((x) => x.id === o.bolao) ?? lista[0];
+    const chamada = site?.whatsapp ? `Reserve pelo WhatsApp ${site.whatsapp.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')}` : 'Compre pelo app Loterias CAIXA';
+    if (!b) {
+      const exemplo = { modalidade: 'mega-sena' as const, concurso: 3089, sorteio: null, premioEstimado: null, jogos: 6, dezenas: 7, valorCota: 37.8, restam: 12, total: 20, numeros: null, chamada };
+      return { demonstracao: true, no: arteStoryBolao(exemplo, marca) };
+    }
+    return {
+      demonstracao: b.jogosDemonstracao,
+      no: arteStoryBolao({ modalidade: b.modalidade, concurso: b.concurso, sorteio: b.sorteioEm ? quando(b.sorteioEm) : null, premioEstimado: b.premioEstimado ?? null, jogos: b.jogos, dezenas: b.dezenas, valorCota: b.valorCota, restam: b.disponiveis, total: b.cotasTotal, numeros: b.jogosNumeros, chamada }, marca),
+    };
+  }
+  if (tipo === 'balcao') {
+    const mod: ModalidadeSlug = o.modalidade && ehModalidade(o.modalidade) ? o.modalidade : 'mega-sena';
+    const n = (v: string | null | undefined, padrao: number) => (v && /^\d+$/.test(v) ? Number(v) : padrao);
+    const jogos = n(o.jogos, 1);
+    const numeros = n(o.numeros, mod === 'lotofacil' ? 16 : mod === 'quina' ? 7 : 8);
+    const cotas = n(o.cotas, 10);
+    const sim = simularBolao({ modalidade: mod, numeros, jogos, cotas });
+    if (sim.problemas.length) throw new ErroArte(sim.problemas.join('; '));
+    const m = o.sorteio ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(o.sorteio) : null;
+    const sorteio = m ? quando(new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00-03:00`)) : null;
+    const estilo: EstiloBalcao = (ESTILOS_BALCAO as string[]).includes(o.estilo ?? '') ? (o.estilo as EstiloBalcao) : 'faixa';
+    return { demonstracao: false, no: arteBalcao({ modalidade: mod, concurso: n(o.concurso, 0), jogos, numeros, cotas, valorCota: valorCotaComTarifa(sim.valorCota), sorteio }, estilo, marca) };
+  }
+  if (tipo === 'amanha') {
+    const amanha = somarDias(diaSP(fonte.agora()), 1);
+    const sorteios = sorteiosDoDia(amanha).sorteios;
+    const proximos = new Map<ModalidadeSlug, { concurso: number | null; premioEstimado: number | null }>();
+    if (sql) {
+      // o resultado de cada loteria traz a data e o prêmio estimado do próximo concurso
+      const rs = await sql<{ slug: ModalidadeSlug; numero: number; data_proximo: string | null; valor: string | null }[]>`
+        select distinct on (m.slug) m.slug, c.numero, r.bruto ->> 'dataProximoConcurso' as data_proximo, r.bruto ->> 'valorEstimadoProximoConcurso' as valor
+        from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
+        order by m.slug, r.data_apuracao desc, c.numero desc`;
+      const [a, mm, d] = amanha.split('-');
+      for (const r of rs) if (r.data_proximo === `${d}/${mm}/${a}`) proximos.set(r.slug, { concurso: r.numero + 1, premioEstimado: r.valor ? Number(r.valor) || null : null });
+    }
+    const itens = sorteios
+      .filter((x) => x.modalidade !== 'loteca')
+      .map((x) => ({ modalidade: x.modalidade, concurso: proximos.get(x.modalidade)?.concurso ?? null, premioEstimado: proximos.get(x.modalidade)?.premioEstimado ?? null }))
+      .sort((x, y) => (y.premioEstimado ?? 0) - (x.premioEstimado ?? 0));
+    return { demonstracao: false, no: arteAmanha({ dia: diaSemanaCurto(new Date(`${amanha}T15:00:00Z`)), itens }, marca) };
+  }
   // premiado e "Saiu aqui!": o maior prêmio dos bolões da lotérica nos últimos 30 dias; o "Saiu aqui!" também
   // vale a lista oficial de ganhadores da CAIXA (quando ela informa a lotérica)
   let premio: { modalidade: ModalidadeSlug; concurso: number; descricao: string; valor: number } | null = null;
   if (sql) {
     const c = await conferenciaMkp(fonte, { dias: 30, loja: loterica.codigoCaixa }).catch(() => null);
     const l = c?.linhas.find((x) => x.premioTotal > 0);
-    if (l) premio = { modalidade: l.modalidade, concurso: l.concurso, descricao: descreverPremio(l.modalidade, l.faixas), valor: l.premioTotal };
+    if (l) {
+      const numeros = (l.jogos as (number[] | { numeros: number[] })[]).map((j) => (Array.isArray(j) ? { numeros: j } : { numeros: j.numeros ?? [] }));
+      premio = { modalidade: l.modalidade, concurso: l.concurso, descricao: descreverPremio(l.modalidade, l.faixas), valor: l.premioTotal, ...(tipo === 'premiado' ? { jogos: jogosEmDestaque(numeros, l.dezenas, 3) } : {}) };
+    }
     if (tipo === 'saiu-aqui') {
       const oficial = (await saiuAquiDaLoja(fonte, loterica, 30).catch(() => [])).filter((p) => p.origem === 'lista-oficial' && p.valor).sort((a, b) => b.valor! - a.valor!)[0];
       if (oficial && (!premio || oficial.valor! > premio.valor)) premio = { modalidade: oficial.modalidade, concurso: oficial.concurso, descricao: oficial.ganhadores > 1 ? `${oficial.ganhadores} ganhadores · ${oficial.descricao}` : oficial.descricao, valor: oficial.valor! };

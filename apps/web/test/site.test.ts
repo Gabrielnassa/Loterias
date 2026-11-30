@@ -78,13 +78,26 @@ describe('site público (simulação)', () => {
 });
 
 describe('artes com Satori', () => {
-  it('as 4 artes saem em PNG 1080 x 1080 com a marca da lotérica', async () => {
+  it('as artes saem em PNG com a marca da lotérica (story 1080 x 1920, as outras 1080 x 1080)', async () => {
     for (const tipo of TIPOS_ARTE) {
       const { no, demonstracao } = await dadosDaArte(fonte, tipo);
       expect(JSON.stringify(no)).toContain('Lotérica Trevo de Ouro');
-      expect(tamanhoPng(await renderizarPng(no))).toEqual([1080, 1080]);
-      if (tipo !== 'boloes') expect(demonstracao).toBe(true); // sem banco: dados de demonstração
+      expect(tamanhoPng(await renderizarPng(no))).toEqual(tipo === 'story' ? [1080, 1920] : [1080, 1080]);
+      // sem banco: dados de demonstração (bolões e story vêm da vitrine simulada; balcão e "corre amanhã" do que foi digitado/calendário)
+      if (!['boloes', 'story', 'balcao', 'amanha'].includes(tipo)) expect(demonstracao).toBe(true);
     }
+  });
+  it('balcão: cota pelo simulador (com tarifa) e recusa bolão fora das regras', async () => {
+    const r = await getArte(req('/api/artes/balcao?modalidade=lotofacil&concurso=3790&jogos=1&numeros=16&cotas=10&estilo=cartaz&tamanho=540'), ctx({ tipo: 'balcao' }));
+    expect(r.status).toBe(200);
+    expect(tamanhoPng(new Uint8Array(await r.arrayBuffer()))).toEqual([540, 540]);
+    const ruim = await getArte(req('/api/artes/balcao?modalidade=mega-sena&jogos=1&numeros=3&cotas=10'), ctx({ tipo: 'balcao' }));
+    expect(ruim.status).toBe(400);
+    const { no } = await dadosDaArte(fonte, 'balcao', { modalidade: 'lotofacil', jogos: '1', numeros: '16', cotas: '10' });
+    // Lotofácil 16 números = 16 apostas de R$ 3,50 = R$ 56; 10 cotas de R$ 5,60 + tarifa truncada (R$ 1,96) = R$ 7,56
+    expect(JSON.stringify(no)).toContain('7,56');
+    const story = await getArte(req('/api/artes/story?tamanho=540'), ctx({ tipo: 'story' }));
+    expect(tamanhoPng(new Uint8Array(await story.arrayBuffer()))).toEqual([540, 960]);
   });
   it('API devolve PNG no tamanho pedido e recusa tipo desconhecido', async () => {
     const r = await getArte(req('/api/artes/resultado?tamanho=540'), ctx({ tipo: 'resultado' }));

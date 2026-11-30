@@ -7,6 +7,9 @@ const ARTES: [string, string, string][] = [
   ['premiado', 'Bolão premiado', 'O maior prêmio dos bolões da lotérica'],
   ['saiu-aqui', 'Saiu aqui!', 'Para comemorar o prêmio na lotérica'],
   ['adesivo', 'Adesivo "Bolões aqui"', 'Com o QR code do site: para a vitrine e o balcão'],
+  ['amanha', 'Corre amanhã', 'Os sorteios de amanhã (com o prêmio estimado, no sistema completo)'],
+  ['balcao', 'Bolão de balcão', 'Gerada com os dados que o dono digita (3 estilos no sistema completo)'],
+  ['story', 'Story de um bolão', '1080 x 1920: loteria, jogos, cota e cotas que restam'],
 ];
 
 /** Mídias na demonstração: as artes foram geradas no build (no sistema completo, sob demanda). */
@@ -21,7 +24,7 @@ export default function MidiasDemo() {
         {ARTES.map(([tipo, titulo, desc]) => (
           <figure key={tipo} className="cartao space-y-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${BASE}/artes/${tipo}.png`} alt={titulo} width={540} height={540} className="h-auto w-full rounded-lg" loading="lazy" />
+            <img src={`${BASE}/artes/${tipo}.png`} alt={titulo} width={540} height={tipo === 'story' ? 960 : 540} className={`h-auto w-full rounded-lg ${tipo === 'story' ? 'mx-auto max-w-xs' : ''}`} loading="lazy" />
             <figcaption className="flex items-center justify-between gap-2">
               <span>
                 <strong>{titulo}</strong>

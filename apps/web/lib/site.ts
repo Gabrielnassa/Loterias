@@ -100,6 +100,9 @@ export interface BolaoPublico extends BolaoDoSite {
   /** Números de demonstração (simulação), não são os jogos reais. */
   jogosDemonstracao: boolean;
   chance: ChanceBolao;
+  /** Data do sorteio e prêmio estimado do concurso, quando conhecidos. */
+  sorteioEm?: Date | null;
+  premioEstimado?: number | null;
 }
 
 interface SiteEnv {
@@ -233,8 +236,8 @@ export async function boloesDoSite(fonte: FonteDadosRaioX, site: ConfigSite): Pr
   const s = sql(fonte);
   const agora = fonte.agora();
   if (s) {
-    const rs = await s<{ id: string; slug: string; numero: number; jogos: number; dezenas: number; cotas_total: number; cotas_disponiveis: number; valor_cota: string; fecha_em: Date | string | null }[]>`
-      select b.id::text, m.slug, c.numero, b.jogos, b.dezenas, b.cotas_total, b.cotas_disponiveis, b.valor_cota, c.fecha_em
+    const rs = await s<{ id: string; slug: string; numero: number; jogos: number; dezenas: number; cotas_total: number; cotas_disponiveis: number; valor_cota: string; fecha_em: Date | string | null; sorteio_em: Date | string | null; premio_estimado: string | null }[]>`
+      select b.id::text, m.slug, c.numero, b.jogos, b.dezenas, b.cotas_total, b.cotas_disponiveis, b.valor_cota, c.fecha_em, c.sorteio_em, c.premio_estimado
       from boloes b join lotericas l on l.id = b.loterica_id join concursos c on c.id = b.concurso_id join modalidades m on m.id = c.modalidade_id
       where l.codigo_caixa = ${site.loterica.codigoCaixa} and b.status = 'a_venda' and not b.estornado and b.cotas_disponiveis > 0
         and (c.fecha_em is null or c.fecha_em > ${agora.toISOString()}::timestamptz)
@@ -242,13 +245,15 @@ export async function boloesDoSite(fonte: FonteDadosRaioX, site: ConfigSite): Pr
     const jogos = rs.length ? await s<{ bolao_id: string; numeros: number[] }[]>`select bolao_id::text, numeros from bolao_jogos where bolao_id = any(${rs.map((r) => r.id)}::bigint[]) order by bolao_id, ordem` : [];
     const porBolao = new Map<string, number[][]>();
     for (const j of jogos) porBolao.set(j.bolao_id, [...(porBolao.get(j.bolao_id) ?? []), j.numeros]);
-    return rs.map((r) =>
-      publico(
+    return rs.map((r) => ({
+      ...publico(
         { id: r.id, modalidade: r.slug as ModalidadeSlug, concurso: r.numero, jogos: r.jogos, dezenas: r.dezenas, cotasTotal: r.cotas_total, disponiveis: r.cotas_disponiveis, valorCotaBase: Number(r.valor_cota), fechaEm: r.fecha_em === null ? null : new Date(r.fecha_em) },
         porBolao.get(r.id) ?? null,
         false,
       ),
-    );
+      sorteioEm: r.sorteio_em === null ? null : new Date(r.sorteio_em),
+      premioEstimado: r.premio_estimado === null ? null : Number(r.premio_estimado),
+    }));
   }
   const m = fonteMercado(fonte);
   const out: BolaoPublico[] = [];
@@ -259,7 +264,7 @@ export async function boloesDoSite(fonte: FonteDadosRaioX, site: ConfigSite): Pr
       const d = disponiveisEm(b, agora.getTime()) ?? 0;
       if (d <= 0) continue;
       const base: BolaoDoSite = { id: b.id, modalidade: b.modalidade, concurso: b.concurso, jogos: b.jogos, dezenas: b.dezenas, cotasTotal: b.cotasTotal, disponiveis: d, valorCotaBase: b.valorCotaBase, fechaEm: c.fechaEm };
-      out.push(publico(base, jogosDeDemonstracao(b.id, b.modalidade, b.jogos, b.dezenas), true));
+      out.push({ ...publico(base, jogosDeDemonstracao(b.id, b.modalidade, b.jogos, b.dezenas), true), sorteioEm: c.sorteioEm, premioEstimado: c.premioEstimado });
     }
   }
   return out;
