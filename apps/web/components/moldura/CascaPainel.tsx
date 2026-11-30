@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { GrupoMenu, ItemMenu } from '@/lib/navegacao';
 import { AlternarModo } from './AlternarModo';
+import { AlternarLetra } from './AlternarLetra';
+import { LojaDoMenu } from './LojaDoMenu';
 import { AlternarVisao } from './AlternarVisao';
 import { Icone } from './icones';
 import { MarcaRadar } from './MarcaRadar';
@@ -36,6 +38,7 @@ export function CascaPainel({
   leitura,
   buscarLotericas,
   rodape,
+  lojas,
   children,
 }: {
   grupos: GrupoMenu[];
@@ -44,6 +47,8 @@ export function CascaPainel({
   leitura: { coletor: boolean; em: string | null };
   buscarLotericas: boolean;
   rodape?: ReactNode;
+  /** Lojas da pessoa para o seletor do menu (e onde adicionar outra). */
+  lojas?: { itens: { codigoCaixa: string; nome: string }[]; adicionarHref: string | null };
   children: ReactNode;
 }) {
   const caminho = usePathname() || '/';
@@ -108,6 +113,11 @@ export function CascaPainel({
           </button>
         </div>
 
+        {lojas?.itens.length ? (
+          <Suspense>
+            <LojaDoMenu lojas={lojas.itens} adicionarHref={lojas.adicionarHref} />
+          </Suspense>
+        ) : null}
         <button
           type="button"
           onClick={() => setPaleta(true)}
@@ -191,6 +201,7 @@ export function CascaPainel({
                 </span>
               )}
             </div>
+            <AlternarLetra />
             <AlternarVisao />
             <button
               type="button"

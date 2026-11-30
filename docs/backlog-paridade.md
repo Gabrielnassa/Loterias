@@ -71,8 +71,8 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 
 ## 7. Conta e geral
 - [ ] Excluir minha conta (LGPD): bloqueio imediato, exclusão em até 30 dias.
-- [ ] Seletor da lotérica atual no menu lateral e "adicionar outra lotérica".
-- [ ] Botão de tamanho da letra.
+- [x] Seletor da lotérica atual no menu lateral e "adicionar outra lotérica".
+- [x] Botão de tamanho da letra.
 - [ ] Ajuda/aulas com textos próprios (instalar como app, ligar notificações, vender pelo site, usar as mídias).
 - [x] Comunicados: mural mantido à mão (admin publica; lotéricos enviam material para avaliação). Nunca robô logando
       no portal de parceiros (decisão do Gabriel em 30/11/2026).

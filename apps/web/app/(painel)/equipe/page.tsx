@@ -41,7 +41,7 @@ export default async function Equipe({ searchParams }: Props) {
       </div>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
-      <section className="cartao space-y-3">
+      <section id="lojas" className="cartao space-y-3">
         <h2 className="font-semibold">Lotéricas da conta</h2>
         <div className="overflow-x-auto">
           <table className="tabela min-w-[560px]">

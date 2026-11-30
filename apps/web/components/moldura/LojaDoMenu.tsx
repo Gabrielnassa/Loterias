@@ -1,0 +1,75 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { lojaAtual } from '@radar/core';
+
+const CHAVE = 'radar-loja';
+
+/**
+ * Loja atual no menu lateral (contas com várias lojas): a escolha vale para as telas da Minha lotérica
+ * (vira o ?loja= delas) e fica neste navegador. "Adicionar outra" leva para Equipe e lojas.
+ */
+export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: string; nome: string }[]; adicionarHref: string | null }) {
+  const caminho = usePathname() || '/';
+  const params = useSearchParams();
+  const router = useRouter();
+  const [guardada, setGuardada] = useState<string | null>(null);
+  const codigos = lojas.map((l) => l.codigoCaixa);
+  const atual = lojaAtual(codigos, params.get('loja'), guardada);
+
+  useEffect(() => {
+    try {
+      setGuardada(localStorage.getItem(CHAVE));
+    } catch {
+      // sem armazenamento: vale a URL
+    }
+  }, []);
+
+  // nas telas da loja sem ?loja=, aplica a loja escolhida no menu
+  useEffect(() => {
+    if (!guardada || params.get('loja') || !caminho.startsWith('/minha')) return;
+    const escolhida = lojaAtual(codigos, null, guardada);
+    if (escolhida && escolhida !== codigos[0]) router.replace(`${caminho}?loja=${escolhida}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guardada, caminho]);
+
+  if (!lojas.length) return null;
+  const trocar = (codigo: string) => {
+    try {
+      localStorage.setItem(CHAVE, codigo);
+    } catch {
+      // só nesta navegação
+    }
+    setGuardada(codigo);
+    if (caminho.startsWith('/minha')) router.push(`${caminho}?loja=${codigo}`);
+    else router.refresh();
+  };
+  return (
+    <div className="mx-3 mb-3 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[13px]">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Loja atual</div>
+      {lojas.length > 1 ? (
+        <select
+          value={atual ?? ''}
+          onChange={(e) => trocar(e.target.value)}
+          className="mt-1 w-full rounded border border-white/10 bg-[#0b1018] px-1.5 py-1 text-zinc-200 focus:border-[#b8ef3d]/60 focus:outline-none"
+          aria-label="Escolher a loja"
+        >
+          {lojas.map((l) => (
+            <option key={l.codigoCaixa} value={l.codigoCaixa}>
+              {l.nome}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <div className="mt-0.5 truncate text-zinc-200">{lojas[0]!.nome}</div>
+      )}
+      {adicionarHref ? (
+        <Link href={adicionarHref} className="mt-1 block text-[12px] text-zinc-400 hover:text-[#b8ef3d]">
+          + adicionar outra lotérica
+        </Link>
+      ) : null}
+    </div>
+  );
+}

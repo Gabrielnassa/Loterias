@@ -29,6 +29,12 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
   const naoLidas = ctx && avisos ? await avisos.naoLidas(ctx.usuario.id).catch(() => 0) : 0;
   // com contas ligadas, o menu mostra só as telas liberadas para a pessoa
   const grupos = menuPara(ctx);
+  // lojas da pessoa (com contas, as da conta que ela pode ver) para o seletor do menu
+  const minhas = await fonte.minhasLotericas().catch(() => []);
+  const lojas = {
+    itens: minhas.map((l) => ({ codigoCaixa: l.codigoCaixa, nome: l.nome })),
+    adicionarHref: ctx && ctx.telas.includes('equipe') ? '/equipe#lojas' : null,
+  };
 
   const faixas = (
     <>
@@ -76,7 +82,7 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
 
   return (
     <>
-      <CascaPainel grupos={grupos} topo={topo} faixas={faixas} leitura={{ coletor: leitura.coletor, em: leitura.em ? leitura.em.toISOString() : null }} buscarLotericas={!ctx || ctx.telas.includes('raio-x')}>
+      <CascaPainel grupos={grupos} topo={topo} faixas={faixas} leitura={{ coletor: leitura.coletor, em: leitura.em ? leitura.em.toISOString() : null }} buscarLotericas={!ctx || ctx.telas.includes('raio-x')} lojas={lojas}>
         {children}
       </CascaPainel>
       <RegistrarSW />

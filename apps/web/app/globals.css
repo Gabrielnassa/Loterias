@@ -267,3 +267,11 @@ h1 {
     outline: none !important;
   }
 }
+
+/* Tamanho da letra (botão A+ no topo): tudo em rem acompanha */
+html[data-letra='grande'] {
+  font-size: 112.5%;
+}
+html[data-letra='maior'] {
+  font-size: 125%;
+}
