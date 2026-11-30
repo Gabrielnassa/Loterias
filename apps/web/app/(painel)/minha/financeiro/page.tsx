@@ -1,9 +1,10 @@
+import { BotaoImprimir } from '@/components/BotaoImprimir';
 import { FormFiltros } from '@/components/FormFiltros';
 import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtMoeda, fmtInt, NOME_MODALIDADE } from '@/lib/formato';
-import { financeiroMkp, MinhaIndisponivel } from '@/lib/minha';
+import { fechamentosParaConferir, financeiroMkp, MinhaIndisponivel } from '@/lib/minha';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Financeiro MKP' };
@@ -21,6 +22,14 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
   }
   const q = `de=${d.de}&ate=${d.ate}&loja=${d.loterica.codigoCaixa}`;
   const t = d.total;
+  const fechamentos = await fechamentosParaConferir(fonteDeDados(), { de: d.de, ate: d.ate, loja: d.loterica.codigoCaixa }).catch(() => []);
+  const maxAbs = Math.max(1, ...d.porDia.map((x) => Math.abs(x.lucro)));
+  const cor = (v: number | null) => {
+    if (v === null) return undefined;
+    const a = 0.15 + 0.6 * Math.min(1, Math.abs(v) / maxAbs);
+    return v >= 0 ? `rgba(16, 185, 129, ${a})` : `rgba(244, 63, 94, ${a})`;
+  };
+  const voltar = `/minha/financeiro?${q}`;
   return (
     <div className="space-y-6">
       <section className="cartao flex flex-wrap items-end justify-between gap-3 print:hidden">
@@ -36,12 +45,14 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
           </label>
         </FormFiltros>
         <div className="flex gap-2">
+          <BotaoImprimir rotulo="Imprimir resumo" />
           <a className="botao" href={`/api/minha/financeiro?${q}&formato=csv`}>CSV</a>
           <a className="botao" href={`/api/minha/financeiro?${q}&formato=xlsx`}>Excel</a>
         </div>
       </section>
       <p className="text-sm text-zinc-500">
-        {fmtDataCurta(d.de)} a {fmtDataCurta(d.ate)} · prêmios não entram no resultado · use Imprimir do navegador para o resumo em papel
+        <span className="hidden font-semibold text-zinc-900 print:inline">{d.loterica.nome} · Financeiro MKP · </span>
+        {fmtDataCurta(d.de)} a {fmtDataCurta(d.ate)} · prêmios não entram no resultado
       </p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi rotulo="Resultado" valor={fmtMoeda(t.lucro)} detalhe="tarifa − sobra + comissão" />
@@ -50,6 +61,38 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
         <Kpi rotulo="Custo (sobras)" valor={fmtMoeda(t.sobra)} detalhe={`${fmtInt(t.cotasSobradas)} cotas`} />
         <Kpi rotulo="Cotas vendidas" valor={fmtInt(t.cotasVendidas)} detalhe={`${d.boloes.length} bolões`} />
       </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Kpi rotulo="Melhor dia" valor={d.destaques.melhorDia ? fmtMoeda(d.destaques.melhorDia.lucro) : '—'} detalhe={d.destaques.melhorDia ? fmtDataCurta(d.destaques.melhorDia.dia) : 'sem vendas'} />
+        <Kpi rotulo="Pior dia" valor={d.destaques.piorDia ? fmtMoeda(d.destaques.piorDia.lucro) : '—'} detalhe={d.destaques.piorDia ? fmtDataCurta(d.destaques.piorDia.dia) : '—'} />
+        <Kpi rotulo="Dias" valor={`${d.destaques.diasComLucro} + / ${d.destaques.diasComPrejuizo} −`} detalhe="com lucro / com prejuízo" />
+        <Kpi rotulo="Formato mais usado" valor={d.destaques.formatoMaisUsado?.formato ?? '—'} detalhe={d.destaques.formatoMaisUsado ? `${d.destaques.formatoMaisUsado.boloes} bolões · ${fmtMoeda(d.destaques.formatoMaisUsado.lucro)}` : ''} />
+      </div>
+
+      <section className="cartao space-y-2 break-inside-avoid">
+        <h2 className="font-semibold">Calendário do período</h2>
+        <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-500">
+          {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((x) => (
+            <div key={x}>{x}</div>
+          ))}
+        </div>
+        {d.calendario.map((semana) => (
+          <div key={semana[0]!.dia} className="grid grid-cols-7 gap-1">
+            {semana.map((c) => (
+              <div
+                key={c.dia}
+                className={`rounded-md border px-1.5 py-1 text-right ${c.fora ? 'border-transparent opacity-30' : 'border-zinc-200 dark:border-zinc-800'}`}
+                style={{ background: cor(c.lucro) }}
+                title={c.lucro === null ? undefined : `${fmtDataCurta(c.dia)}: ${fmtMoeda(c.lucro)}`}
+              >
+                <div className="text-left text-[11px] text-zinc-500">{c.dia.slice(8)}</div>
+                <div className="tabular truncate text-xs font-semibold">{c.lucro === null ? '' : fmtMoeda(c.lucro).replace('R$', '').trim()}</div>
+              </div>
+            ))}
+          </div>
+        ))}
+        <p className="text-xs text-zinc-500">Resultado de cada dia (pelo dia do sorteio): verde = lucro, vermelho = prejuízo; quanto mais forte, maior.</p>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="cartao overflow-x-auto">
           <h2 className="mb-2 font-semibold">Dia a dia</h2>
@@ -106,6 +149,49 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
           ))}
         </section>
       </div>
+      {fechamentos.length || sp.erro ? (
+        <section id="fechamentos" className="cartao space-y-3 print:hidden">
+          <h2 className="font-semibold">Conferir os fechamentos</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Se no fechamento havia cotas &quot;em pagamento&quot; que depois foram pagas (ou voltaram), a sobra lida pela vitrine pode estar errada. Corrija aqui com o número do seu
+            relatório; deixe vazio para voltar ao que o coletor leu.
+          </p>
+          {sp.erro ? <p className="text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : sp.ok ? <p className="text-sm text-emerald-700 dark:text-emerald-400">Sobra corrigida.</p> : null}
+          <div className="overflow-x-auto">
+            <table className="tabela whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>Bolão</th>
+                  <th className="text-right">Cota</th>
+                  <th className="text-right">Sobra lida</th>
+                  <th>Sobra correta</th>
+                </tr>
+              </thead>
+              <tbody className="tabular">
+                {fechamentos.map((f) => (
+                  <tr key={f.id}>
+                    <td>
+                      {NOME_MODALIDADE[f.modalidade]} {f.concurso} <span className="font-mono text-xs">{f.formato}</span>
+                    </td>
+                    <td className="text-right">{fmtMoeda(f.valorCota)}</td>
+                    <td className="text-right">{f.sobraLida}</td>
+                    <td>
+                      <form method="post" action={`/api/minha/boloes/${f.id}/sobra`} className="flex items-center gap-1">
+                        <input type="hidden" name="voltar" value={voltar} />
+                        <input name="sobra" type="number" min={0} max={f.cotasDigitais} defaultValue={f.sobraCorrigida ?? ''} placeholder={String(f.sobraLida)} className="campo w-20" />
+                        <button className="botao" type="submit">
+                          ok
+                        </button>
+                        {f.sobraCorrigida !== null ? <span className="text-xs text-amber-700 dark:text-amber-400">corrigida</span> : null}
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

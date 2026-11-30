@@ -93,10 +93,10 @@ export function CascaPainel({
   }, []);
 
   return (
-    <div className="lg:pl-64">
+    <div className="lg:pl-64 print:pl-0">
       {gaveta ? <div className="fixed inset-0 z-40 bg-zinc-950/60 backdrop-blur-[2px] lg:hidden" onClick={() => setGaveta(false)} aria-hidden /> : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/[0.06] bg-[#0b1018] text-zinc-300 transition-transform duration-200 lg:translate-x-0 dark:bg-[#080c13] ${gaveta ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col print:hidden border-r border-white/[0.06] bg-[#0b1018] text-zinc-300 transition-transform duration-200 lg:translate-x-0 dark:bg-[#080c13] ${gaveta ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
         aria-label="Menu principal"
       >
         <div className="flex items-center justify-between px-4 pb-3 pt-4 text-zinc-100">
@@ -171,7 +171,7 @@ export function CascaPainel({
 
       <div className="papel flex min-h-screen flex-col">
         {faixas}
-        <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-50/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/80">
+        <header className="sticky top-0 z-30 border-b print:hidden border-zinc-200/80 bg-zinc-50/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/80">
           <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
             <button type="button" className="-ml-1 inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800" onClick={() => setGaveta(true)} aria-label="Abrir menu">
               <Icone nome="menu" className="size-5" />

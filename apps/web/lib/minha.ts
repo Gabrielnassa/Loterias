@@ -7,6 +7,9 @@ import {
   diaSP,
   financeiroDoBolao,
   formatarCodigoBolao,
+  validarCorrecaoSobra,
+  calendarioFinanceiro,
+  destaquesFinanceiro,
   franquiaDisponivel,
   franquiaUsada,
   inicioDoDiaSP,
@@ -76,6 +79,9 @@ interface LinhaBolao {
   contem_residuo: boolean;
   valor_ultima_cota: string | null;
   sobra_final: number | null;
+  /** O que o coletor leu (sobra_final acima já vem com a correção manual, se houver). */
+  sobra_lida: number | null;
+  sobra_corrigida: number | null;
   estornado: boolean;
   status: string;
   fila: number;
@@ -88,7 +94,8 @@ interface LinhaBolao {
 async function carregarBoloes(sql: Sql, codigo: string, desde: Date, ate?: Date): Promise<LinhaBolao[]> {
   return sql<LinhaBolao[]>`
     select b.id, b.id_caixa, m.slug, c.numero, c.sorteio_em, b.first_seen_at, b.jogos, b.dezenas, b.cotas_total, b.cotas_digitais,
-           b.cotas_disponiveis, b.valor_cota, b.tarifa_cota, b.contem_residuo, b.valor_ultima_cota, b.sobra_final, b.estornado,
+           b.cotas_disponiveis, b.valor_cota, b.tarifa_cota, b.contem_residuo, b.valor_ultima_cota,
+           coalesce(b.sobra_corrigida, b.sobra_final) as sobra_final, b.sobra_final as sobra_lida, b.sobra_corrigida, b.estornado,
            b.status, b.fila, b.concurso_id,
            coalesce(b.pos_entrada_brasil, b.pos_entrada_calc_brasil) as pos_brasil,
            coalesce(b.pos_entrada_uf, b.pos_entrada_calc_uf) as pos_uf,
@@ -120,6 +127,7 @@ function paraMinha(b: LinhaBolao): BolaoMinha {
     valorUltimaCotaBase: b.valor_ultima_cota === null ? null : Number(b.valor_ultima_cota),
     sobraFinal: b.sobra_final,
     estornado: b.estornado,
+    formato: formatarCodigoBolao({ jogos: b.jogos, dezenas: b.dezenas, cotas: b.cotas_total }),
   };
 }
 
@@ -268,7 +276,8 @@ export async function financeiroMkp(fonte: FonteDadosRaioX, o: { de?: string; at
   const de = o.de ?? somarDias(ate, -29);
   const linhas = await carregarBoloes(sql, loterica.codigoCaixa, inicioDoDiaSP(de), inicioDoDiaSP(somarDias(ate, 1)));
   const noPeriodo = linhas.filter((l) => diaSP(data(l.first_seen_at)) >= de);
-  return { loterica, de, ate, ...resumoFinanceiro(noPeriodo.map(paraMinha)) };
+  const resumo = resumoFinanceiro(noPeriodo.map(paraMinha));
+  return { loterica, de, ate, ...resumo, calendario: calendarioFinanceiro(resumo.porDia, de, ate), destaques: destaquesFinanceiro(resumo.porDia, resumo.boloes) };
 }
 
 /** Conferência MKP: prêmios dos meus bolões com resultado e rateio oficiais. */
@@ -336,6 +345,44 @@ export async function posicaoMinha(fonte: FonteDadosRaioX, o: { dias?: number; l
 }
 
 /** Estorno manual (marcar/desmarcar) de um bolão da MINHA lotérica. */
+/**
+ * Corrige a sobra de um bolão encerrado (cotas "em pagamento" no fechamento que depois foram pagas ou voltaram).
+ * null = volta a valer a sobra lida pelo coletor. Só nas lojas do dono.
+ */
+export async function corrigirSobra(fonte: FonteDadosRaioX, bolaoId: number, corrigida: number | null): Promise<void> {
+  const sql = sqlDe(fonte);
+  const minhas = (await fonte.minhasLotericas()).map((l) => l.codigoCaixa);
+  if (!minhas.length) throw new MinhaIndisponivel('defina RADAR_MINHA_LOTERICA com o código da sua lotérica');
+  const [b] = await sql<{ cotas_total: number; cotas_digitais: number | null; sobra_final: number | null }[]>`
+    select b.cotas_total, b.cotas_digitais, b.sobra_final from boloes b join lotericas l on l.id = b.loterica_id
+    where b.id = ${bolaoId} and l.codigo_caixa = any(${minhas})`;
+  if (!b) throw new Error('bolão não encontrado nas suas lojas');
+  const problema = validarCorrecaoSobra({ corrigida, cotasDigitais: b.cotas_digitais ?? b.cotas_total, encerrado: b.sobra_final !== null });
+  if (problema) throw new Error(problema);
+  await sql`update boloes set sobra_corrigida = ${corrigida}, sobra_corrigida_em = ${corrigida === null ? null : new Date().toISOString()}::timestamptz where id = ${bolaoId}`;
+}
+
+/** Bolões encerrados do período com sobra (para conferir o fechamento), mais recentes primeiro. */
+export async function fechamentosParaConferir(fonte: FonteDadosRaioX, o: { de: string; ate: string; loja?: string | null }) {
+  if (fonte.tipo !== 'postgres') return [];
+  const sql = sqlDe(fonte);
+  const loterica = await minhaLoterica(fonte, o.loja);
+  const linhas = await carregarBoloes(sql, loterica.codigoCaixa, inicioDoDiaSP(o.de), inicioDoDiaSP(somarDias(o.ate, 1)));
+  return linhas
+    .filter((l) => l.sobra_lida !== null && !l.estornado && ((l.sobra_lida ?? 0) > 0 || l.sobra_corrigida !== null))
+    .slice(0, 100)
+    .map((l) => ({
+      id: Number(l.id),
+      modalidade: l.slug,
+      concurso: l.numero,
+      formato: formatarCodigoBolao({ jogos: l.jogos, dezenas: l.dezenas, cotas: l.cotas_total }),
+      cotasDigitais: l.cotas_digitais ?? l.cotas_total,
+      sobraLida: l.sobra_lida!,
+      sobraCorrigida: l.sobra_corrigida,
+      valorCota: Number(l.valor_cota),
+    }));
+}
+
 export async function marcarEstorno(fonte: FonteDadosRaioX, bolaoId: number, estornado: boolean): Promise<boolean> {
   const sql = sqlDe(fonte);
   const minhas = (await fonte.minhasLotericas()).map((l) => l.codigoCaixa);

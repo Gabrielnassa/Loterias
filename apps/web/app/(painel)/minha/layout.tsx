@@ -20,9 +20,11 @@ export default async function LayoutMinha({ children }: { children: ReactNode })
     .catch(() => []);
   return (
     <div className="space-y-6">
-      <Suspense>
-        <SeletorLoja lojas={lojas} abas={ABAS} />
-      </Suspense>
+      <div className="print:hidden">
+        <Suspense>
+          <SeletorLoja lojas={lojas} abas={ABAS} />
+        </Suspense>
+      </div>
       {children}
     </div>
   );

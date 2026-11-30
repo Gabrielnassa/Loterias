@@ -48,7 +48,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 ## 4. Minha lotérica
 - [x] Bolões MKP: chance de esgotar por bolão, alerta de pouca visibilidade (página alta), régua de páginas por fila
       com "zona quente" (págs. 1–2), tempo no ar.
-- [ ] Financeiro: calendário do período com resultado por dia, melhor/pior dia, formato mais usado, maiores lucros e
+- [x] Financeiro: calendário do período com resultado por dia, melhor/pior dia, formato mais usado, maiores lucros e
       prejuízos, "resumo para imprimir", correção manual de cotas "em pagamento" no fechamento.
 - [ ] Conferência: filtros (premiados / seu prêmio / todos), busca, ordenação, períodos longos.
 - [ ] Abertura (planejamento): página típica dos seus bolões na abertura (mediana 30 dias) e quanto da franquia usar

@@ -12,7 +12,8 @@ import { GET as getFinanceiro } from '../app/api/minha/financeiro/route';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
-import { boloesMkp, conferenciaMkp, financeiroMkp, posicaoMinha } from '../lib/minha';
+import { boloesMkp, conferenciaMkp, fechamentosParaConferir, financeiroMkp, posicaoMinha } from '../lib/minha';
+import { POST as postSobra } from '../app/api/minha/boloes/[id]/sobra/route';
 
 /** Fase 3 (Minha lotérica) sobre o banco com o seed. Roda só com DATABASE_URL_TESTE (banco radar_teste_minha). */
 const URL = process.env.DATABASE_URL_TESTE;
@@ -128,6 +129,30 @@ suite('Minha lotérica (Fase 3) no Postgres', () => {
     expect((await financeiroMkp(pg, { de: '2026-11-01', ate: '2026-11-21' })).total.lucro).toBeCloseTo(antes.total.lucro, 1);
     // pedido inválido
     expect((await postEstorno(req('/x', { method: 'POST', body: '{}' }), { params: Promise.resolve({ id: alvo.id }) })).status).toBe(400);
+  });
+
+  it('financeiro: calendário, destaques e a correção manual da sobra no fechamento', async () => {
+    const antes = await financeiroMkp(pg, { de: '2026-11-01', ate: '2026-11-21' });
+    expect(antes.calendario.flat().filter((c) => !c.fora)).toHaveLength(21);
+    expect(antes.destaques.melhorDia).not.toBeNull();
+    expect(antes.destaques.formatoMaisUsado?.formato).toMatch(/^\d+J-\d+D-\d+C$/);
+    const fechamentos = await fechamentosParaConferir(pg, { de: '2026-11-01', ate: '2026-11-21' });
+    const alvo = fechamentos.find((f) => f.sobraLida >= 2)!;
+    expect(alvo).toBeTruthy();
+    const linha = antes.boloes.find((b) => b.id === String(alvo.id))!;
+    // 2 cotas que estavam "em pagamento" foram pagas: a sobra cai 2 e o lucro sobe
+    const r = await postSobra(req(`/api/minha/boloes/${alvo.id}/sobra`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sobra: alvo.sobraLida - 2 }) }), { params: Promise.resolve({ id: String(alvo.id) }) });
+    expect(r.status).toBe(200);
+    const depois = await financeiroMkp(pg, { de: '2026-11-01', ate: '2026-11-21' });
+    const linhaDepois = depois.boloes.find((b) => b.id === String(alvo.id))!;
+    expect(linhaDepois.cotasSobradas).toBe(linha.cotasSobradas - 2);
+    expect(linhaDepois.lucro).toBeGreaterThan(linha.lucro);
+    expect((await fechamentosParaConferir(pg, { de: '2026-11-01', ate: '2026-11-21' })).find((f) => f.id === alvo.id)?.sobraCorrigida).toBe(alvo.sobraLida - 2);
+    // acima das cotas da internet: recusado; vazio volta à leitura do coletor
+    const ruim = await postSobra(req('/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sobra: alvo.cotasDigitais + 1 }) }), { params: Promise.resolve({ id: String(alvo.id) }) });
+    expect(ruim.status).toBe(400);
+    await postSobra(req('/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sobra: null }) }), { params: Promise.resolve({ id: String(alvo.id) }) });
+    expect((await financeiroMkp(pg, { de: '2026-11-01', ate: '2026-11-21' })).total.lucro).toBeCloseTo(antes.total.lucro, 1);
   });
 
   it('exporta CSV e Excel (bolões, financeiro, conferência)', async () => {

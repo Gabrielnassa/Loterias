@@ -23,6 +23,8 @@ export interface BolaoMinha {
   valorUltimaCotaBase?: number | null;
   sobraFinal: number | null;
   estornado: boolean;
+  /** "6J-17D-40C" (opcional; para o formato mais usado). */
+  formato?: string | null;
 }
 
 export interface FinanceiroBolao extends ResultadoFinanceiro {
@@ -34,6 +36,7 @@ export interface FinanceiroBolao extends ResultadoFinanceiro {
   vendidasBalcao: number;
   encerrado: boolean;
   estornado: boolean;
+  formato?: string | null;
 }
 
 export function paraFinanceiro(b: BolaoMinha): BolaoFinanceiro {
@@ -63,6 +66,7 @@ export function financeiroDoBolao(b: BolaoMinha): FinanceiroBolao {
     vendidasBalcao: f.cotasVendidasBalcao ?? 0,
     encerrado: b.sobraFinal !== null,
     estornado: b.estornado,
+    formato: b.formato ?? null,
   };
 }
 

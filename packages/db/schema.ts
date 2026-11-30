@@ -116,6 +116,9 @@ export const boloes = pgTable('boloes', {
   status: text('status', { enum: ['a_venda', 'esgotado', 'encerrado', 'estornado'] }).notNull().default('a_venda'),
   esgotouEm: tz('esgotou_em'),
   sobraFinal: integer('sobra_final'),
+  // 0021: correção manual da sobra no fechamento (o coletor não mexe)
+  sobraCorrigida: integer('sobra_corrigida'),
+  sobraCorrigidaEm: tz('sobra_corrigida_em'),
   estornado: boolean('estornado').notNull().default(false),
   estornadoEm: tz('estornado_em'),
 });
