@@ -4,8 +4,10 @@ import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { GradeAberturas, LegendaFaixas } from '@/components/GradeAberturas';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { DIAS_SEMANA, fmtAtraso, fmtPct, NOME_ESCOPO, NOME_MODALIDADE } from '@/lib/formato';
+import { DIAS_SEMANA, fmtAtraso, fmtMoeda, fmtPct, NOME_ESCOPO, NOME_MODALIDADE } from '@/lib/formato';
 import { concorrentesSugeridos, fichaAberturas, lerEscopo, lerModalidade, lerSemanas } from '@/lib/servico';
+import { abertosDaLoterica } from '@/lib/mercado';
+import { tarifaPorCota } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +40,7 @@ export default async function FichaLoterica({ params, searchParams }: Props) {
   const semanas = lerSemanas(sp.semanas);
   const f = await fichaAberturas(fonte, codigo, { escopo, modalidade, semanas });
   if (!f) notFound();
-  const concorrentes = await concorrentesSugeridos(fonte, codigo, 5);
+  const [concorrentes, abertos] = await Promise.all([concorrentesSugeridos(fonte, codigo, 5), abertosDaLoterica(fonte, f.loterica.codigoCaixa).catch(() => [])]);
   const { loterica: l, resumo, tendencia, chanceAmanha } = f;
 
   return (
@@ -65,8 +67,70 @@ export default async function FichaLoterica({ params, searchParams }: Props) {
         </div>
       </div>
 
+      <section className="cartao space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">
+            Bolões abertos agora <span className="text-sm font-normal text-zinc-500">({abertos.length})</span>
+          </h2>
+          <Link className="link text-sm" href={`/mercado/vitrine?q=${l.codigoCaixa}`}>
+            ver na vitrine
+          </Link>
+        </div>
+        {abertos.length ? (
+          <div className="overflow-x-auto">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Concurso</th>
+                  <th>Formato</th>
+                  <th className="text-right">Fila</th>
+                  <th className="text-right">Cota</th>
+                  <th className="text-right">Restam</th>
+                  <th className="text-right">Cidade</th>
+                  <th className="text-right">UF</th>
+                  <th className="text-right">Brasil</th>
+                </tr>
+              </thead>
+              <tbody>
+                {abertos.map(({ bolao: b, disponiveis, colocacao: c }) => (
+                  <tr key={b.id}>
+                    <td>
+                      {NOME_MODALIDADE[b.modalidade]} <span className="tabular text-xs text-zinc-500">{b.concurso}</span>
+                    </td>
+                    <td className="font-mono text-xs">
+                      {b.jogos}J-{b.dezenas}D-{b.cotasTotal}C
+                    </td>
+                    <td className="tabular text-right">{b.fila}ª</td>
+                    <td className="tabular text-right" title="com a tarifa de serviço">
+                      {fmtMoeda(b.valorCotaBase + tarifaPorCota(b.valorCotaBase))}
+                    </td>
+                    <td className="tabular text-right">
+                      {disponiveis}/{b.cotasTotal}
+                    </td>
+                    <td className="tabular text-right">
+                      {c.cidade.posicao}º <span className="text-xs text-zinc-500">p{c.cidade.pagina}</span>
+                    </td>
+                    <td className="tabular text-right">
+                      {c.uf.posicao}º <span className="text-xs text-zinc-500">p{c.uf.pagina}</span>
+                    </td>
+                    <td className="tabular text-right">
+                      {c.brasil.posicao}º <span className="text-xs text-zinc-500">p{c.brasil.pagina}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-zinc-500">Nenhum bolão desta lotérica à venda agora.</p>
+        )}
+      </section>
+
       <nav className="flex gap-4 border-b border-zinc-200 text-sm dark:border-zinc-800" aria-label="Abas da ficha">
         <span className="-mb-px border-b-2 border-sky-500 pb-2 font-medium">Aberturas</span>
+        <Link className="pb-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" href={`/estatisticas/lotericas/${l.codigoCaixa}`}>
+          Vendas, lucro e perfil
+        </Link>
       </nav>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

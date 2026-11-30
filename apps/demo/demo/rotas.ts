@@ -22,6 +22,7 @@ export const ROTAS = {
   'mega-da-virada': { pagina: () => import('@/app/(painel)/mega-da-virada/page') },
   mercado: { pagina: () => import('@/app/(painel)/mercado/page') },
   filas: { pagina: () => import('@/app/(painel)/mercado/filas/page') },
+  vitrine: { pagina: () => import('@/app/(painel)/mercado/vitrine/page') },
   ranking: { pagina: () => import('@/app/(painel)/ranking/page') },
   elite: { pagina: () => import('@/app/(painel)/elite/page') },
   simulador: { pagina: () => import('@/app/(painel)/simulador/page') },

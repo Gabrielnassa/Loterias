@@ -43,7 +43,7 @@ suite('Minha lotérica (Fase 3) no Postgres', () => {
     expect(d.linhas.some((l) => l.vendidasBalcao > 0)).toBe(true);
     for (const l of d.linhas) {
       expect(l.vendidasInternet + l.vendidasBalcao + l.disponiveis).toBe(l.cotasTotal);
-      expect(l.colocacaoEntrada.uf.pagina).toBe(Math.ceil(l.colocacaoEntrada.uf.posicao / 30));
+      expect(l.colocacaoEntrada!.uf.pagina).toBe(Math.ceil(l.colocacaoEntrada!.uf.posicao / 30));
     }
     expect(d.franquia.limite).toBe(8000);
   });

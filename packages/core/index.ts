@@ -17,6 +17,7 @@ export * from './regras/financeiro';
 export * from './regras/franquia';
 export * from './mercado/agregar';
 export * from './mercado/vitrine';
+export * from './mercado/vitrine-agora';
 export * from './mercado/filas';
 export * from './mercado/estatisticas';
 export * from './mercado/previsao';

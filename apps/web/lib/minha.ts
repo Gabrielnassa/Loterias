@@ -1,6 +1,8 @@
 import {
   breakEvenPorConcurso,
   calcularPosicoes,
+  disponiveisEm,
+  vitrineAgora,
   conferirBolao,
   diaSP,
   financeiroDoBolao,
@@ -24,6 +26,7 @@ import type { Sql } from '@radar/db';
 import { lerJogos, lerResultados } from '@radar/db/conferencia';
 import type { FonteDadosRaioX, MinhaLotericaRef } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
+import { fonteMercado } from './mercado';
 
 /**
  * Fase 3 — "Minha lotérica": Bolões MKP, Financeiro MKP, Conferência MKP e Posição na abertura.
@@ -143,8 +146,10 @@ async function colocacoesAtuais(sql: Sql, concursos: number[]): Promise<Map<stri
 
 /** Bolões MKP: ativos + os dos últimos `dias` dias, com financeiro, break-even, fila e colocação. */
 export async function boloesMkp(fonte: FonteDadosRaioX, o: { dias?: number; loja?: string | null } = {}) {
-  const sql = sqlDe(fonte);
   const loterica = await minhaLoterica(fonte, o.loja);
+  // sem banco (simulação e demonstração): os bolões da loja que estão na vitrine agora
+  if (fonte.tipo !== 'postgres') return boloesMkpPelaVitrine(fonte, loterica, o.dias ?? 7);
+  const sql = sqlDe(fonte);
   const agora = fonte.agora();
   const dias = o.dias ?? 7;
   const linhas = await carregarBoloes(sql, loterica.codigoCaixa, inicioDoDiaSP(somarDias(diaSP(agora), -(dias - 1))));
@@ -162,6 +167,7 @@ export async function boloesMkp(fonte: FonteDadosRaioX, o: { dias?: number; loja
   return {
     loterica,
     dias,
+    pelaVitrine: false,
     franquia: { dia: hoje, limite, usado, disponivel: franquiaDisponivel(limite, usado) },
     breakEven: breakEvenPorConcurso(minhas.filter((b) => !b.estornado)),
     linhas: linhas.map((l, i) => {
@@ -191,6 +197,65 @@ export async function boloesMkp(fonte: FonteDadosRaioX, o: { dias?: number; loja
         colocacaoAtual: atuais.get(String(l.id)) ?? null,
       };
     }),
+  };
+}
+
+/**
+ * Bolões MKP sem banco: os bolões da loja nos concursos à venda, lidos da vitrine (simulada), com o mesmo
+ * financeiro e a colocação atual. Sem balcão nem estorno (só o banco guarda isso).
+ */
+async function boloesMkpPelaVitrine(fonte: FonteDadosRaioX, loterica: MinhaLotericaRef, dias: number) {
+  const m = fonteMercado(fonte);
+  const agora = m.agora();
+  const t = agora.getTime();
+  const hoje = diaSP(agora);
+  const minhas: BolaoMinha[] = [];
+  const linhas = [];
+  for (const c of await m.concursosAVenda(agora)) {
+    const todos = await m.boloes(c.chave, agora);
+    const atuais = new Map(vitrineAgora(todos, t).map((a) => [a.bolao.id, a.colocacao]));
+    for (const b of todos) {
+      if (b.loterica.codigoCaixa !== loterica.codigoCaixa || b.entrouEm > t) continue;
+      const disp = disponiveisEm(b, t) ?? b.disponiveisNaEntrada;
+      const minha: BolaoMinha = { id: b.id, modalidade: b.modalidade, concurso: b.concurso, inseridoEm: new Date(b.entrouEm), diaSorteio: null, cotasTotal: b.cotasTotal, cotasDigitais: b.cotasTotal, cotasDisponiveis: disp, valorCotaBase: b.valorCotaBase, sobraFinal: null, estornado: false };
+      minhas.push(minha);
+      const f = financeiroDoBolao(minha);
+      linhas.push({
+        id: linhas.length + 1,
+        idCaixa: b.id,
+        modalidade: b.modalidade,
+        concurso: b.concurso,
+        entradaEm: new Date(b.entrouEm),
+        formato: formatarCodigoBolao({ jogos: b.jogos, dezenas: b.dezenas, cotas: b.cotasTotal }),
+        status: disp > 0 ? 'a_venda' : 'esgotado',
+        estornado: false,
+        cotasTotal: b.cotasTotal,
+        cotasDigitais: b.cotasTotal,
+        disponiveis: disp,
+        vendidasInternet: f.vendidasInternet,
+        vendidasBalcao: f.vendidasBalcao,
+        valorCota: b.valorCotaBase,
+        recebido: f.recebidoInternet + f.recebidoBalcao,
+        custo: f.sobra,
+        tarifa: f.tarifa,
+        comissao: f.comissao,
+        lucro: f.lucro,
+        fila: b.fila,
+        colocacaoEntrada: null as ColocacaoPorEscopo | null,
+        colocacaoAtual: atuais.get(b.id) ?? null,
+      });
+    }
+  }
+  linhas.sort((a, b) => b.entradaEm.getTime() - a.entradaEm.getTime());
+  const limite = loterica.franquiaLimite ?? Number(process.env.RADAR_FRANQUIA_LIMITE ?? 8000);
+  const usado = franquiaUsada(minhas.map((b) => ({ inseridoEm: b.inseridoEm, cotasTotal: b.cotasTotal, valorCotaBase: b.valorCotaBase, estornado: false })), hoje);
+  return {
+    loterica,
+    dias,
+    pelaVitrine: true,
+    franquia: { dia: hoje, limite, usado, disponivel: franquiaDisponivel(limite, usado) },
+    breakEven: breakEvenPorConcurso(minhas),
+    linhas,
   };
 }
 

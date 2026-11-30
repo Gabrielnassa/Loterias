@@ -24,6 +24,11 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
   const total = d.linhas.filter((l) => !l.estornado);
   return (
     <div className="space-y-6">
+      {d.pelaVitrine ? (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          Sem banco de dados: estes são os bolões da loja que estão na vitrine agora (concursos à venda), com a colocação atual. Balcão, estornos e o histórico dos dias anteriores aparecem com o sistema completo.
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi rotulo="Franquia de hoje" valor={fmtMoeda(d.franquia.usado)} detalhe={`de ${fmtMoeda(d.franquia.limite)} · disponível ${fmtMoeda(d.franquia.disponivel)}`} />
         <Kpi rotulo="Bolões à venda" valor={ativos.length} detalhe={`${ativos.reduce((s, l) => s + l.disponiveis, 0)} cotas disponíveis`} />
@@ -100,13 +105,17 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                     <td className={`whitespace-nowrap text-right ${l.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{fmtMoeda(l.lucro)}</td>
                     <td className="text-right">{l.fila}ª</td>
                     <td className="text-right">
-                      {c.uf.posicao}º <span className="text-xs text-zinc-500">p{c.uf.pagina}</span>
+                      {c ? (
+                        <>
+                          {c.uf.posicao}º <span className="text-xs text-zinc-500">p{c.uf.pagina}</span>
+                        </>
+                      ) : '—'}
                     </td>
-                    <td className="text-right">{c.cidade.posicao}º</td>
-                    <td className="text-right">{c.brasil.posicao}º</td>
+                    <td className="text-right">{c ? `${c.cidade.posicao}º` : '—'}</td>
+                    <td className="text-right">{c ? `${c.brasil.posicao}º` : '—'}</td>
                     <td className="whitespace-nowrap">
                       {l.estornado ? 'estornado' : l.status === 'a_venda' ? 'à venda' : l.status === 'esgotado' ? 'esgotou' : `encerrado${l.disponiveis ? `, sobrou ${l.disponiveis}` : ''}`}{' '}
-                      <EstornoBotao id={l.id} estornado={l.estornado} />
+                      {d.pelaVitrine ? null : <EstornoBotao id={l.id} estornado={l.estornado} />}
                     </td>
                   </tr>
                 );

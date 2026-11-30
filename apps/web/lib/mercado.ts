@@ -20,6 +20,10 @@ import {
   type LotericaRef,
   type ModalidadeSlug,
   type ResumoConcurso,
+  vitrineAgora,
+  BOLOES_POR_PAGINA,
+  type BolaoAberto,
+  type FiltroVitrine,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -463,3 +467,42 @@ export async function listasElite(fonte: FonteDadosRaioX, o: { filtro?: FiltroRe
 }
 
 export type { LotericaRef };
+
+/**
+ * Bolões ABERTOS de um concurso, na ordem da vitrine, com filtros e 30 por página (como a vitrine da CAIXA).
+ * Sem `chave`, o concurso à venda com mais bolões.
+ */
+export async function vitrineAbertos(fonte: FonteDadosRaioX, o: { chave?: string | null; filtro?: FiltroVitrine; pagina?: number } = {}) {
+  const m = fonteMercado(fonte);
+  const agora = m.agora();
+  const concursos = await m.concursosAVenda(agora);
+  const porConcurso = await Promise.all(concursos.map(async (c) => ({ c, boloes: await m.boloes(c.chave, agora) })));
+  const sel = porConcurso.find((x) => x.c.chave === o.chave) ?? [...porConcurso].sort((a, b) => b.boloes.length - a.boloes.length)[0] ?? null;
+  if (!sel) return { agora, concursos, sel: null, total: 0, pagina: 1, paginas: 0, linhas: [] as BolaoAberto[], ufs: [] as string[] };
+  const lista = vitrineAgora(sel.boloes, agora.getTime(), { ...(o.filtro ? { filtro: o.filtro } : {}) });
+  const paginas = Math.max(1, Math.ceil(lista.length / BOLOES_POR_PAGINA));
+  const pagina = Math.min(paginas, Math.max(1, Math.floor(o.pagina ?? 1)));
+  return {
+    agora,
+    concursos,
+    sel: sel.c,
+    total: lista.length,
+    pagina,
+    paginas,
+    linhas: lista.slice((pagina - 1) * BOLOES_POR_PAGINA, pagina * BOLOES_POR_PAGINA),
+    ufs: [...new Set(sel.boloes.map((b) => b.loterica.uf))].sort(),
+  };
+}
+
+/** Bolões abertos de UMA lotérica em todos os concursos à venda, com a colocação de cada um. */
+export async function abertosDaLoterica(fonte: FonteDadosRaioX, codigo: string): Promise<BolaoAberto[]> {
+  const m = fonteMercado(fonte);
+  const agora = m.agora();
+  const out: BolaoAberto[] = [];
+  for (const c of await m.concursosAVenda(agora)) {
+    const todos = await m.boloes(c.chave, agora);
+    if (!todos.some((b) => b.loterica.codigoCaixa === codigo)) continue;
+    out.push(...vitrineAgora(todos, agora.getTime()).filter((x) => x.bolao.loterica.codigoCaixa === codigo));
+  }
+  return out;
+}

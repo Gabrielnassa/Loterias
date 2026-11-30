@@ -25,7 +25,7 @@ export const COLUNAS_BOLOES: Coluna<LinhaBolao>[] = [
   { titulo: 'Comissão (R$)', valor: (l) => l.comissao, formato: R },
   { titulo: 'Lucro (R$)', valor: (l) => l.lucro, formato: R },
   { titulo: 'Fila', valor: (l) => l.fila },
-  { titulo: 'Posição UF (entrada)', valor: (l) => l.colocacaoEntrada.uf.posicao },
+  { titulo: 'Posição UF (entrada)', valor: (l) => l.colocacaoEntrada?.uf.posicao ?? null },
   { titulo: 'Posição UF (atual)', valor: (l) => l.colocacaoAtual?.uf.posicao ?? null },
 ];
 
