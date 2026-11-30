@@ -21,3 +21,8 @@ next-env.d.ts.bak
 # saídas do observar-abertura (podem ser grandes; anexe as relevantes em docs/ se quiser versionar)
 apps/worker/observacoes/
 observacoes/
+
+# levantamentos de terceiros (dados da loja e telas de outros sistemas): nunca no repositório público
+RELATORIO_*.html
+*raio-x*.zip
+docs/levantamentos/
