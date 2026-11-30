@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MODOS_VENDAS, NOME_CATEGORIA, RESUMO_SEMANAL } from '@radar/core';
+import { ABAS_CENTRAL, lerAbaCentral, MODOS_VENDAS, naAba, NOME_CATEGORIA, RESUMO_SEMANAL } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { PushAparelho } from '@/components/PushAparelho';
 import { chavePublicaVapid, repositorioAvisos } from '@/lib/avisos/ativo';
@@ -17,8 +17,9 @@ const OPCOES: [string, string][] = [
   ['monitoradas', 'Monitorada entrou na abertura'],
   ['resumoSemanal', `Resumo semanal das monitoradas (segunda, ${RESUMO_SEMANAL.hora})`],
   ['resultados', 'Resultados dos sorteios'],
-  ['previsaoZerar', 'Previsão de zerar mantida por 45 min'],
-  ['premios', 'Prêmios na lotérica'],
+  ['previsaoZerar', 'Vai zerar (seus bolões, e o sinal forte do mercado nas 3 h finais)'],
+  ['paginas', 'Posição na vitrine (1ª posição e quando o bolão muda de página)'],
+  ['premios', 'Prêmios na lotérica (bolões e lista oficial de ganhadores)'],
 ];
 
 export default async function Notificacoes({ searchParams }: Props) {
@@ -34,7 +35,9 @@ export default async function Notificacoes({ searchParams }: Props) {
     );
   }
   await sincronizarAlertasSimulados(repo, fonteDeDados(), ctx);
-  const [lista, aparelhos, naoLidas] = await Promise.all([repo.notificacoes(ctx.usuario.id, 60), repo.aparelhos(ctx.usuario.id), repo.naoLidas(ctx.usuario.id)]);
+  const [todas, aparelhos, naoLidas] = await Promise.all([repo.notificacoes(ctx.usuario.id, 200), repo.aparelhos(ctx.usuario.id), repo.naoLidas(ctx.usuario.id)]);
+  const aba = lerAbaCentral(sp.aba);
+  const lista = naAba(todas, aba).slice(0, 60);
 
   return (
     <div className="space-y-6">
@@ -91,6 +94,10 @@ export default async function Notificacoes({ searchParams }: Props) {
                       {t}
                     </label>
                   ))}
+                  <label className="flex flex-wrap items-center gap-2 text-sm">
+                    Prêmio mínimo para avisar neste aparelho: R$
+                    <input name="premioMinimo" type="number" min={0} step="1" defaultValue={a.preferencias.premioMinimo || ''} placeholder="qualquer valor" className="campo w-32" />
+                  </label>
                 </fieldset>
                 <button type="submit" className="botao">
                   Salvar deste aparelho
@@ -109,7 +116,20 @@ export default async function Notificacoes({ searchParams }: Props) {
       ) : null}
 
       <section className="cartao space-y-2">
-        <h2 className="font-semibold">Central</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Central</h2>
+          <nav className="flex flex-wrap gap-1 text-sm" aria-label="Filtrar notificações">
+            {ABAS_CENTRAL.map(([id, nome]) => {
+              const n = naAba(todas, id).filter((x) => !x.lidaEm).length;
+              return (
+                <Link key={id} href={id === 'todas' ? '/notificacoes' : `/notificacoes?aba=${id}`} className={`rounded-md px-2.5 py-1 ${aba === id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}`} aria-current={aba === id ? 'page' : undefined}>
+                  {nome}
+                  {n ? <span className="ml-1 text-xs opacity-70">{n}</span> : null}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
         {lista.length ? (
           <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {lista.map((n) => (
@@ -134,6 +154,8 @@ export default async function Notificacoes({ searchParams }: Props) {
               </li>
             ))}
           </ul>
+        ) : aba !== 'todas' ? (
+          <p className="py-4 text-sm text-zinc-500">Nada nesta aba.</p>
         ) : (
           <p className="py-4 text-sm text-zinc-500">
             Nada por aqui ainda. Escolha lotéricas em{' '}

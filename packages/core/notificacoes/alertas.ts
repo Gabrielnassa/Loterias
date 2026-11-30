@@ -7,7 +7,7 @@ import { diaSP, horaSP, isodowDoDia, noDiaSP, semanaSP, somarDias } from '../tem
  * Alertas (Fase 6): o que vira notificação na central e, conforme a preferência de CADA APARELHO,
  * push. Tudo aqui é puro: o worker consulta o banco, chama estas funções e despacha.
  */
-export const CATEGORIAS = ['monitorada-abertura', 'resumo-semanal', 'venda', 'encerramento', 'resultado', 'previsao-zerar', 'premio', 'sistema'] as const;
+export const CATEGORIAS = ['monitorada-abertura', 'resumo-semanal', 'venda', 'encerramento', 'resultado', 'previsao-zerar', 'premio', 'pagina', 'sistema'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
 export const NOME_CATEGORIA: Record<Categoria, string> = {
@@ -18,6 +18,7 @@ export const NOME_CATEGORIA: Record<Categoria, string> = {
   resultado: 'Resultados',
   'previsao-zerar': 'Previsão de zerar',
   premio: 'Prêmios na lotérica',
+  pagina: 'Posição na vitrine',
   sistema: 'Avisos do sistema',
 };
 
@@ -29,6 +30,7 @@ export const TELA_DA_CATEGORIA: Record<Categoria, string | null> = {
   encerramento: 'minha-boloes',
   'previsao-zerar': 'minha-boloes',
   premio: 'minha-conferencia',
+  pagina: 'minha-boloes',
   resultado: null,
   sistema: null,
 };
@@ -50,9 +52,13 @@ export interface PreferenciasAparelho {
   premios: boolean;
   monitoradas: boolean;
   resumoSemanal: boolean;
+  /** Seu bolão mudou de página na vitrine (e a 1ª posição logo depois de entrar). */
+  paginas: boolean;
+  /** Prêmio mínimo (R$) para avisar no aparelho; 0 = todos. */
+  premioMinimo: number;
 }
 
-export const PREFERENCIAS_PADRAO: PreferenciasAparelho = { vendas: 'encerramento', resultados: true, previsaoZerar: true, premios: true, monitoradas: true, resumoSemanal: true };
+export const PREFERENCIAS_PADRAO: PreferenciasAparelho = { vendas: 'encerramento', resultados: true, previsaoZerar: true, premios: true, monitoradas: true, resumoSemanal: true, paginas: true, premioMinimo: 0 };
 
 export function lerPreferencias(x: unknown): PreferenciasAparelho {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -64,6 +70,11 @@ export function lerPreferencias(x: unknown): PreferenciasAparelho {
     premios: bool('premios'),
     monitoradas: bool('monitoradas'),
     resumoSemanal: bool('resumoSemanal'),
+    paginas: bool('paginas'),
+    premioMinimo: (() => {
+      const n = Number(o.premioMinimo);
+      return Number.isFinite(n) && n > 0 ? Math.min(1e9, Math.round(n * 100) / 100) : 0;
+    })(),
   };
 }
 
@@ -79,10 +90,12 @@ export interface AlertaAviso {
   lotericaCodigo?: string;
   /** Venda de concurso que sorteia hoje (preferência "vendas de hoje"). */
   hoje?: boolean;
+  /** Valor do prêmio (R$), para o mínimo configurado no aparelho. */
+  valor?: number;
 }
 
 /** Este aparelho recebe push deste alerta? (A central recebe tudo que a pessoa pode ver.) */
-export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'categoria' | 'hoje'>): boolean {
+export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'categoria' | 'hoje' | 'valor'>): boolean {
   switch (a.categoria) {
     case 'monitorada-abertura':
       return p.monitoradas;
@@ -97,7 +110,9 @@ export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'ca
     case 'previsao-zerar':
       return p.previsaoZerar;
     case 'premio':
-      return p.premios;
+      return p.premios && (a.valor === undefined || a.valor >= p.premioMinimo);
+    case 'pagina':
+      return p.paginas;
     case 'sistema':
       return true;
   }
@@ -270,6 +285,108 @@ export function alertaPremio(r: { loterica: LotericaRef; modalidade: ModalidadeS
     url: '/minha/conferencia',
     em: r.em,
     lotericaCodigo: r.loterica.codigoCaixa,
+    valor: r.premioTotal,
+  };
+}
+
+/** Prêmio na loja pela lista oficial de ganhadores da CAIXA (só quando ela informa a lotérica). */
+export function alertaPremioOficial(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; ganhadores: number; descricao: string; valor: number | null; em: Date }): AlertaAviso {
+  return {
+    chave: `premio-oficial:${r.modalidade}-${r.concurso}:${r.loterica.codigoCaixa}`,
+    categoria: 'premio',
+    titulo: `Saiu aqui! ${nomeMod(r.modalidade)} ${r.concurso}`,
+    corpo: `${r.loterica.nome}: ${r.ganhadores > 1 ? `${r.ganhadores} apostas ganharam` : 'uma aposta ganhou'} ${r.descricao}${r.valor ? ` (${moeda.format(r.valor)})` : ''}, pela lista oficial de ganhadores da CAIXA. Que tal a arte "Saiu aqui!"?`,
+    url: '/minha/midias',
+    em: r.em,
+    lotericaCodigo: r.loterica.codigoCaixa,
+    ...(r.valor ? { valor: r.valor } : {}),
+  };
+}
+
+// ---------------------------------------------------------------- posição na vitrine
+
+export interface PaginasBolao {
+  cidade: number;
+  uf: number;
+  brasil: number;
+}
+
+export interface EstadoPagina {
+  /** Páginas do último aviso (ou da 1ª leitura). */
+  paginas: PaginasBolao;
+  avisadoEm: number;
+}
+
+/**
+ * Seu bolão mudou de página? Compara com as páginas do último aviso; no máximo 1 aviso a cada 30 min por bolão
+ * (o que mudar nesse meio-tempo sai junto no próximo). 1ª leitura = só guarda (a entrada tem aviso próprio).
+ */
+export function acompanharPagina(e: EstadoPagina | undefined, atual: PaginasBolao, agora: Date, intervaloMin = 30): { estado: EstadoPagina; avisar: { de: PaginasBolao; para: PaginasBolao } | null } {
+  if (!e) return { estado: { paginas: atual, avisadoEm: agora.getTime() }, avisar: null };
+  const mudou = e.paginas.cidade !== atual.cidade || e.paginas.uf !== atual.uf || e.paginas.brasil !== atual.brasil;
+  if (!mudou || agora.getTime() - e.avisadoEm < intervaloMin * 60_000) return { estado: e, avisar: null };
+  return { estado: { paginas: atual, avisadoEm: agora.getTime() }, avisar: { de: e.paginas, para: atual } };
+}
+
+const seta = (de: number, para: number) => (para < de ? `subiu da pág. ${de} para a ${para}` : `desceu da pág. ${de} para a ${para}`);
+
+export function alertaMudouPagina(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; bolaoId: string; formato: string; de: PaginasBolao; para: PaginasBolao; em: Date }): AlertaAviso {
+  const partes: string[] = [];
+  if (r.de.cidade !== r.para.cidade) partes.push(`na cidade ${seta(r.de.cidade, r.para.cidade)}`);
+  if (r.de.uf !== r.para.uf) partes.push(`no estado ${seta(r.de.uf, r.para.uf)}`);
+  if (r.de.brasil !== r.para.brasil) partes.push(`no Brasil ${seta(r.de.brasil, r.para.brasil)}`);
+  const subiu = r.para.uf < r.de.uf || (r.para.uf === r.de.uf && r.para.brasil < r.de.brasil);
+  return {
+    chave: `pagina:${r.bolaoId}:${r.em.getTime()}`,
+    categoria: 'pagina',
+    titulo: `${nomeMod(r.modalidade)} ${r.concurso}: seu bolão ${subiu ? 'subiu' : 'desceu'} na vitrine`,
+    corpo: `${r.loterica.nome}, ${r.formato}: ${partes.join('; ')}.`,
+    url: '/minha/boloes',
+    em: r.em,
+    lotericaCodigo: r.loterica.codigoCaixa,
+  };
+}
+
+/** A 1ª posição do bolão, logo depois de ele aparecer na vitrine (uma vez por bolão). */
+export function alertaPrimeiraPosicao(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; bolaoId: string; formato: string; posicao: { cidade: number; uf: number; brasil: number }; em: Date }, porPagina = 30): AlertaAviso {
+  const pg = (n: number) => Math.ceil(n / porPagina);
+  return {
+    chave: `posicao:${r.bolaoId}`,
+    categoria: 'pagina',
+    titulo: `${nomeMod(r.modalidade)} ${r.concurso}: seu bolão entrou na vitrine`,
+    corpo: `${r.loterica.nome}, ${r.formato}: ${pontos(r.posicao.cidade)}º na cidade (pág. ${pg(r.posicao.cidade)}), ${pontos(r.posicao.uf)}º no estado (pág. ${pg(r.posicao.uf)}), ${pontos(r.posicao.brasil)}º no Brasil (pág. ${pg(r.posicao.brasil)}).`,
+    url: '/minha/boloes',
+    em: r.em,
+    lotericaCodigo: r.loterica.codigoCaixa,
+  };
+}
+
+// ---------------------------------------------------------------- "vai zerar" do mercado (sinal forte)
+
+export const ZERAR_FORTE = { janelaH: 3, prazoCadastroMin: 60, margem: 0.7 } as const;
+
+/**
+ * Sinal forte de que o concurso inteiro vai zerar: faltam até 3 h para o fechamento, ainda dá tempo de cadastrar
+ * bolão (mais de 1 h), e no ritmo da última hora do MERCADO o que está à venda acaba com folga (em até 70% do
+ * tempo que resta). Bom momento para abrir mais bolão.
+ */
+export function sinalForteZerar(o: { restantes: number; vendidasUltimaHora: number; fechaEm: Date; agora: Date }, l = ZERAR_FORTE): { forte: boolean; horas: number | null } {
+  const horasAteFechar = (o.fechaEm.getTime() - o.agora.getTime()) / 3_600_000;
+  if (horasAteFechar > l.janelaH || horasAteFechar * 60 <= l.prazoCadastroMin) return { forte: false, horas: null };
+  if (o.restantes <= 0 || o.vendidasUltimaHora <= 0) return { forte: false, horas: null };
+  const horas = o.restantes / o.vendidasUltimaHora;
+  return { forte: horas <= horasAteFechar * l.margem, horas };
+}
+
+export function alertaZerarForte(r: { modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; fechaEm: Date; agora: Date }): AlertaAviso {
+  const fim = new Date(r.agora.getTime() + r.horas * 3_600_000);
+  return {
+    chave: `zerar-forte:${r.modalidade}-${r.concurso}`,
+    categoria: 'previsao-zerar',
+    titulo: `${nomeMod(r.modalidade)} ${r.concurso} deve zerar: bom momento para abrir bolão`,
+    corpo: `No ritmo da última hora, as ${pontos(r.restantes)} cotas à venda na vitrine acabam por volta das ${horaSP(fim).slice(0, 5)}, antes do fechamento (${horaSP(r.fechaEm).slice(0, 5)}). Ainda dá tempo de cadastrar.`,
+    url: '/mercado/vai-zerar',
+    em: r.agora,
   };
 }
 
@@ -310,3 +427,28 @@ export function sorteiaHoje(sorteioEm: Date | null | undefined, agora: Date): bo
 }
 
 export const ehSegunda = (agora: Date) => isodowDoDia(diaSP(agora)) === 1;
+
+// ---------------------------------------------------------------- abas da central
+
+export type AbaCentral = 'todas' | 'vendas' | 'resultados' | 'encerrados' | 'avisos';
+export const ABAS_CENTRAL: readonly [AbaCentral, string][] = [
+  ['todas', 'Todas'],
+  ['vendas', 'Vendas'],
+  ['resultados', 'Resultados'],
+  ['encerrados', 'Encerrados'],
+  ['avisos', 'Avisos'],
+];
+const CATEGORIAS_DA_ABA: Record<Exclude<AbaCentral, 'todas'>, readonly Categoria[]> = {
+  vendas: ['venda', 'previsao-zerar', 'pagina'],
+  resultados: ['resultado', 'premio'],
+  encerrados: ['encerramento'],
+  avisos: ['sistema', 'monitorada-abertura', 'resumo-semanal'],
+};
+export const lerAbaCentral = (v: string | null | undefined): AbaCentral => (ABAS_CENTRAL.some(([a]) => a === v) ? (v as AbaCentral) : 'todas');
+
+/** Notificações da aba (categoria desconhecida só aparece em "todas"). */
+export function naAba<T extends { categoria: string }>(lista: readonly T[], aba: AbaCentral): T[] {
+  if (aba === 'todas') return [...lista];
+  const cats = CATEGORIAS_DA_ABA[aba] as readonly string[];
+  return lista.filter((n) => cats.includes(n.categoria));
+}

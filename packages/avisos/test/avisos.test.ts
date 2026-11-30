@@ -91,7 +91,10 @@ const URL_TESTE = process.env.DATABASE_URL_TESTE;
     const g = new GeradorDeAlertas(sql, new RepositorioAvisosPostgres(sql), enviar);
     const c = await g.rodar(new Date(t0.getTime() + 60_000));
     expect(c.abertura).toBe(1);
-    expect(pushes.at(-1)).toMatchObject({ categoria: 'monitorada-abertura', titulo: 'Rival entrou na abertura', corpo: 'Mega-Sena 3089: 1º bolão às 21:45:12 (+12 s), 7º em SP (pág. 1).' });
+    expect(pushes.find((p) => p.categoria === 'monitorada-abertura')).toMatchObject({ titulo: 'Rival entrou na abertura', corpo: 'Mega-Sena 3089: 1º bolão às 21:45:12 (+12 s), 7º em SP (pág. 1).' });
+    // o bolão da loja acabou de entrar: aviso da 1ª posição (uma vez)
+    expect(c.paginas).toBe(1);
+    expect(pushes.find((p) => p.categoria === 'pagina')!.corpo).toContain('3º na cidade (pág. 1), 7º no estado (pág. 1), 10º no Brasil (pág. 1)');
     expect((await g.rodar(new Date(t0.getTime() + 90_000))).abertura).toBe(0);
   });
 
@@ -103,15 +106,38 @@ const URL_TESTE = process.env.DATABASE_URL_TESTE;
     expect(pushes.at(-1)!.titulo).toBe('Minha Loja: 10 cotas vendidas');
     // resultado com sena nos 6 primeiros números do jogo de 9 dezenas
     const cid = (await sql`select id from concursos where numero = 3089`)[0]!.id;
-    await sql`insert into resultados (concurso_id, data_apuracao, dezenas, acumulado, obtido_em) values (${cid}, '2026-11-22', ${[4, 15, 23, 31, 42, 58]}, false, ${agora.toISOString()}::timestamptz)`;
+    // a lista oficial de ganhadores traz a loja (nome + cidade + UF): "Saiu aqui!"
+    const bruto = { listaMunicipioUFGanhadores: [{ ganhadores: 1, municipio: 'SAO PAULO', nomeFatansiaUL: 'LOTERICA MINHA LOJA', posicao: 2, serie: '', uf: 'SP' }] };
+    await sql`insert into resultados (concurso_id, data_apuracao, dezenas, acumulado, obtido_em, bruto) values (${cid}, '2026-11-22', ${[4, 15, 23, 31, 42, 58]}, false, ${agora.toISOString()}::timestamptz, ${sql.json(bruto)})`;
     await sql`insert into rateios (concurso_id, faixa, descricao, acertos, ganhadores, valor_premio) values (${cid}, 1, '6 acertos', 6, 1, 1000000), (${cid}, 2, '5 acertos', 5, 30, 30000), (${cid}, 3, '4 acertos', 4, 2000, 1000)`;
     const g2 = new GeradorDeAlertas(sql, repo, enviar);
     const c = await g2.rodar(new Date(agora.getTime() + 60_000));
-    expect(c.resultado).toBe(2); // resultado + prêmio
-    const titulos = pushes.slice(-2).map((p) => p.titulo);
+    expect(c.resultado).toBe(3); // resultado + lista oficial + prêmio no bolão
+    const titulos = pushes.slice(-3).map((p) => p.titulo);
     expect(titulos).toContain('Resultado Mega-Sena 3089');
     expect(titulos).toContain('Saiu prêmio na Minha Loja!');
+    expect(titulos).toContain('Saiu aqui! Mega-Sena 3089');
+    expect(pushes.find((p) => p.titulo === 'Saiu aqui! Mega-Sena 3089')!.corpo).toMatch(/30\.000,00/);
     const [u] = await sql`select id from usuarios`;
-    expect((await repo.notificacoes(u!.id as string)).map((n) => n.categoria).sort()).toEqual(['monitorada-abertura', 'premio', 'resultado', 'venda']);
+    expect((await repo.notificacoes(u!.id as string)).map((n) => n.categoria).sort()).toEqual(['monitorada-abertura', 'pagina', 'premio', 'premio', 'resultado', 'venda']);
+  });
+
+  it('"vai zerar" do mercado: sinal forte nas 3 h finais, mantido 20 min, uma vez por concurso', async () => {
+    const repo = new RepositorioAvisosPostgres(sql);
+    const g = new GeradorDeAlertas(sql, repo, enviar);
+    const agora = horarioSP(2026, 11, 23, 18, 0);
+    await sql`insert into concursos (modalidade_id, numero, abre_em, fecha_em, data_sorteio)
+              values ((select id from modalidades where slug = 'quina'), 6900, ${horarioSP(2026, 11, 22, 21, 45).toISOString()}::timestamptz, ${horarioSP(2026, 11, 23, 20, 0).toISOString()}::timestamptz, '2026-11-23')`;
+    const [b] = await sql`
+      insert into boloes (id_caixa, loterica_id, concurso_id, jogos, dezenas, cotas_total, valor_cota, valor_aposta, cotas_disponiveis,
+                          first_seen_at, last_seen_at, fila, fila_calculada, pos_entrada_calc_brasil, pos_entrada_calc_uf, pos_entrada_calc_cidade)
+      values ('q1', (select id from lotericas where codigo_caixa = '5555'), (select id from concursos where numero = 6900), 1, 7, 50, 10, 500, 40,
+              ${horarioSP(2026, 11, 23, 9, 0).toISOString()}::timestamptz, now(), 1, 1, 1, 1, 1) returning id`;
+    await sql`insert into eventos_bolao (bolao_id, tipo, em, quantidade) values (${b!.id}, 'venda', ${horarioSP(2026, 11, 23, 17, 30).toISOString()}::timestamptz, 100)`;
+    expect((await g.rodar(agora))['zerar-forte']).toBe(0);
+    const c = await g.rodar(new Date(agora.getTime() + 21 * 60_000));
+    expect(c['zerar-forte']).toBe(1);
+    expect(pushes.at(-1)!.titulo).toBe('Quina 6900 deve zerar: bom momento para abrir bolão');
+    expect((await g.rodar(new Date(agora.getTime() + 30 * 60_000)))['zerar-forte']).toBe(0);
   });
 });

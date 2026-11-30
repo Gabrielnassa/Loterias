@@ -1,5 +1,16 @@
 import {
+  acompanharPagina,
   acompanharZerar,
+  alertaMudouPagina,
+  alertaPremioOficial,
+  alertaPrimeiraPosicao,
+  alertaZerarForte,
+  calcularPosicoes,
+  formatarCodigoBolao,
+  ganhadoresDaLoterica,
+  lerGanhadoresOficiais,
+  sinalForteZerar,
+  type EstadoPagina,
   alertaEncerramento,
   alertaPremio,
   alertaResultado,
@@ -47,6 +58,9 @@ export class GeradorDeAlertas {
   private ultimaVenda: Date | null = null;
   private ultimaRodadaLenta = Number.NEGATIVE_INFINITY;
   private readonly zerar = new Map<string, EstadoZerar>();
+  private readonly zerarForte = new Map<string, EstadoZerar>();
+  private readonly paginas = new Map<string, EstadoPagina>();
+  private ultimaRodadaPaginas = Number.NEGATIVE_INFINITY;
   private resumoFeito: string | null = null;
 
   constructor(
@@ -73,6 +87,11 @@ export class GeradorDeAlertas {
       await passo('zerar', () => this.previsaoZerar(agora));
       await passo('resultado', () => this.resultadosEPremios(agora));
       await passo('resumo', () => this.resumoSemanal(agora));
+      await passo('zerar-forte', () => this.zerarMercado(agora));
+    }
+    if (agora.getTime() - this.ultimaRodadaPaginas >= 5 * 60_000) {
+      this.ultimaRodadaPaginas = agora.getTime();
+      await passo('paginas', () => this.posicoes(agora));
     }
     const total = Object.values(c).reduce((s, n) => s + n, 0);
     if (total) this.log?.info({ alertas: c }, 'alertas despachados');
@@ -199,6 +218,82 @@ export class GeradorDeAlertas {
     return n;
   }
 
+  /**
+   * Posição na vitrine dos bolões à venda das lojas das contas (a cada 5 min): a 1ª posição logo depois de
+   * entrar e "mudou de página" (no máximo 1 a cada 30 min por bolão; estado em memória).
+   */
+  async posicoes(agora: Date): Promise<number> {
+    let n = 0;
+    // 1ª posição: bolões que entraram nos últimos 15 min (a chave garante uma vez por bolão)
+    const novos = await this.sql<{ id: string; codigo_caixa: string; nome: string; cidade: string; uf: string; slug: ModalidadeSlug; numero: number; jogos: number; dezenas: number; cotas_total: number; first_seen_at: Date; pb: number; pu: number; pc: number }[]>`
+      select b.id::text, l.codigo_caixa, l.nome, l.cidade, l.uf, m.slug, c.numero, b.jogos, b.dezenas, b.cotas_total, b.first_seen_at,
+             coalesce(b.pos_entrada_brasil, b.pos_entrada_calc_brasil) as pb, coalesce(b.pos_entrada_uf, b.pos_entrada_calc_uf) as pu,
+             coalesce(b.pos_entrada_cidade, b.pos_entrada_calc_cidade) as pc
+      from boloes b join lotericas l on l.id = b.loterica_id join concursos c on c.id = b.concurso_id join modalidades m on m.id = c.modalidade_id
+      where b.first_seen_at > ${new Date(agora.getTime() - 15 * 60_000).toISOString()}::timestamptz and b.first_seen_at <= ${agora.toISOString()}::timestamptz
+        and b.status = 'a_venda' and l.codigo_caixa in (select loterica_codigo from conta_lojas)`;
+    for (const b of novos) {
+      const a = alertaPrimeiraPosicao({ loterica: ref(b), modalidade: b.slug, concurso: b.numero, bolaoId: b.id, formato: formatarCodigoBolao({ jogos: b.jogos, dezenas: b.dezenas, cotas: b.cotas_total }), posicao: { cidade: b.pc, uf: b.pu, brasil: b.pb }, em: new Date(b.first_seen_at) });
+      n += await this.paraContas(a, await this.repo.contasComLoja(b.codigo_caixa));
+    }
+    // páginas atuais nos concursos em que as lojas das contas têm bolão à venda
+    const concursos = (await this.sql<{ id: number }[]>`
+      select distinct b.concurso_id as id from boloes b join lotericas l on l.id = b.loterica_id
+      where b.status = 'a_venda' and l.codigo_caixa in (select loterica_codigo from conta_lojas)`).map((r) => Number(r.id));
+    const vistos = new Set<string>();
+    for (const concursoId of concursos) {
+      const visiveis = await this.sql<{ id: string; codigo_caixa: string; nome: string; cidade: string; uf: string; fila: number; first_seen_at: Date; ordem: number | null; slug: ModalidadeSlug; numero: number; jogos: number; dezenas: number; cotas_total: number; da_conta: boolean }[]>`
+        select b.id::text, l.codigo_caixa, l.nome, l.cidade, l.uf, b.fila, b.first_seen_at, b.ordem_primeira_leitura as ordem, m.slug, c.numero, b.jogos, b.dezenas, b.cotas_total,
+               (l.codigo_caixa in (select loterica_codigo from conta_lojas)) as da_conta
+        from boloes b join lotericas l on l.id = b.loterica_id join concursos c on c.id = b.concurso_id join modalidades m on m.id = c.modalidade_id
+        where b.concurso_id = ${concursoId} and b.status = 'a_venda'`;
+      const pos = calcularPosicoes(visiveis.map((v) => ({ id: v.id, lotericaCodigo: v.codigo_caixa, loterica: { cidade: v.cidade, uf: v.uf }, fila: v.fila, firstSeenAt: new Date(v.first_seen_at), ordemFonte: v.ordem ?? 0 })));
+      for (const v of visiveis) {
+        if (!v.da_conta) continue;
+        const p = pos.get(v.id);
+        if (!p) continue;
+        vistos.add(v.id);
+        const atual = { cidade: p.cidade.pagina, uf: p.uf.pagina, brasil: p.brasil.pagina };
+        const r = acompanharPagina(this.paginas.get(v.id), atual, agora);
+        this.paginas.set(v.id, r.estado);
+        if (!r.avisar) continue;
+        const a = alertaMudouPagina({ loterica: ref(v), modalidade: v.slug, concurso: v.numero, bolaoId: v.id, formato: formatarCodigoBolao({ jogos: v.jogos, dezenas: v.dezenas, cotas: v.cotas_total }), de: r.avisar.de, para: r.avisar.para, em: agora });
+        n += await this.paraContas(a, await this.repo.contasComLoja(v.codigo_caixa));
+      }
+    }
+    for (const k of this.paginas.keys()) if (!vistos.has(k)) this.paginas.delete(k);
+    return n;
+  }
+
+  /** "Vai zerar" do mercado (sinal forte, 3 h finais com prazo de cadastro), mantido por 20 min; uma vez por concurso. */
+  async zerarMercado(agora: Date): Promise<number> {
+    const linhas = await this.sql<{ slug: ModalidadeSlug; numero: number; fecha_em: Date; restantes: number; ultima_hora: number }[]>`
+      select m.slug, c.numero, c.fecha_em,
+             coalesce(sum(b.cotas_disponiveis) filter (where b.status = 'a_venda'), 0)::int as restantes,
+             coalesce((select sum(coalesce(e.quantidade, 1)) from eventos_bolao e join boloes b2 on b2.id = e.bolao_id
+                       where b2.concurso_id = c.id and e.tipo = 'venda' and e.em > ${new Date(agora.getTime() - 3_600_000).toISOString()}::timestamptz), 0)::int as ultima_hora
+      from concursos c join modalidades m on m.id = c.modalidade_id join boloes b on b.concurso_id = c.id
+      where c.fecha_em > ${new Date(agora.getTime() + 60 * 60_000).toISOString()}::timestamptz
+        and c.fecha_em <= ${new Date(agora.getTime() + 3 * 3_600_000).toISOString()}::timestamptz
+      group by c.id, m.slug, c.numero, c.fecha_em`;
+    let n = 0;
+    const vistos = new Set<string>();
+    for (const r of linhas) {
+      const k = id(r.slug, r.numero);
+      vistos.add(k);
+      const z = sinalForteZerar({ restantes: r.restantes, vendidasUltimaHora: r.ultima_hora, fechaEm: new Date(r.fecha_em), agora });
+      const s = acompanharZerar(this.zerarForte.get(k), z.forte, agora, 20);
+      this.zerarForte.set(k, s.estado);
+      if (s.avisar && z.horas !== null) {
+        // por conta: só quem abre os Bolões MKP recebe (TELA_DA_CATEGORIA)
+        const contas = [...new Set((await this.repo.usuariosComConta()).map((u) => u.contaId).filter((c): c is string => !!c))];
+        n += await this.paraContas(alertaZerarForte({ modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, fechaEm: new Date(r.fecha_em), agora }), contas);
+      }
+    }
+    for (const k of this.zerarForte.keys()) if (!vistos.has(k)) this.zerarForte.delete(k);
+    return n;
+  }
+
   /** Resultado oficial novo (para todos que quiserem) e prêmios nos bolões das lojas das contas. */
   async resultadosEPremios(agora: Date): Promise<number> {
     const novos = await this.sql<{ concurso_id: string; slug: ModalidadeSlug; numero: number; dezenas: number[]; acumulado: boolean; obtido_em: Date }[]>`
@@ -210,6 +305,26 @@ export class GeradorDeAlertas {
     const usuarios = await this.repo.usuariosComConta();
     for (const r of novos) {
       n += (await despachar(this.repo, alertaResultado({ modalidade: r.slug, concurso: r.numero, dezenas: r.dezenas, acumulou: r.acumulado, em: new Date(r.obtido_em) }), { usuarios }, this.enviar)).notificacoes;
+    }
+    // "Saiu aqui!" pela lista oficial de ganhadores (quando a CAIXA traz o nome da lotérica)
+    const listas = await this.sql<{ concurso_id: string; lista: unknown; rateios: { faixa: number; descricao: string; valor: string | number }[] }[]>`
+      select r.concurso_id::text, r.bruto -> 'listaMunicipioUFGanhadores' as lista,
+             coalesce((select json_agg(json_build_object('faixa', ra.faixa, 'descricao', ra.descricao, 'valor', ra.valor_premio)) from rateios ra where ra.concurso_id = r.concurso_id), '[]'::json) as rateios
+      from resultados r where r.concurso_id = any(${novos.map((r) => Number(r.concurso_id))}) and jsonb_typeof(r.bruto -> 'listaMunicipioUFGanhadores') = 'array'`;
+    if (listas.length) {
+      const lojas = await this.sql<{ codigo_caixa: string; nome: string; cidade: string; uf: string }[]>`
+        select distinct l.codigo_caixa, l.nome, l.cidade, l.uf from lotericas l where l.codigo_caixa in (select loterica_codigo from conta_lojas)`;
+      for (const x of listas) {
+        const r = novos.find((y) => y.concurso_id === x.concurso_id)!;
+        const ganhadores = lerGanhadoresOficiais({ listaMunicipioUFGanhadores: x.lista });
+        for (const l of lojas) {
+          for (const g of ganhadoresDaLoterica(ganhadores, l)) {
+            const faixa = x.rateios.find((f) => Number(f.faixa) === g.posicao);
+            const a = alertaPremioOficial({ loterica: ref(l), modalidade: r.slug, concurso: r.numero, ganhadores: g.ganhadores, descricao: faixa?.descricao ?? 'o prêmio principal', valor: faixa ? Number(faixa.valor) * g.ganhadores : null, em: new Date(r.obtido_em) });
+            n += await this.paraContas(a, await this.repo.contasComLoja(l.codigo_caixa));
+          }
+        }
+      }
     }
     const ids = novos.filter((r) => modalidadeConferivel(r.slug)).map((r) => Number(r.concurso_id));
     if (!ids.length) return n;

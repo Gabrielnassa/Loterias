@@ -56,11 +56,11 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Posição na abertura: concorrência por dia da semana (baixa…muito alta) e aviso da próxima abertura.
 
 ## 5. Notificações
-- [ ] Seu bolão mudou de página na vitrine (cidade/UF/Brasil; no máx. 1 a cada 30 min por bolão) e "primeira
+- [x] Seu bolão mudou de página na vitrine (cidade/UF/Brasil; no máx. 1 a cada 30 min por bolão) e "primeira
       posição" logo depois de cadastrar.
-- [ ] "Vai zerar" sinal forte (a partir de ~3 h antes do fechamento, ainda no prazo de cadastro).
-- [ ] Prêmio na sua lotérica (lista oficial de ganhadores), com valor mínimo configurável.
-- [ ] Abas na central: todas / vendas / resultados / encerrados / avisos.
+- [x] "Vai zerar" sinal forte (a partir de ~3 h antes do fechamento, ainda no prazo de cadastro).
+- [x] Prêmio na sua lotérica (lista oficial de ganhadores), com valor mínimo configurável.
+- [x] Abas na central: todas / vendas / resultados / encerrados / avisos.
 
 ## 6. Estatísticas e calendário
 - [ ] Ficha da lotérica: evolução mês a mês, ranking nos concursos especiais (cidade/UF/Brasil).
