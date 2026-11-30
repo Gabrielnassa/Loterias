@@ -57,6 +57,7 @@ export const MENU: GrupoMenu[] = [
       { href: '/elite', titulo: 'Elite e Top', busca: '7 de 7 noites' },
       { href: '/comparar', titulo: 'Comparar lotéricas', busca: 'concorrentes grade' },
       { href: '/ao-vivo', titulo: 'Ao vivo', busca: 'ordem de chegada abertura agora' },
+      { href: '/concorrencia', titulo: 'Concorrência por bairro', busca: 'mapa bairro cidade concorrentes região' },
       { href: '/monitoradas', titulo: 'Monitoradas', busca: 'watchlist concorrentes alerta', exigeConta: true },
     ],
   },

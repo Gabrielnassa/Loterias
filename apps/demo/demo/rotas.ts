@@ -25,6 +25,7 @@ export const ROTAS = {
   vitrine: { pagina: () => import('@/app/(painel)/mercado/vitrine/page') },
   ranking: { pagina: () => import('@/app/(painel)/ranking/page') },
   elite: { pagina: () => import('@/app/(painel)/elite/page') },
+  concorrencia: { pagina: () => import('@/app/(painel)/concorrencia/page') },
   simulador: { pagina: () => import('@/app/(painel)/simulador/page') },
   'minha-boloes': { pagina: () => import('@/app/(painel)/minha/boloes/page'), layout: minha },
   'minha-financeiro': { pagina: () => import('@/app/(painel)/minha/financeiro/page'), layout: minha },

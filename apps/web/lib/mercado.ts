@@ -24,6 +24,7 @@ import {
   BOLOES_POR_PAGINA,
   type BolaoAberto,
   type FiltroVitrine,
+  concorrenciaPorLocal,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -505,4 +506,26 @@ export async function abertosDaLoterica(fonte: FonteDadosRaioX, codigo: string):
     out.push(...vitrineAgora(todos, agora.getTime()).filter((x) => x.bolao.loterica.codigoCaixa === codigo));
   }
   return out;
+}
+
+/**
+ * Concorrência por bairro (numa cidade) ou por cidade (numa UF) nas últimas `semanas`: participações na
+ * abertura, rapidez, página 1 e os bolões abertos agora de cada local.
+ */
+export async function concorrencia(fonte: FonteDadosRaioX, o: { nivel: 'bairro' | 'cidade'; uf: string; cidade?: string | null; semanas?: number }) {
+  const agora = fonte.agora();
+  const de = new Date(agora.getTime() - (o.semanas ?? 4) * 7 * 86_400_000);
+  const [lotericas, participacoes] = await Promise.all([fonte.lotericas(), fonte.participacoes()]);
+  // bolões abertos agora, por lotérica (todos os concursos à venda)
+  const m = fonteMercado(fonte);
+  const abertos = new Map<string, { n: number; valor: number }>();
+  for (const c of await m.concursosAVenda(agora)) {
+    for (const x of vitrineAgora(await m.boloes(c.chave, agora), agora.getTime(), { filtro: { uf: o.uf } })) {
+      const a = abertos.get(x.bolao.loterica.codigoCaixa) ?? { n: 0, valor: 0 };
+      a.n++;
+      a.valor += x.disponiveis * x.bolao.valorCotaBase;
+      abertos.set(x.bolao.loterica.codigoCaixa, a);
+    }
+  }
+  return { de, ate: agora, locais: concorrenciaPorLocal(lotericas, participacoes, { nivel: o.nivel, uf: o.uf, cidade: o.cidade ?? null, de, ate: agora, abertos }) };
 }

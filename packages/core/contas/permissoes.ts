@@ -25,7 +25,7 @@ export interface Tela {
 }
 
 export const TELAS: readonly Tela[] = [
-  { id: 'raio-x', nome: 'Raio-X de Abertura (início, ranking, Elite e Top, comparar, ao vivo, lotéricas)', grupo: 'Raio-X', rotas: ['/', '/aberturas', '/lotericas', '/ranking', '/elite', '/comparar', '/ao-vivo', '/api/aberturas', '/api/lotericas', '/api/ranking', '/api/raio-x', '/api/comparar', '/api/ao-vivo'] },
+  { id: 'raio-x', nome: 'Raio-X de Abertura (início, ranking, Elite e Top, comparar, ao vivo, lotéricas)', grupo: 'Raio-X', rotas: ['/', '/aberturas', '/lotericas', '/ranking', '/elite', '/comparar', '/ao-vivo', '/concorrencia', '/api/aberturas', '/api/lotericas', '/api/ranking', '/api/raio-x', '/api/comparar', '/api/ao-vivo'] },
   { id: 'monitoradas', nome: 'Monitoradas e alertas da abertura', grupo: 'Raio-X', rotas: ['/monitoradas', '/api/monitoradas'] },
   { id: 'mercado', nome: 'Mercado (monitoramento, filas, estatísticas, Mega da Virada)', grupo: 'Mercado', rotas: ['/mercado', '/estatisticas', '/mega-da-virada', '/api/mercado', '/api/estatisticas', '/api/mega-da-virada'] },
   { id: 'minha-boloes', nome: 'Bolões MKP', grupo: 'Minha lotérica', rotas: ['/minha/boloes', '/api/minha/boloes'] },
