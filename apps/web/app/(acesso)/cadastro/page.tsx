@@ -33,6 +33,7 @@ export default async function Cadastro({ searchParams }: Props) {
           <label className="flex flex-col gap-1">
             <span className="rotulo">Nome da empresa (conta)</span>
             <input name="empresa" required minLength={2} className="campo" placeholder="Ex.: Grupo Trevo" />
+            {sp.indicacao ? <input type="hidden" name="indicacao" value={sp.indicacao} /> : null}
           </label>
           <label className="flex flex-col gap-1">
             <span className="rotulo">Lotéricas (uma por linha: código=Nome)</span>

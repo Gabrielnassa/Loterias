@@ -8,6 +8,7 @@ import { estadoVazio, lerEstadoContas, RepositorioContasMemoria } from '@/lib/co
 import { RepositorioContasPostgres } from '@/lib/contas/postgres';
 import { CABECALHO_CONTEXTO, codificarContexto, contextoDoToken, decodificarContexto, type ContextoSessao } from '@/lib/contas/sessao';
 import type { RepositorioContas } from '@/lib/contas/tipos';
+import { codigoDaConta, recompensarIndicacao, registrarIndicacao, resumoIndicacoes } from '@/lib/planos/indicacao';
 import { middleware } from '@/middleware';
 
 const BASE = 'https://radar.exemplo';
@@ -137,6 +138,31 @@ if (URL_TESTE) {
   suiteContas('postgres', async () => {
     await sql`truncate usuarios, contas, conta_lojas, membros, convites, tokens_login, sessoes cascade`;
     return new RepositorioContasPostgres(sql);
+  });
+
+  describe('indicação no Postgres', () => {
+    it('cadastro pelo link liga as contas; o 1º pagamento da indicada dá 1 mês a quem indicou, uma vez só', async () => {
+      await sql`truncate usuarios, contas, conta_lojas, membros, convites, tokens_login, sessoes, assinaturas cascade`;
+      const repo = new RepositorioContasPostgres(sql);
+      const agora = new Date('2026-11-30T12:00:00Z');
+      await cadastrar(repo, { nome: 'Dona A', email: 'a@exemplo.com', empresa: 'Loja A', lojas: '2894=Loja A' }, 'http://x', agora);
+      const [a] = await sql<{ id: string }[]>`select id from contas where nome = 'Loja A'`;
+      const codigo = await codigoDaConta(repo, a!.id);
+      expect(codigo).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+      expect(await codigoDaConta(repo, a!.id)).toBe(codigo);
+      await cadastrar(repo, { nome: 'Dono B', email: 'b@exemplo.com', empresa: 'Loja B', lojas: '1234=Loja B', indicacao: codigo!.toLowerCase() }, 'http://x', agora);
+      const [b] = await sql<{ id: string }[]>`select id from contas where nome = 'Loja B'`;
+      expect((await resumoIndicacoes(repo, a!.id))?.indicadas).toBe(1);
+      // A está no teste de 14 dias: a recompensa soma 1 mês ao teste
+      const antes = (await repo.assinatura(a!.id))!.testeAte!.getTime();
+      expect(await recompensarIndicacao(repo, b!.id, agora)).toBe(true);
+      expect((await repo.assinatura(a!.id))!.testeAte!.getTime()).toBeGreaterThan(antes + 27 * 86_400_000);
+      expect(await recompensarIndicacao(repo, b!.id, agora)).toBe(false);
+      expect((await resumoIndicacoes(repo, a!.id))?.recompensadas).toBe(1);
+      // código inválido ou da própria conta não liga nada
+      expect(await registrarIndicacao(repo, 'XXXX', b!.id)).toBe(false);
+      expect(await registrarIndicacao(repo, codigo, a!.id)).toBe(false);
+    });
   });
 }
 

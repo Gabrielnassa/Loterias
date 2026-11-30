@@ -46,7 +46,7 @@ export async function POST(req: Request, { params }: Ctx) {
         return responder(req, `/entrar?enviado=1${r.linkDev ? `&dev=${encodeURIComponent(r.linkDev)}` : ''}`, { ok: 'se o e-mail tiver conta, mandamos um link de acesso', ...(r.linkDev ? { link: r.linkDev } : {}) });
       }
       case 'cadastro': {
-        const r = await cadastrar(repo, { nome: c.um('nome'), email: c.um('email'), senha: c.um('senha') || null, empresa: c.um('empresa'), lojas: c.um('lojas') }, urlBase(req), agora);
+        const r = await cadastrar(repo, { nome: c.um('nome'), email: c.um('email'), senha: c.um('senha') || null, empresa: c.um('empresa'), lojas: c.um('lojas'), indicacao: c.um('indicacao') || null }, urlBase(req), agora);
         return responder(req, `/entrar?enviado=1${r.linkDev ? `&dev=${encodeURIComponent(r.linkDev)}` : ''}`, { ok: 'mandamos um link para confirmar o e-mail', ...(r.linkDev ? { link: r.linkDev } : {}) });
       }
       case 'convite': {

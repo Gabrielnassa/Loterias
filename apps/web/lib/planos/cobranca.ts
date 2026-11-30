@@ -1,3 +1,4 @@
+import { recompensarIndicacao } from './indicacao';
 import {
   aplicarEventoAsaas,
   assinaturaInicial,
@@ -38,7 +39,7 @@ const paraLocal = (contaId: string, assinaturaId: string, c: CobrancaAsaas): Cob
   pagoEm: c.pagoEm ? new Date(c.pagoEm) : null,
 });
 
-async function assinaturaDaConta(repo: RepositorioContas, contaId: string): Promise<Assinatura> {
+export async function assinaturaDaConta(repo: RepositorioContas, contaId: string): Promise<Assinatura> {
   const a = await repo.assinatura(contaId);
   if (a) return a;
   const conta = await repo.conta(contaId);
@@ -138,6 +139,8 @@ export async function processarWebhook(repo: RepositorioContas, corpo: CorpoWebh
     }
     const a = await assinaturaDaConta(repo, contaId);
     await repo.salvarAssinatura(aplicarEventoAsaas(a, evento, pagamento ? { vencimento: new Date(`${pagamento.dueDate}T03:00:00Z`) } : null, agora));
+    // 1º pagamento de uma conta indicada: 1 mês grátis para quem indicou (uma vez só)
+    if (evento === 'PAYMENT_CONFIRMED' || evento === 'PAYMENT_RECEIVED') await recompensarIndicacao(repo, contaId, agora);
     await repo.marcarWebhook(chave, null);
     return { aplicado: true };
   } catch (e) {

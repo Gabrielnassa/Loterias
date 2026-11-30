@@ -1,3 +1,4 @@
+import { resumoIndicacoes } from '@/lib/planos/indicacao';
 import Link from 'next/link';
 import { planoQueLibera, TELAS, type PlanoId } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
@@ -40,6 +41,8 @@ export default async function Planos({ searchParams }: Props) {
   const escolhido = (sp.plano as PlanoId | undefined) ?? (libera?.id !== 'gratis' ? libera?.id : undefined) ?? (p.assinatura.plano === 'gratis' ? 'pro' : p.assinatura.plano);
   const temAssinatura = !!p.assinatura.asaasAssinaturaId && p.assinatura.status !== 'cancelada';
   const nomeTela = (id: string) => TELAS.find((t) => t.id === id)?.nome.split(' (')[0] ?? id;
+  const indicacao = await resumoIndicacoes(repo, ctx.conta!.id).catch(() => null);
+  const linkIndicacao = indicacao ? `${(process.env.RADAR_SITE_URL ?? '').replace(/\/+$/, '')}/cadastro?indicacao=${indicacao.codigo}` : null;
 
   return (
     <div className="space-y-6">
@@ -220,6 +223,19 @@ export default async function Planos({ searchParams }: Props) {
               Cancelar a assinatura
             </button>
           </FormAcao>
+        </section>
+      ) : null}
+      {indicacao && linkIndicacao ? (
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Indique e ganhe 1 mês</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Mande este link para outra lotérica. Quando ela assinar e pagar a 1ª mensalidade, a sua conta ganha 1 mês grátis (somado ao período já pago; no Grátis, 1 mês do Pro).
+          </p>
+          <p className="break-all rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">{linkIndicacao}</p>
+          <p className="text-xs text-zinc-500">
+            Código <strong className="font-mono">{indicacao.codigo}</strong> · {indicacao.indicadas} {indicacao.indicadas === 1 ? 'lotérica indicada' : 'lotéricas indicadas'} · {indicacao.recompensadas}{' '}
+            {indicacao.recompensadas === 1 ? 'mês ganho' : 'meses ganhos'}
+          </p>
         </section>
       ) : null}
     </div>

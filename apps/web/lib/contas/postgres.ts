@@ -99,7 +99,7 @@ const cobranca = (r: Linha): Cobranca => ({
 /** Contas no PostgreSQL (migração 0007). */
 export class RepositorioContasPostgres implements RepositorioContas {
   readonly tipo = 'postgres' as const;
-  constructor(private readonly sql: Sql) {}
+  constructor(readonly sql: Sql) {}
 
   async usuarioPorEmail(email: string) {
     const [r] = await this.sql`select * from usuarios where email = ${email}`;

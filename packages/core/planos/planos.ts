@@ -169,3 +169,35 @@ export function cpfCnpjValido(v: string): boolean {
   const p2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
   return dig(d, p1) === Number(d[12]) && dig(d, p2) === Number(d[13]);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Indicação: quem indicou ganha 1 mês grátis quando a conta indicada paga a 1ª mensalidade.
+
+/** Código de indicação: 8 letras/números maiúsculos, sem 0/O/1/I (fácil de ditar). */
+export function codigoIndicacaoValido(c: string | null | undefined): boolean {
+  return /^[A-HJ-NP-Z2-9]{8}$/.test((c ?? '').trim().toUpperCase());
+}
+
+export function gerarCodigoIndicacao(aleatorio: () => number = Math.random): string {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 8 }, () => letras[Math.floor(aleatorio() * letras.length)]).join('');
+}
+
+/**
+ * Aplica 1 mês grátis na assinatura de quem indicou:
+ * - plano pago (pago até no futuro ou recente): pago até + 1 mês;
+ * - em teste: o teste ganha 1 mês;
+ * - no Grátis (sem plano valendo): 1 mês do Pro a partir de agora;
+ * - cortesia: nada muda (já não paga).
+ */
+export function aplicarRecompensaIndicacao(a: Assinatura, agora: Date): Assinatura {
+  if (a.status === 'cortesia') return a;
+  const efetivo = planoEfetivo(a, agora);
+  if (efetivo.motivo === 'teste' && a.testeAte) return { ...a, testeAte: somarMeses(a.testeAte, 1) };
+  if ((efetivo.motivo === 'pago' || efetivo.motivo === 'tolerancia') && a.pagoAte) {
+    const base = a.pagoAte.getTime() > agora.getTime() ? a.pagoAte : agora;
+    return { ...a, pagoAte: somarMeses(base, 1) };
+  }
+  // no Grátis o campo plano pode guardar o do teste antigo: a recompensa é 1 mês do Pro
+  return { ...a, plano: 'pro', status: 'ativa', pagoAte: somarMeses(agora, 1) };
+}

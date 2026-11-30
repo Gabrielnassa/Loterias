@@ -1,3 +1,4 @@
+import { registrarIndicacao } from '@/lib/planos/indicacao';
 import {
   assinaturaInicial,
   emailValido,
@@ -97,6 +98,8 @@ export interface DadosCadastro {
   empresa: string;
   /** Uma por linha: "código" ou "código=Nome". */
   lojas: string;
+  /** Código de indicação de quem convidou (opcional). */
+  indicacao?: string | null;
 }
 
 /** Lê "2894=Coli Loterias" (uma por linha ou vírgula). */
@@ -135,6 +138,7 @@ export async function cadastrar(repo: RepositorioContas, d: DadosCadastro, base:
   for (const l of lojas) await repo.salvarLoja({ contaId: conta.id, codigo: l.codigo, nome: l.nome, franquiaLimite: 8000 });
   await repo.salvarMembro({ contaId: conta.id, usuarioId: u.id, papel: 'responsavel', telas: null, lojas: null });
   await repo.salvarAssinatura(assinaturaInicial(conta.id, agora));
+  if (d.indicacao) await registrarIndicacao(repo, d.indicacao, conta.id).catch(() => false);
   return mandarLink(repo, email, '/', base, agora, 'Confirme seu e-mail no Radar Lotérico', `Olá, ${nome}! Para confirmar o e-mail e entrar na conta "${empresa}", abra o link:`);
 }
 

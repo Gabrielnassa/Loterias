@@ -74,7 +74,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [ ] Ajuda/aulas com textos próprios (instalar como app, ligar notificações, vender pelo site, usar as mídias).
 - [x] Comunicados: mural mantido à mão (admin publica; lotéricos enviam material para avaliação). Nunca robô logando
       no portal de parceiros (decisão do Gabriel em 30/11/2026).
-- [ ] Indicação: 1 mês grátis para quem indicou quando o indicado paga a 1ª mensalidade. Sem corrente nem grupo
+- [x] Indicação: 1 mês grátis para quem indicou quando o indicado paga a 1ª mensalidade. Sem corrente nem grupo
       fechado (cadastro aberto + teste de 14 dias).
 - [?] Chat de suporte com assistente: decisão (quem atende?).
 

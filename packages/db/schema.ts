@@ -310,6 +310,7 @@ export const contas = pgTable('contas', {
   id: uuid('id').primaryKey().defaultRandom(),
   nome: text('nome').notNull(),
   criadoEm: tz('criado_em').notNull().defaultNow(),
+  codigoIndicacao: text('codigo_indicacao').unique(),
 });
 
 export const contaLojas = pgTable(
@@ -517,6 +518,15 @@ export const comunicados = pgTable('comunicados', {
   publicadoEm: tz('publicado_em'),
 });
 
+// Indicações (0017_indicacoes.sql)
+export const indicacoes = pgTable('indicacoes', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  contaIndicadora: uuid('conta_indicadora').notNull(),
+  contaIndicada: uuid('conta_indicada').notNull().unique(),
+  criadoEm: tz('criado_em').notNull().defaultNow(),
+  recompensadaEm: tz('recompensada_em'),
+});
+
 export const todasAsTabelas = {
   modalidades,
   lotericas,
@@ -553,4 +563,5 @@ export const todasAsTabelas = {
   configSistema,
   boloesBalcao,
   comunicados,
+  indicacoes,
 };
