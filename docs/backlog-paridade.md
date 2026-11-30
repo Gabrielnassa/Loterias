@@ -64,10 +64,10 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 
 ## 6. Estatísticas e calendário
 - [ ] Ficha da lotérica: evolução mês a mês, ranking nos concursos especiais (cidade/UF/Brasil).
-- [ ] Mega da Virada: dezenas mais marcadas (amostra), formatos mais colocados, por UF.
+- [x] Mega da Virada: dezenas mais marcadas (amostra), formatos mais colocados, por UF.
 - [x] Calendário: concursos especiais (finais 0/5 da Mega etc.), próximos 7 dias, salvar como imagem.
 - [x] Simulador: franquia, sugerir dezenas, prêmios a receber por nº de acertos.
-- [ ] Loteca: formatos mais usados no MKP (90 dias).
+- [x] Loteca: formatos mais usados no MKP (90 dias).
 
 ## 7. Conta e geral
 - [ ] Excluir minha conta (LGPD): bloqueio imediato, exclusão em até 30 dias.

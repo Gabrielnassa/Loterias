@@ -29,6 +29,10 @@ import {
   horarioDeVenda,
   tamanhoQueVende,
   type ConcursoFechado,
+  boloesPorUf,
+  dezenasMaisMarcadas,
+  disponiveisEm,
+  formatosMaisUsados,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -408,6 +412,20 @@ export async function painelMegaDaVirada(fonte: FonteDadosRaioX, o: { filtro?: F
   const filtro = o.filtro ? { filtro: o.filtro } : {};
   const dia0 = noDiaSP(diaSP(c.abreEm), 0, 0).getTime();
   const porDia = serieMercado(boloes, { de: dia0, ate: noDiaSP(somarDias(diaSP(agora), 1), 0, 0).getTime(), passoMs: 86_400_000, fechaEm: c.fechaEm, ...filtro });
+  const t = Math.min(agora.getTime(), c.fechaEm ? c.fechaEm.getTime() - 1 : Infinity);
+  const paraFormato = boloes.filter((b) => b.entrouEm <= t).map((b) => ({ loterica: b.loterica, jogos: b.jogos, dezenas: b.dezenas, cotasTotal: b.cotasTotal, valorCotaBase: b.valorCotaBase, disponiveis: disponiveisEm(b, t) ?? b.disponiveisNaEntrada }));
+  // dezenas mais marcadas: só com o banco (jogos lidos pelo coletor); na simulação os jogos não são reais
+  let dezenas: ReturnType<typeof dezenasMaisMarcadas> | null = null;
+  if (fonte.tipo === 'postgres') {
+    const sql = (fonte as FontePostgresRaioX).sql;
+    const uf = o.filtro?.uf?.toUpperCase() ?? null;
+    const rs = await sql<{ numeros: number[] }[]>`
+      select bj.numeros from bolao_jogos bj join boloes b on b.id = bj.bolao_id join lotericas l on l.id = b.loterica_id
+      join concursos k on k.id = b.concurso_id join modalidades m on m.id = k.modalidade_id
+      where m.slug = 'mega-sena' and k.numero = ${c.concurso} and (${uf}::text is null or l.uf = ${uf})
+      limit 20000`.catch(() => []);
+    dezenas = dezenasMaisMarcadas(rs.map((r) => r.numeros.map(Number)), 15);
+  }
   return {
     concurso: c,
     agora,
@@ -415,7 +433,19 @@ export async function painelMegaDaVirada(fonte: FonteDadosRaioX, o: { filtro?: F
     filas: resumoFilasMercado(boloes, agora, { fechaEm: c.fechaEm, maiores: 15, ...filtro }),
     porDia,
     ufs: [...new Set(boloes.map((b) => b.loterica.uf))].sort(),
+    formatos: formatosMaisUsados(paraFormato, { uf: o.filtro?.uf ?? null, top: 12 }),
+    porUf: boloesPorUf(paraFormato),
+    dezenas,
   };
+}
+
+/** Formatos mais colocados de uma loteria no Marketplace nos últimos `dias` dias (todas as lotéricas). */
+export async function formatosDaModalidade(fonte: FonteDadosRaioX, modalidade: ModalidadeSlug, o: { dias?: number; uf?: string | null } = {}) {
+  const m = fonteMercado(fonte);
+  const agora = m.agora();
+  const dias = o.dias ?? 90;
+  const hist = (await m.historico(new Date(agora.getTime() - dias * 86_400_000), agora)).filter((b) => b.modalidade === modalidade);
+  return { dias, boloes: hist.length, formatos: formatosMaisUsados(hist, { uf: o.uf ?? null, top: 12 }) };
 }
 
 const RESUMOS = new Map<string, ResumoConcurso>();

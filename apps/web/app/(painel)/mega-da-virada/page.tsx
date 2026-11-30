@@ -61,6 +61,90 @@ export default async function MegaDaVirada({ searchParams }: { searchParams: Pro
           </table>
         </div>
       </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Formatos mais colocados{sp.uf ? ` em ${sp.uf}` : ''}</h2>
+          <div className="overflow-x-auto">
+            <table className="tabela tabular whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>Formato</th>
+                  <th className="text-right">Bolões</th>
+                  <th className="text-right">Lotéricas</th>
+                  <th className="text-right">Cota (base)</th>
+                  <th className="text-right">Vendido</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.formatos.map((f) => (
+                  <tr key={f.formato}>
+                    <td className="font-mono text-xs">{f.formato}</td>
+                    <td className="text-right">
+                      {fmtInt(f.boloes)} <span className="text-xs text-zinc-500">{fmtPct(f.participacao)}</span>
+                    </td>
+                    <td className="text-right">{fmtInt(f.lotericas)}</td>
+                    <td className="text-right">{fmtMoeda(f.cotaMediaBase)}</td>
+                    <td className="text-right">{fmtPct(f.pctVendido)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Dezenas mais marcadas{sp.uf ? ` em ${sp.uf}` : ''}</h2>
+          {p.dezenas && p.dezenas.jogos ? (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {p.dezenas.dezenas.map((d) => (
+                  <span key={d.dezena} className="flex flex-col items-center rounded-md border border-zinc-200 px-2 py-1 dark:border-zinc-800" title={`em ${fmtInt(d.vezes)} jogos`}>
+                    <span className="visor text-lg font-semibold">{String(d.dezena).padStart(2, '0')}</span>
+                    <span className="text-[11px] text-zinc-500">{fmtPct(d.pct)}</span>
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-zinc-500">Amostra: {fmtInt(p.dezenas.jogos)} jogos de bolões cujos números o coletor leu. % = em quantos jogos a dezena aparece. Curiosidade: a chance de cada dezena sair é a mesma.</p>
+            </>
+          ) : (
+            <p className="text-sm text-zinc-500">Aparece com o coletor ligado: a amostra vem dos jogos dos bolões lidos na vitrine (na simulação os jogos não são reais).</p>
+          )}
+        </section>
+      </div>
+      {!sp.uf ? (
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Por UF</h2>
+          <div className="overflow-x-auto">
+            <table className="tabela tabular whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>UF</th>
+                  <th className="text-right">Bolões</th>
+                  <th className="text-right">Lotéricas</th>
+                  <th className="text-right">R$ colocado</th>
+                  <th className="text-right">Vendido</th>
+                  <th>Formato mais usado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.porUf.map((u) => (
+                  <tr key={u.uf}>
+                    <td>
+                      <Link className="link" href={`/mega-da-virada?uf=${u.uf}`}>
+                        {u.uf}
+                      </Link>
+                    </td>
+                    <td className="text-right">{fmtInt(u.boloes)}</td>
+                    <td className="text-right">{fmtInt(u.lotericas)}</td>
+                    <td className="text-right">{fmtMoeda(u.valor)}</td>
+                    <td className="text-right">{fmtPct(u.pctVendido)}</td>
+                    <td className="font-mono text-xs">{u.formatoTop ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
       <section className="cartao space-y-3">
         <h2 className="font-semibold">Maiores bolões</h2>
         <table className="tabela tabular">

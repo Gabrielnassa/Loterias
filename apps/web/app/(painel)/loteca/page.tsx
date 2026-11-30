@@ -1,6 +1,8 @@
 import { fmtInt, fmtMoeda, fmtPct } from '@/lib/formato';
 import { analisarLoteca, GRADE_EXEMPLO } from '@/lib/loteca';
 import { COMBINACOES_LOTECA } from '@radar/core';
+import { fonteDeDados } from '@/lib/fonte-dados';
+import { formatosDaModalidade } from '@/lib/mercado';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Loteca' };
@@ -14,6 +16,7 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
   const t = sp.t !== undefined ? Number(sp.t) : undefined;
   const valida = d !== undefined && t !== undefined && COMBINACOES_LOTECA.some(([x, y]) => x === d && y === t);
   const a = analisarLoteca(texto, valida ? d : undefined, valida ? t : undefined);
+  const mkp = await formatosDaModalidade(fonteDeDados(), 'loteca', { dias: 90 }).catch(() => null);
   const q = (dd: number, tt: number) => `/loteca?${new URLSearchParams({ grade: texto, d: String(dd), t: String(tt) })}`;
   return (
     <div className="space-y-6">
@@ -72,6 +75,40 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
           <p className="text-xs text-zinc-500">Aposta simples R$ 2,00; o volante exige ao menos 1 duplo ou 1 triplo. Chances são estimativas a partir das odds ou do modelo, não garantia.</p>
         </section>
       ) : null}
+      <section className="cartao space-y-2">
+        <h2 className="font-semibold">Formatos de Loteca mais colocados no Marketplace (90 dias)</h2>
+        {mkp && mkp.formatos.length ? (
+          <div className="overflow-x-auto">
+            <table className="tabela tabular whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>Formato</th>
+                  <th className="text-right">Bolões</th>
+                  <th className="text-right">Lotéricas</th>
+                  <th className="text-right">Cota (base)</th>
+                  <th className="text-right">Vendido</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mkp.formatos.map((f) => (
+                  <tr key={f.formato}>
+                    <td className="font-mono text-xs">{f.formato}</td>
+                    <td className="text-right">
+                      {fmtInt(f.boloes)} <span className="text-xs text-zinc-500">{fmtPct(f.participacao)}</span>
+                    </td>
+                    <td className="text-right">{fmtInt(f.lotericas)}</td>
+                    <td className="text-right">{fmtMoeda(f.cotaMediaBase)}</td>
+                    <td className="text-right">{fmtPct(f.pctVendido)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-zinc-500">Sem bolões de Loteca lidos nos últimos 90 dias (aparecem com o coletor acompanhando a Loteca em CAIXA_MODALIDADES).</p>
+        )}
+        <p className="text-xs text-zinc-500">Código do bolão como a vitrine mostra (jogos, marcações e cotas); % vendido estimado pelas leituras da vitrine.</p>
+      </section>
     </div>
   );
 }

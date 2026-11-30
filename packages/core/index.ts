@@ -20,6 +20,7 @@ export * from './mercado/vitrine';
 export * from './mercado/vitrine-agora';
 export * from './mercado/vai-zerar';
 export * from './mercado/tamanho-horario';
+export * from './mercado/formatos';
 export * from './mercado/filas';
 export * from './mercado/estatisticas';
 export * from './mercado/previsao';
