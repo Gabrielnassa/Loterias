@@ -26,6 +26,9 @@ import {
   type FiltroVitrine,
   concorrenciaPorLocal,
   avaliarZerar,
+  horarioDeVenda,
+  tamanhoQueVende,
+  type ConcursoFechado,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -532,6 +535,29 @@ export async function concorrencia(fonte: FonteDadosRaioX, o: { nivel: 'bairro' 
 }
 
 /** "Vai zerar?": para cada concurso à venda, a previsão de fechamento e o veredito com a recomendação. */
+const HISTORICO_VENDA = new Map<string, { em: number; v: Promise<{ tamanho: ReturnType<typeof tamanhoQueVende>; horario: ReturnType<typeof horarioDeVenda> }> }>();
+
+/**
+ * Vai zerar? › concursos FECHADOS da modalidade: "tamanho que vende" nos últimos 30 dias (por faixa de cota) e
+ * "horário de venda" nas 24 h antes do fechamento (últimos 8). Concurso fechado não muda: cache de 10 min.
+ */
+export function historicoDeVenda(fonte: FonteDadosRaioX, modalidade: ModalidadeSlug, agora: Date) {
+  const m = fonteMercado(fonte);
+  return cacheado(HISTORICO_VENDA, `${fonte.tipo}|${modalidade}|${Math.floor(agora.getTime() / 600_000)}`, async () => {
+    const de = agora.getTime() - 30 * 86_400_000;
+    const anteriores = (await m.concursosAnteriores(modalidade, agora, 40)).filter((c) => c.fechaEm && c.fechaEm.getTime() <= agora.getTime());
+    const fechados: ConcursoFechado[] = [];
+    for (const c of anteriores) {
+      if (fechados.length >= 8 && c.fechaEm!.getTime() < de) break;
+      fechados.push({ chave: c.chave, fechaEm: c.fechaEm!.getTime(), boloes: await m.boloes(c.chave, c.fechaEm!) });
+    }
+    return {
+      tamanho: tamanhoQueVende(fechados.filter((c) => c.fechaEm >= de)),
+      horario: horarioDeVenda([...fechados].sort((a, b) => b.fechaEm - a.fechaEm).slice(0, 8)),
+    };
+  }, 600_000);
+}
+
 export async function vaiZerar(fonte: FonteDadosRaioX) {
   const m = fonteMercado(fonte);
   const agora = m.agora();
@@ -541,7 +567,8 @@ export async function vaiZerar(fonte: FonteDadosRaioX) {
       const p = await previsaoDoConcurso(fonte, c.chave, { em: agora }).catch(() => null);
       if (!p || !('estado' in p) || !p.estado) return null;
       const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao });
-      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao };
+      const historico = await historicoDeVenda(fonte, c.modalidade, agora).catch(() => null);
+      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico };
     }),
   );
   return { agora, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };

@@ -11,9 +11,9 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Tela `/mercado/vai-zerar`: por concurso à venda, veredito (deve zerar / em aberto / deve sobrar / ainda cedo),
       maturidade da previsão, recomendação para abrir bolão (bom / com cuidado / evitar), % do R$ que deve sobrar,
       chance de zerar, faixa de sobra, prazo de cadastro, quando olhar de novo. Regra pura no core + teste.
-- [~] "Tamanho que vende": hoje mostra a sobra por faixa de cota nos concursos parecidos (dentro de cada card); falta a
-      visão dos últimos 30 dias por faixa (até 10, 10–25, 25–50, 50–100, >100).
-- [ ] "Horário de venda": venda por hora nas 24 h antes do fechamento (últimos 8 concursos), horas mais fortes.
+- [x] "Tamanho que vende": últimos 30 dias por faixa de cota (até 10, 10–25, 25–50, 50–100, >100), além da sobra por
+      faixa nos concursos parecidos.
+- [x] "Horário de venda": venda por hora nas 24 h antes do fechamento (últimos 8 concursos), horas mais fortes.
 - [x] Histórico de acerto da previsão (backtest mostrado em cada card).
 
 ## 2. Site público da lotérica

@@ -40,7 +40,7 @@ export default async function VaiZerar() {
 
       {r.itens.length ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a }) => {
+          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h }) => {
             const v = VEREDITO[a.veredito];
             return (
               <section key={c.chave} className="cartao space-y-3">
@@ -105,7 +105,7 @@ export default async function VaiZerar() {
 
                 {p?.sobraPorFaixa.some((f) => f.pctSobra !== null) ? (
                   <details className="so-analista text-sm">
-                    <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">Tamanho que vende: quanto sobrou por faixa de cota nos parecidos</summary>
+                    <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">Sobra por faixa de cota nos concursos parecidos</summary>
                     <table className="tabela mt-2">
                       <thead>
                         <tr>
@@ -124,6 +124,65 @@ export default async function VaiZerar() {
                         ))}
                       </tbody>
                     </table>
+                  </details>
+                ) : null}
+
+                {h && h.tamanho.linhas.some((l) => l.boloes > 0) ? (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">
+                      Tamanho que vende: últimos 30 dias ({fmtInt(h.tamanho.concursos)} concursos){h.tamanho.melhor ? <> · vende mais: <strong>{h.tamanho.melhor}</strong></> : null}
+                    </summary>
+                    <div className="mt-2 overflow-x-auto">
+                    <table className="tabela whitespace-nowrap">
+                      <thead>
+                        <tr>
+                          <th>Cota (sem tarifa)</th>
+                          <th className="text-right">Bolões</th>
+                          <th className="text-right">Vendido</th>
+                          <th className="text-right">Esgotaram</th>
+                          <th className="text-right">Sobra</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {h.tamanho.linhas.map((l) => (
+                          <tr key={l.faixa} className={l.faixa === h.tamanho.melhor ? 'font-semibold' : undefined}>
+                            <td>{l.faixa}</td>
+                            <td className="tabular text-right">{fmtInt(l.boloes)}</td>
+                            <td className="tabular text-right">{fmtPct(l.pctVendido)}</td>
+                            <td className="tabular text-right">{fmtPct(l.pctEsgotou)}</td>
+                            <td className="tabular text-right">{l.boloes ? `${fmtMoeda(l.valorSobra)} (${fmtPct(l.pctSobraValor)})` : '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    </div>
+                  </details>
+                ) : null}
+
+                {h && h.horario.cotasTotalMedia > 0 ? (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">
+                      Horário de venda: 24 h antes do fechamento (últimos {fmtInt(h.horario.concursos)}) · mais fortes:{' '}
+                      <strong>{h.horario.maisFortes.map((x) => `${String(x.horaInicio).padStart(2, '0')}h`).join(', ') || '—'}</strong>
+                    </summary>
+                    <div className="mt-2 flex h-24 items-end gap-px" role="img" aria-label="Cotas vendidas por hora nas 24 horas antes do fechamento">
+                      {[...h.horario.horas].reverse().map((x) => {
+                        const max = Math.max(...h.horario.horas.map((y) => y.cotasMedia), 1);
+                        return (
+                          <span
+                            key={x.horasAntes}
+                            title={`${String(x.horaInicio).padStart(2, '0')}h às ${String((x.horaInicio + 1) % 24).padStart(2, '0')}h: ${fmtInt(Math.round(x.cotasMedia))} cotas por concurso (${fmtPct(x.pct)})`}
+                            className={`block flex-1 rounded-t-sm ${x.forte ? 'bg-sky-600 dark:bg-[#b8ef3d]' : 'bg-zinc-300 dark:bg-zinc-700'}`}
+                            style={{ height: `${Math.max(2, Math.round((x.cotasMedia / max) * 100))}%` }}
+                          />
+                        );
+                      })}
+                    </div>
+                    <div className="tabular mt-1 flex justify-between text-[11px] text-zinc-500">
+                      <span>{String(h.horario.horas.at(-1)!.horaInicio).padStart(2, '0')}h (24 h antes)</span>
+                      <span>fechamento</span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-500">Média de {fmtInt(Math.round(h.horario.cotasTotalMedia))} cotas vendidas por concurso nessas 24 h. Bolão novo perto das horas fortes tem mais tempo de vitrine quando a procura sobe.</p>
                   </details>
                 ) : null}
 
