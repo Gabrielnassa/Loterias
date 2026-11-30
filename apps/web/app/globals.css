@@ -241,3 +241,29 @@ h1 {
   font-size: 0.875rem;
   color: var(--s-texto);
 }
+
+/* Impressão (etiquetas): só a folha sai no papel, em tamanho real (página sem a casca do painel) */
+@media print {
+  html,
+  body {
+    background: white !important;
+  }
+  .nao-imprimir {
+    display: none !important;
+  }
+  .folha-previa {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .imprimir {
+    transform: none !important;
+    box-shadow: none !important;
+    /* as etiquetas são absolutas: a folha sem altura não empurra uma 2ª página em branco */
+    height: 0 !important;
+    overflow: visible !important;
+  }
+  .imprimir [style*='dashed'] {
+    outline: none !important;
+  }
+}

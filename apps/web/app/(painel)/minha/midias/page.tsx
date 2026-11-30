@@ -77,7 +77,12 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
 
   return (
     <div className="space-y-6">
-      <p className="text-xs text-zinc-500">A marca (nome, logo, WhatsApp, Instagram, endereço) vem de Meu site. Sem banco ou sem prêmio no período, as artes usam dados de demonstração.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-zinc-500">A marca (nome, logo, WhatsApp, Instagram, endereço) vem de Meu site. Sem banco ou sem prêmio no período, as artes usam dados de demonstração.</p>
+        <a className="botao" href={`/minha/midias/etiquetas?loja=${loja.codigoCaixa}`}>
+          Imprimir etiquetas
+        </a>
+      </div>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Resultados do dia</h2>

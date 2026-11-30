@@ -66,6 +66,7 @@ export * from './site/jogo-visitante';
 export * from './site/balcao';
 export * from './site/opcoes';
 export * from './site/avisos-visitantes';
+export * from './midias/etiquetas';
 export * from './simulador/bolao';
 export * from './loteca/marcacao';
 export * from './calendario/sorteios';

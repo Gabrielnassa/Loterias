@@ -38,7 +38,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 ## 3. Mídias
 - [x] Arte por bolão à venda (formato story 1080x1920): loteria, concurso, sorteio, prêmio, jogos, cota, cotas
       restantes com barra, marca da loja, selo 18+.
-- [ ] Impressão de etiquetas (PDF): folhas A4 e Carta de etiquetas 25,4 mm (modelos comuns de papelaria), com página
+- [x] Impressão de etiquetas (PDF): folhas A4 e Carta de etiquetas 25,4 mm (modelos comuns de papelaria), com página
       de teste de alinhamento; textos próprios.
 - [x] Gerador de arte de bolão de balcão: o dono digita loteria, concurso, jogos, cotas e valor; 3 estilos próprios.
 - [x] Premiados com os jogos do bolão e os números acertados em destaque.
