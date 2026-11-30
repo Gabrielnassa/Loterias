@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { criarSql, migrar, recriarBancoDeTeste, type Sql } from '@radar/db';
-import { aceitarConvite, cadastrar, criarSessao, definirSenha, entrarComSenha, ErroAcesso, pedirExclusaoDaConta, pedirLink, usarLink } from '@/lib/contas/acesso';
+import { aceitarConvite, cadastrar, criarSessao, definirSenha, entrarComSenha, ErroAcesso, pedirLink, usarLink } from '@/lib/contas/acesso';
+import { pedirExclusaoDaConta } from '@/lib/contas/exclusao';
 import { excluirContasPendentes } from '@radar/db/exclusao';
 import { definirRepositorioContas } from '@/lib/contas/ativo';
 import { alterarMembro, convidar, ErroEquipe, removerLoja, removerMembro, salvarLoja } from '@/lib/contas/equipe';

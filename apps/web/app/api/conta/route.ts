@@ -1,6 +1,6 @@
 import { repositorioContas } from '@/lib/contas/ativo';
 import { criarOutraConta, ErroEquipe } from '@/lib/contas/equipe';
-import { ErroAcesso, pedirExclusaoDaConta } from '@/lib/contas/acesso';
+import { ErroExclusao, pedirExclusaoDaConta } from '@/lib/contas/exclusao';
 import { apagarCookieSessao, lerCorpo, responder } from '@/lib/contas/http';
 import { repositorioAvisos } from '@/lib/avisos/ativo';
 import { contexto } from '@/lib/contexto';
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
         return responder(req, '/conta', { erro: 'ação desconhecida' });
     }
   } catch (e) {
-    if (e instanceof ErroEquipe || e instanceof ErroAcesso) return responder(req, '/conta', { erro: e.message });
+    if (e instanceof ErroEquipe || e instanceof ErroExclusao) return responder(req, '/conta', { erro: e.message });
     throw e;
   }
 }
