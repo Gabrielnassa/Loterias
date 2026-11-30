@@ -36,7 +36,7 @@ export function SeletorLoja({ lojas, abas }: { lojas: Loja[]; abas: [string, str
               <Link
                 key={l.codigoCaixa}
                 href={`${caminho}?loja=${l.codigoCaixa}`}
-                className={`botao ${l.codigoCaixa === loja?.codigoCaixa ? 'ring-2 ring-sky-500' : ''}`}
+                className={`botao ${l.codigoCaixa === loja?.codigoCaixa ? 'botao-primario' : ''}`}
               >
                 {l.nome}
               </Link>

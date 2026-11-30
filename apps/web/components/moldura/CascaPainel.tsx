@@ -15,6 +15,21 @@ import { StatusLeitura } from './StatusLeitura';
 
 const CHAVE_FECHADOS = 'radar-menu-fechados';
 
+/** Telas que não aparecem no menu (ou só aparecem com contas): o caminho mostrado no topo. */
+const FORA_DO_MENU: [prefixo: string, grupo: string, titulo: string][] = [
+  ['/lotericas/', 'Raio-X da abertura', 'Lotérica'],
+  ['/estatisticas/lotericas/', 'Mercado', 'Ficha da lotérica'],
+  ['/planos', 'Conta', 'Plano'],
+  ['/conta', 'Conta', 'Minha conta'],
+  ['/notificacoes', 'Conta', 'Notificações'],
+  ['/monitoradas', 'Conta', 'Monitoradas'],
+  ['/equipe', 'Conta', 'Equipe'],
+  ['/comunicados', 'Conta', 'Comunicados'],
+  ['/gestao', 'Loja física', 'Gestão da loja'],
+  ['/aberturas', 'Raio-X da abertura', 'Aberturas'],
+  ['/sem-permissao', 'Conta', 'Sem permissão'],
+];
+
 /** O item do menu que corresponde ao caminho (o prefixo mais longo; "/" só no exato). */
 export function itemAtivo(grupos: readonly GrupoMenu[], caminho: string): { grupo: GrupoMenu; item: ItemMenu } | null {
   let melhor: { grupo: GrupoMenu; item: ItemMenu } | null = null;
@@ -27,8 +42,8 @@ export function itemAtivo(grupos: readonly GrupoMenu[], caminho: string): { grup
 }
 
 /**
- * Casca do painel: console lateral escuro (marca, busca, menu por grupos, leitura do coletor, modo),
- * barra superior com o caminho da tela e as ações da conta, e a área de trabalho em "papel milimetrado".
+ * Casca do painel: menu lateral claro (marca, loja atual, menu por grupos, leitura do coletor, modo),
+ * barra superior com o caminho da tela, a busca e as ações da conta, e a área de trabalho.
  * No celular o menu vira gaveta. Ctrl+K (ou /) abre a busca global.
  */
 export function CascaPainel({
@@ -56,6 +71,11 @@ export function CascaPainel({
   const [paleta, setPaleta] = useState(false);
   const [fechados, setFechados] = useState<string[]>([]);
   const ativo = useMemo(() => itemAtivo(grupos, caminho), [grupos, caminho]);
+  const trilha = useMemo(() => {
+    if (ativo) return { grupo: ativo.grupo.titulo, titulo: ativo.item.titulo };
+    const f = FORA_DO_MENU.find(([p]) => caminho === p.replace(/\/$/, '') || caminho.startsWith(p));
+    return f ? { grupo: f[1], titulo: f[2] } : null;
+  }, [ativo, caminho]);
 
   useEffect(() => {
     try {
@@ -98,17 +118,17 @@ export function CascaPainel({
   }, []);
 
   return (
-    <div className="lg:pl-64 print:pl-0">
-      {gaveta ? <div className="fixed inset-0 z-40 bg-zinc-950/60 backdrop-blur-[2px] lg:hidden" onClick={() => setGaveta(false)} aria-hidden /> : null}
+    <div className="lg:pl-[248px] print:pl-0">
+      {gaveta ? <div className="fixed inset-0 z-40 bg-zinc-950/40 lg:hidden" onClick={() => setGaveta(false)} aria-hidden /> : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col print:hidden border-r border-white/[0.06] bg-[#0b1018] text-zinc-300 transition-transform duration-200 lg:translate-x-0 dark:bg-[#080c13] ${gaveta ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col border-r border-zinc-200 bg-zinc-100 text-zinc-700 transition-transform duration-200 print:hidden lg:translate-x-0 dark:border-zinc-800 dark:bg-[#0d0d0c] dark:text-zinc-300 ${gaveta ? 'translate-x-0 shadow-flutuante' : '-translate-x-full'}`}
         aria-label="Menu principal"
       >
-        <div className="flex items-center justify-between px-4 pb-3 pt-4 text-zinc-100">
-          <Link href="/" className="rounded-md outline-offset-4">
+        <div className="flex h-14 shrink-0 items-center justify-between px-4">
+          <Link href="/" className="rounded-md text-zinc-900 dark:text-zinc-100">
             <MarcaRadar />
           </Link>
-          <button type="button" className="inline-flex size-8 items-center justify-center rounded-md text-zinc-400 hover:bg-white/5 hover:text-white lg:hidden" onClick={() => setGaveta(false)} aria-label="Fechar menu">
+          <button type="button" className="inline-flex size-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 lg:hidden dark:hover:bg-zinc-800 dark:hover:text-white" onClick={() => setGaveta(false)} aria-label="Fechar menu">
             <Icone nome="fechar" />
           </button>
         </div>
@@ -118,35 +138,25 @@ export function CascaPainel({
             <LojaDoMenu lojas={lojas.itens} adicionarHref={lojas.adicionarHref} />
           </Suspense>
         ) : null}
-        <button
-          type="button"
-          onClick={() => setPaleta(true)}
-          className="mx-3 mb-3 flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-2 text-left text-[13px] text-zinc-400 transition-colors hover:border-[#b8ef3d]/40 hover:text-zinc-200"
-        >
-          <Icone nome="busca" className="size-4" />
-          <span className="flex-1">Buscar…</span>
-          <kbd className="rounded border border-white/15 px-1 font-mono text-[10px] text-zinc-500">Ctrl K</kbd>
-        </button>
 
-        <nav className="flex-1 overflow-y-auto px-2 pb-4 [scrollbar-width:thin]">
+        <nav className="flex-1 overflow-y-auto px-2.5 pb-4 pt-1 [scrollbar-width:thin]">
           {grupos.map((g) => {
             const contemAtivo = ativo?.grupo.id === g.id;
             const aberto = contemAtivo || !fechados.includes(g.id);
             return (
-              <div key={g.id} className="mt-1 first:mt-0">
+              <div key={g.id} className="mt-3 first:mt-0">
                 <button
                   type="button"
                   onClick={() => alternarGrupo(g.id)}
                   aria-expanded={aberto}
-                  className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] transition-colors hover:text-zinc-200 ${contemAtivo ? 'text-[#b8ef3d]' : 'text-zinc-500'}`}
-                  style={{ fontStretch: '118%' }}
+                  className="group/grupo flex h-7 w-full items-center gap-2 rounded-md px-2 text-[12.5px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-500 dark:hover:text-zinc-200"
                 >
-                  <Icone nome={g.icone} className="size-[15px]" />
+                  <Icone nome={g.icone} className={`size-[15px] ${contemAtivo ? 'text-sky-700 dark:text-sky-300' : ''}`} />
                   <span className="flex-1 text-left">{g.titulo}</span>
-                  <Icone nome="seta" className={`size-3 transition-transform ${aberto ? 'rotate-90' : ''}`} />
+                  <Icone nome="seta" className={`size-3 opacity-0 transition group-hover/grupo:opacity-100 group-focus-visible/grupo:opacity-100 ${aberto ? 'rotate-90' : ''}`} />
                 </button>
                 {aberto ? (
-                  <ul className="mb-1 ml-[15px] border-l border-white/[0.07] pl-1.5">
+                  <ul className="mt-0.5 space-y-px">
                     {g.itens.map((i) => {
                       const eAtivo = ativo?.item.href === i.href;
                       return (
@@ -154,11 +164,10 @@ export function CascaPainel({
                           <Link
                             href={i.href}
                             aria-current={eAtivo ? 'page' : undefined}
-                            className={`relative flex items-center gap-2 rounded px-2 py-[5px] text-[13px] transition-colors ${eAtivo ? 'bg-white/[0.07] font-medium text-white' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'}`}
+                            className={`flex h-8 items-center gap-2 rounded-md pl-[31px] pr-2 text-[13.5px] transition-colors ${eAtivo ? 'bg-white font-medium text-zinc-900 shadow-painel ring-1 ring-zinc-200/90 dark:bg-zinc-800 dark:text-white dark:ring-zinc-700/60' : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100'}`}
                           >
-                            {eAtivo ? <span aria-hidden className="absolute -left-[7.5px] top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-[#b8ef3d] shadow-[0_0_8px_#b8ef3d]" /> : null}
                             <span className="flex-1 truncate">{i.titulo}</span>
-                            {i.bloqueada ? <Icone nome="cadeado" className="size-3 text-zinc-500" /> : null}
+                            {i.bloqueada ? <Icone nome="cadeado" className="size-3 text-zinc-400" /> : null}
                           </Link>
                         </li>
                       );
@@ -168,57 +177,56 @@ export function CascaPainel({
               </div>
             );
           })}
-          {rodape ? <div className="mt-3 border-t border-white/[0.06] px-2 pt-3 text-[13px]">{rodape}</div> : null}
+          {rodape ? <div className="mt-4 border-t border-zinc-200 px-2 pt-3 text-[13px] dark:border-zinc-800">{rodape}</div> : null}
         </nav>
 
-        <div className="flex items-center gap-1 border-t border-white/[0.06] px-2 py-2 text-zinc-400">
-          <div className="min-w-0 flex-1 [&_a:hover]:bg-white/5">
+        <div className="flex items-center gap-1 border-t border-zinc-200 px-2 py-2 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+          <div className="min-w-0 flex-1 [&_a:hover]:bg-zinc-200/60 dark:[&_a:hover]:bg-zinc-800">
             <StatusLeitura coletor={leitura.coletor} em={leitura.em} />
           </div>
-          <AlternarModo className="text-zinc-400 hover:bg-white/5 hover:text-white" />
+          <AlternarModo className="text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white" />
         </div>
       </aside>
 
       <div className="papel flex min-h-screen flex-col">
         {faixas}
-        <header className="sticky top-0 z-30 border-b print:hidden border-zinc-200/80 bg-zinc-50/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/80">
-          <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
-            <button type="button" className="-ml-1 inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800" onClick={() => setGaveta(true)} aria-label="Abrir menu">
+        <header className="sticky top-0 z-30 border-b border-zinc-200 bg-zinc-50/90 backdrop-blur-sm print:hidden dark:border-zinc-800 dark:bg-zinc-950/90">
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-2 px-4 sm:px-6 lg:px-8">
+            <button type="button" className="-ml-1.5 inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800" onClick={() => setGaveta(true)} aria-label="Abrir menu">
               <Icone nome="menu" className="size-5" />
             </button>
             <div className="min-w-0 flex-1">
-              {ativo ? (
-                <div className="flex min-w-0 items-baseline gap-2">
-                  <span className="rotulo hidden shrink-0 sm:inline">{ativo.grupo.titulo}</span>
-                  <span className="hidden text-zinc-300 sm:inline dark:text-zinc-700">/</span>
-                  <span className="truncate text-sm font-semibold" style={{ fontStretch: '108%' }}>
-                    {ativo.item.titulo}
-                  </span>
-                </div>
+              {trilha ? (
+                <nav aria-label="Você está em" className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
+                  <span className="hidden shrink-0 text-zinc-500 sm:inline dark:text-zinc-400">{trilha.grupo}</span>
+                  <Icone nome="seta" className="hidden size-3 shrink-0 text-zinc-400 sm:inline dark:text-zinc-600" />
+                  <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">{trilha.titulo}</span>
+                </nav>
               ) : (
-                <span className="lg:hidden">
-                  <MarcaRadar tamanho={26} />
+                <span className="text-zinc-900 lg:hidden dark:text-zinc-100">
+                  <MarcaRadar tamanho={24} />
                 </span>
               )}
             </div>
-            <AlternarLetra />
-            <AlternarVisao />
             <button
               type="button"
               onClick={() => setPaleta(true)}
-              className="hidden items-center gap-2 rounded-md border border-zinc-300 bg-white/70 px-2.5 py-1.5 text-[13px] text-zinc-500 transition-colors hover:border-sky-600/50 hover:text-zinc-800 md:flex dark:border-zinc-700 dark:bg-zinc-900/70 dark:hover:border-sky-400/50 dark:hover:text-zinc-200"
+              className="hidden h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-2.5 text-[13px] text-zinc-500 shadow-painel transition-colors hover:border-zinc-300 hover:text-zinc-800 md:flex dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
             >
               <Icone nome="busca" className="size-4" />
-              <span className="w-44 text-left lg:w-56">Buscar tela ou lotérica</span>
-              <kbd className="rounded border border-zinc-300 px-1 font-mono text-[10px] dark:border-zinc-700">Ctrl K</kbd>
+              <span className="w-40 text-left lg:w-52">Buscar tela ou lotérica</span>
+              <kbd className="rounded border border-zinc-200 bg-zinc-50 px-1.5 text-[10.5px] text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800">Ctrl K</kbd>
             </button>
             <button type="button" onClick={() => setPaleta(true)} className="inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 md:hidden dark:text-zinc-300 dark:hover:bg-zinc-800" aria-label="Buscar">
               <Icone nome="busca" className="size-5" />
             </button>
-            {topo ? <div className="flex shrink-0 items-center gap-1">{topo}</div> : null}
+            <span aria-hidden className="mx-1 hidden h-5 w-px bg-zinc-200 sm:block dark:bg-zinc-800" />
+            <AlternarVisao />
+            <AlternarLetra />
+            {topo ? <div className="flex shrink-0 items-center gap-0.5">{topo}</div> : null}
           </div>
         </header>
-        <main key={caminho} className="mx-auto w-full max-w-7xl flex-1 animate-surgir px-4 py-6">
+        <main key={caminho} className="mx-auto w-full max-w-[1280px] flex-1 animate-surgir px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

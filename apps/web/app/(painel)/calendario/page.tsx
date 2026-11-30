@@ -76,7 +76,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
         {DIAS_SEMANA.map((d) => <div key={d} className="rotulo px-1">{d}</div>)}
         {Array.from({ length: vazios }, (_, i) => <div key={`v${i}`} />)}
         {dias.map((d) => (
-          <div key={d.dia} className={`cartao min-h-24 space-y-1 p-1.5 ${d.dia === hoje ? 'ring-2 ring-sky-500' : ''}`}>
+          <div key={d.dia} className={`cartao min-h-24 space-y-1 p-1.5 ${d.dia === hoje ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}>
             <div className="font-semibold">{Number(d.dia.slice(8))}</div>
             {sorteiosNumerados(d.dia, refs).map((s) => (
               <div key={s.modalidade} className="flex items-center gap-1" title={`${NOME_MODALIDADE[s.modalidade]} ${s.numero ?? ''} · sorteio ${fmtHora(s.sorteioEm).slice(0, 5)} · bolões abrem ${fmtHora(s.aberturaEm).slice(0, 5)}${s.destaque ? ` · ${s.destaque}` : ''}`}>

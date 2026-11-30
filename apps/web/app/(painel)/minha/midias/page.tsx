@@ -25,12 +25,12 @@ function Arte({ url, titulo, desc, nome, alta = false }: { url: string; titulo: 
     <figure className="cartao space-y-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`${url}&tamanho=540`} alt={titulo} width={540} height={alta ? 960 : 540} className={`h-auto w-full rounded-lg ${alta ? 'mx-auto max-w-xs' : ''}`} loading="lazy" />
-      <figcaption className="flex items-center justify-between gap-2">
-        <span>
-          <strong>{titulo}</strong>
-          {desc ? <span className="block text-xs text-zinc-500">{desc}</span> : null}
+      <figcaption className="space-y-2.5 pt-1">
+        <span className="block">
+          <strong className="font-semibold">{titulo}</strong>
+          {desc ? <span className="mt-0.5 block text-[12.5px] leading-snug text-zinc-500 dark:text-zinc-400">{desc}</span> : null}
         </span>
-        <span className="flex shrink-0 gap-2">
+        <span className="flex gap-2">
           <CompartilharArte url={url} nome={nome} />
           <a className="botao" href={`${url}&baixar=1`}>
             Baixar
@@ -89,7 +89,7 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
         <form method="get" className="flex flex-wrap items-end gap-2">
           {manter(['dia'])}
           {diasComSorteio.map((d) => (
-            <button key={d} name="dia" value={d} className={`botao ${d === dia ? 'ring-2 ring-sky-600 dark:ring-[#b8ef3d]' : ''}`} type="submit">
+            <button key={d} name="dia" value={d} className={`botao ${d === dia ? 'botao-primario' : ''}`} aria-pressed={d === dia} type="submit">
               {d === hoje ? 'hoje' : fmtDataCurta(d)}
             </button>
           ))}

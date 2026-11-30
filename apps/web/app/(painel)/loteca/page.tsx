@@ -29,7 +29,7 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
           <span className="rotulo">Grade (uma linha por jogo: Time A x Time B; odd 1; odd X; odd 2)</span>
           <textarea name="grade" rows={8} defaultValue={texto} className="campo font-mono text-xs" />
         </label>
-        <button className="botao" type="submit">Calcular</button>
+        <button className="botao botao-primario" type="submit">Calcular</button>
         {a.jogos.length !== 14 ? <p className="text-sm text-amber-700">A grade precisa de 14 jogos ({a.jogos.length} lidos).</p> : null}
       </form>
       {a.escolhida ? (

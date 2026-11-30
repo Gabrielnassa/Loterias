@@ -69,7 +69,7 @@ export default async function Planos({ searchParams }: Props) {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {p.planos.map((x) => (
-          <div key={x.id} className={`cartao flex flex-col gap-2 ${x.id === atual ? 'ring-2 ring-sky-500' : ''}`}>
+          <div key={x.id} className={`cartao flex flex-col gap-2 ${x.id === atual ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}>
             <div className="flex items-baseline justify-between">
               <h2 className="text-lg font-semibold">{x.nome}</h2>
               {x.id === atual ? <span className="text-xs text-sky-600">atual</span> : null}
@@ -141,7 +141,7 @@ export default async function Planos({ searchParams }: Props) {
               </label>
             </div>
           ) : null}
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             {temAssinatura ? 'Salvar a troca' : 'Assinar'}
           </button>
         </FormAcao>

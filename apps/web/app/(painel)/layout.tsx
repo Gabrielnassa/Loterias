@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Radar', statusBarStyle: 'black-translucent' },
 };
 
-export const viewport = { themeColor: '#0b1018' };
+export const viewport = { themeColor: '#f8f8f6' };
 
 export default async function LayoutPainel({ children }: { children: ReactNode }) {
   const fonte = fonteDeDados();
@@ -55,10 +55,10 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
       <Link href="/notificacoes" className="relative inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800" title="Notificações">
         <Icone nome="sino" className="size-5" />
         <span className="sr-only">Notificações</span>
-        {naoLidas ? <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-sky-600 px-1 text-center font-mono text-[9px] leading-4 text-white">{naoLidas > 99 ? '99+' : naoLidas}</span> : null}
+        {naoLidas ? <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-zinc-50 dark:ring-zinc-950">{naoLidas > 99 ? '99+' : naoLidas}</span> : null}
       </Link>
       <Link href="/conta" className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-200/60 dark:hover:bg-zinc-800" title={ctx.usuario.email}>
-        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-[#b8ef3d] dark:bg-zinc-800">
+        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-sky-700 text-xs font-semibold text-white dark:bg-sky-600">
           {ctx.usuario.nome.trim().charAt(0).toUpperCase() || '?'}
         </span>
         <span className="hidden leading-tight sm:block">

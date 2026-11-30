@@ -47,13 +47,13 @@ export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: str
     else router.refresh();
   };
   return (
-    <div className="mx-3 mb-3 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[13px]">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Loja atual</div>
+    <div className="mx-2.5 mb-3 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-[13px] shadow-painel dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="text-[11.5px] text-zinc-500">Loja atual</div>
       {lojas.length > 1 ? (
         <select
           value={atual ?? ''}
           onChange={(e) => trocar(e.target.value)}
-          className="mt-1 w-full rounded border border-white/10 bg-[#0b1018] px-1.5 py-1 text-zinc-200 focus:border-[#b8ef3d]/60 focus:outline-none"
+          className="mt-0.5 w-full rounded-md border-0 bg-transparent p-0 font-medium text-zinc-900 focus:outline-none focus:ring-2 focus:ring-sky-600/20 dark:text-zinc-100"
           aria-label="Escolher a loja"
         >
           {lojas.map((l) => (
@@ -63,10 +63,10 @@ export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: str
           ))}
         </select>
       ) : (
-        <div className="mt-0.5 truncate text-zinc-200">{lojas[0]!.nome}</div>
+        <div className="mt-0.5 truncate font-medium text-zinc-900 dark:text-zinc-100">{lojas[0]!.nome}</div>
       )}
       {adicionarHref ? (
-        <Link href={adicionarHref} className="mt-1 block text-[12px] text-zinc-400 hover:text-[#b8ef3d]">
+        <Link href={adicionarHref} className="mt-1.5 block border-t border-zinc-100 pt-1.5 text-[12px] text-zinc-500 hover:text-sky-700 dark:border-zinc-800 dark:hover:text-sky-300">
           + adicionar outra lotérica
         </Link>
       ) : null}

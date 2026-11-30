@@ -1,53 +1,55 @@
 @import "tailwindcss";
 
 /*
- * Identidade do Radar Lotérico: "papel e tinta" com o verde-fósforo de uma tela de radar.
- * Claro = papel quente com tinta azul-escura; escuro = sala de controle (tinta profunda + fósforo).
+ * Identidade do Radar Lotérico: "mesa de operação".
+ * Claro = fundo areia neutro, painéis brancos, tinta quase preta e um azul-petróleo de destaque;
+ * escuro = grafite. Ocre só na marca e em destaques raros (Mega da Virada).
+ * Tipografia IBM Plex Sans (números tabulares) e IBM Plex Mono só para códigos.
  * As escalas zinc e sky do Tailwind são redefinidas aqui, então todas as telas herdam a paleta.
  * O modo vem de html[data-modo] (botão no topo; padrão = o do aparelho).
  */
 @custom-variant dark (&:where([data-modo="escuro"], [data-modo="escuro"] *));
 
 @theme {
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Martian Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* neutros: papel (claros) -> tinta (escuros) */
-  --color-zinc-50: #f6f5f0;
-  --color-zinc-100: #eceae2;
-  --color-zinc-200: #dddbd1;
-  --color-zinc-300: #c5c3b8;
-  --color-zinc-400: #8e939b;
-  --color-zinc-500: #69707b;
-  --color-zinc-600: #4d5461;
-  --color-zinc-700: #39404c;
-  --color-zinc-800: #242b37;
-  --color-zinc-900: #161c27;
-  --color-zinc-950: #0c111a;
+  /* neutros "areia": quase sem cor, um toque quente (claros = fundo/bordas; escuros = modo escuro) */
+  --color-zinc-50: #f8f8f6;
+  --color-zinc-100: #f0efec;
+  --color-zinc-200: #e3e2de;
+  --color-zinc-300: #cecdc7;
+  --color-zinc-400: #a09f98;
+  --color-zinc-500: #6d6c66;
+  --color-zinc-600: #53524d;
+  --color-zinc-700: #3b3a36;
+  --color-zinc-800: #2a2927;
+  --color-zinc-900: #1c1c1a;
+  --color-zinc-950: #121211;
 
-  /* destaque: verde-fósforo (os tons 600+ passam contraste com texto branco) */
-  --color-sky-50: #f3fae4;
-  --color-sky-100: #e4f4c3;
-  --color-sky-200: #cdeb94;
-  --color-sky-300: #b2e05c;
-  --color-sky-400: #9ad232;
-  --color-sky-500: #7db61b;
-  --color-sky-600: #557f0c;
-  --color-sky-700: #44670d;
-  --color-sky-800: #37530f;
-  --color-sky-900: #2e4511;
-  --color-sky-950: #172604;
+  /* destaque: azul-petróleo (600+ passa contraste com texto branco; 300/400 no modo escuro) */
+  --color-sky-50: #eff7f9;
+  --color-sky-100: #d8edf2;
+  --color-sky-200: #b3dbe5;
+  --color-sky-300: #82c2d3;
+  --color-sky-400: #4ea4bb;
+  --color-sky-500: #2a879f;
+  --color-sky-600: #196c83;
+  --color-sky-700: #16586b;
+  --color-sky-800: #164959;
+  --color-sky-900: #153d4a;
+  --color-sky-950: #0a2630;
 
-  --color-fosforo: #b8ef3d;
-  --animate-varredura: varredura 4s linear infinite;
+  /* ocre da marca */
+  --color-ocre: #c58a1a;
+  --color-ocre-claro: #e8b44c;
+
+  --shadow-painel: 0 1px 2px 0 rgb(28 28 26 / 0.05);
+  --shadow-flutuante: 0 12px 32px -12px rgb(28 28 26 / 0.28), 0 2px 6px -2px rgb(28 28 26 / 0.08);
+
   --animate-pulso: pulso 2s ease-in-out infinite;
-  --animate-surgir: surgir 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-surgir: surgir 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
-  @keyframes varredura {
-    to {
-      transform: rotate(360deg);
-    }
-  }
   @keyframes pulso {
     0%,
     100% {
@@ -60,7 +62,7 @@
   @keyframes surgir {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(4px);
     }
   }
 }
@@ -74,7 +76,22 @@
 
 body {
   @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
-  font-feature-settings: "ss01", "cv11";
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  /* números tabulares em tudo: valores alinham nas colunas e não "pulam" ao atualizar */
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-sky-500) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sky-600);
+  outline-offset: 2px;
+}
+[data-modo="escuro"] :focus-visible {
+  outline-color: var(--color-sky-400);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -87,14 +104,24 @@ body {
   }
 }
 
-/* títulos com a largura expandida da Archivo (rótulo de instrumento) */
 h1,
-h2 {
-  font-stretch: 112%;
-  letter-spacing: -0.01em;
+h2,
+h3 {
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 h1 {
-  font-weight: 700;
+  font-weight: 600;
+}
+h2 {
+  font-weight: 600;
+}
+
+code,
+kbd,
+.codigo {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
 }
 
 .tabular {
@@ -106,140 +133,213 @@ h1 {
   display: none !important;
 }
 
-/* números grandes no visor (KPIs, relógios) */
+/* números grandes (KPIs, relógios): a própria Plex, semibold e tabular */
 .visor {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
-/* fundo da área de trabalho: papel milimetrado bem leve */
+/* área de trabalho (o nome ficou por compatibilidade: antes era papel milimetrado) */
 .papel {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--color-zinc-400) 9%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--color-zinc-400) 9%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background: var(--color-zinc-50);
 }
 [data-modo="escuro"] .papel {
-  background-image:
-    radial-gradient(1200px 500px at 0% 0%, color-mix(in oklab, var(--color-fosforo) 7%, transparent), transparent 60%),
-    linear-gradient(to right, color-mix(in oklab, var(--color-zinc-600) 16%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--color-zinc-600) 16%, transparent) 1px, transparent 1px);
-  background-size: auto, 28px 28px, 28px 28px;
+  background: var(--color-zinc-950);
 }
 
 .cartao {
-  @apply rounded-lg border border-zinc-200 bg-white p-4 shadow-[0_1px_0_0_rgb(0_0_0/0.03)] dark:border-zinc-800 dark:bg-zinc-900;
+  @apply rounded-[10px] border border-zinc-200 bg-white p-4 shadow-painel dark:border-zinc-800 dark:bg-zinc-900;
 }
 [data-modo="escuro"] .cartao {
-  background-image: linear-gradient(to bottom, color-mix(in oklab, white 2.5%, transparent), transparent 40%);
+  box-shadow: none;
 }
 
+/* rótulo de campo/indicador: frase normal, sem caixa-alta nem espaçamento largo */
 .rotulo {
-  @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400;
-  font-stretch: 115%;
+  @apply text-[12.5px] font-medium leading-snug text-zinc-500 dark:text-zinc-400;
 }
 
 .campo {
-  @apply rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/25 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-sky-400;
+  @apply h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm shadow-[inset_0_1px_1px_rgb(28_28_26/0.03)] outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 hover:border-zinc-400 focus:border-sky-600 focus:ring-[3px] focus:ring-sky-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-600 dark:focus:border-sky-400 dark:focus:ring-sky-400/20;
+}
+textarea.campo,
+select[multiple].campo {
+  @apply h-auto py-2;
 }
 
 .botao {
-  @apply inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:border-zinc-400 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
+  @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 shadow-[0_1px_1px_rgb(28_28_26/0.04)] transition-[background-color,border-color,box-shadow] hover:border-zinc-400 hover:bg-zinc-50 active:bg-zinc-100 disabled:pointer-events-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
+}
+/* ação principal da tela: tinta cheia */
+.botao-primario {
+  @apply border-zinc-900 bg-zinc-900 text-white shadow-[0_1px_2px_rgb(28_28_26/0.18)] hover:border-zinc-800 hover:bg-zinc-800 active:bg-zinc-700 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:border-white dark:hover:bg-white;
 }
 
 .link {
-  @apply text-sky-700 underline-offset-2 hover:underline dark:text-sky-300;
+  @apply font-medium text-sky-700 underline decoration-transparent underline-offset-[3px] transition-colors hover:decoration-sky-700/60 dark:text-sky-300 dark:hover:decoration-sky-300/60;
+}
+
+/* link dentro de texto corrido: sublinhado sempre (não depende só da cor) */
+p .link,
+li .link:not(:only-child) {
+  @apply decoration-sky-700/35 dark:decoration-sky-300/35;
+}
+
+/* selo pequeno (estado, contagem) */
+.selo {
+  @apply inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-px text-[11.5px] font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300;
 }
 
 .tabela {
   @apply w-full border-collapse text-sm;
 }
 .tabela th {
-  @apply border-b border-zinc-200 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400;
-  font-stretch: 112%;
+  @apply border-b border-zinc-200 px-2.5 py-2 text-left text-[12px] font-medium whitespace-nowrap text-zinc-500 dark:border-zinc-800 dark:text-zinc-400;
 }
 .tabela td {
-  @apply border-b border-zinc-100 px-2 py-1.5 dark:border-zinc-800/70;
+  @apply border-b border-zinc-100 px-2.5 py-2 dark:border-zinc-800/80;
+}
+.tabela tbody tr:last-child td {
+  @apply border-b-0;
 }
 .tabela tbody tr {
-  @apply transition-colors hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40;
+  @apply transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40;
 }
 
 .faixa-pag1 {
-  @apply bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-100;
+  @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200;
 }
 .faixa-pag2-3 {
-  @apply bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-100;
+  @apply bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200;
 }
 .faixa-pag4\+ {
-  @apply bg-rose-100 text-rose-900 dark:bg-rose-500/15 dark:text-rose-100;
+  @apply bg-rose-50 text-rose-800 dark:bg-rose-500/12 dark:text-rose-200;
 }
 
 /* Site público da lotérica: 3 temas (tokens trocados pelo atributo data-tema) */
 .site {
-  --s-fundo: #f8fafc;
+  --s-fundo: #f7f7f5;
   --s-cartao: #ffffff;
-  --s-texto: #0f172a;
-  --s-suave: #64748b;
-  --s-borda: #e2e8f0;
-  --s-destaque: #0e7490;
+  --s-texto: #1c1c1a;
+  --s-suave: #6d6c66;
+  --s-borda: #e3e2de;
+  --s-destaque: #16586b;
   --s-destaque-texto: #ffffff;
+  --s-trilho: #ecebe7;
+  --s-sombra: 0 1px 2px rgb(28 28 26 / 0.05);
   background: var(--s-fundo);
   color: var(--s-texto);
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 .site[data-tema='noite'] {
-  --s-fundo: #0b1120;
-  --s-cartao: #111827;
-  --s-texto: #e5e7eb;
-  --s-suave: #94a3b8;
-  --s-borda: #1f2937;
-  --s-destaque: #f59e0b;
-  --s-destaque-texto: #111827;
+  --s-fundo: #121211;
+  --s-cartao: #1c1c1a;
+  --s-texto: #f0efec;
+  --s-suave: #a5a49d;
+  --s-borda: #2f2e2b;
+  --s-destaque: #e8b44c;
+  --s-destaque-texto: #1c1c1a;
+  --s-trilho: #2f2e2b;
+  --s-sombra: none;
+  color-scheme: dark;
 }
 .site[data-tema='sorte'] {
-  --s-fundo: #f0fdf4;
+  --s-fundo: #f3f7f2;
   --s-cartao: #ffffff;
-  --s-texto: #052e16;
-  --s-suave: #3f6212;
-  --s-borda: #bbf7d0;
-  --s-destaque: #15803d;
+  --s-texto: #13261b;
+  --s-suave: #4f6455;
+  --s-borda: #d6e3d6;
+  --s-destaque: #1d6e45;
   --s-destaque-texto: #ffffff;
+  --s-trilho: #e3ece3;
+}
+.site h1,
+.site h2,
+.site h3 {
+  letter-spacing: -0.02em;
 }
 .site-cartao {
   background: var(--s-cartao);
   border: 1px solid var(--s-borda);
-  border-radius: 0.9rem;
+  border-radius: 12px;
+  box-shadow: var(--s-sombra);
 }
 .site-suave {
   color: var(--s-suave);
 }
+.site-botao,
+.site-botao-linha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transition:
+    filter 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+}
 .site-botao {
   background: var(--s-destaque);
   color: var(--s-destaque-texto);
-  border-radius: 0.6rem;
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  font-size: 0.875rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  border: 1px solid transparent;
+}
+.site-botao:hover {
+  filter: brightness(1.08);
 }
 .site-botao-linha {
-  border: 1px solid var(--s-destaque);
-  color: var(--s-destaque);
-  border-radius: 0.6rem;
-  padding: 0.45rem 0.85rem;
-  font-weight: 600;
-  font-size: 0.875rem;
+  background: var(--s-cartao);
+  color: var(--s-texto);
+  border: 1px solid var(--s-borda);
+}
+.site-botao-linha:hover {
+  border-color: color-mix(in oklab, var(--s-texto) 30%, var(--s-borda));
 }
 .site-campo {
   background: var(--s-cartao);
   border: 1px solid var(--s-borda);
-  border-radius: 0.5rem;
-  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  min-height: 2.5rem;
+  padding: 0 0.65rem;
   font-size: 0.875rem;
   color: var(--s-texto);
+}
+textarea.site-campo {
+  padding: 0.5rem 0.65rem;
+}
+.site-campo:focus {
+  outline: 2px solid color-mix(in oklab, var(--s-destaque) 45%, transparent);
+  outline-offset: 1px;
+}
+.site-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--s-borda);
+  background: var(--s-cartao);
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.site-trilho {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--s-trilho);
+}
+.site-trilho > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--s-destaque);
 }
 
 /* Impressão (etiquetas): só a folha sai no papel, em tamanho real (página sem a casca do painel) */

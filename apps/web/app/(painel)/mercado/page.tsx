@@ -69,7 +69,7 @@ export default async function Monitoramento({ searchParams }: Props) {
           <Link
             key={c.chave}
             href={`/mercado?${new URLSearchParams({ ...params, concurso: c.chave })}`}
-            className={`cartao block space-y-3 transition hover:border-sky-400 ${sel?.concurso.chave === c.chave ? 'ring-2 ring-sky-500/50' : ''}`}
+            className={`cartao block space-y-3 transition hover:border-zinc-300 dark:hover:border-zinc-700 ${sel?.concurso.chave === c.chave ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}
           >
             <div className="flex items-baseline justify-between">
               <h2 className="font-semibold">{NOME_MODALIDADE[c.modalidade]} {c.concurso}</h2>

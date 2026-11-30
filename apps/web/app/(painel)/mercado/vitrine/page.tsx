@@ -46,7 +46,7 @@ export default async function BoloesAbertos({ searchParams }: Props) {
             <Link
               key={c.chave}
               href={params({ concurso: c.chave, pag: null })}
-              className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${c.chave === v.sel?.chave ? 'border-sky-600 bg-sky-600 text-white dark:border-[#b8ef3d] dark:bg-[#b8ef3d] dark:text-zinc-950' : 'border-zinc-300 hover:border-zinc-400 dark:border-zinc-700'}`}
+              className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${c.chave === v.sel?.chave ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-400 dark:bg-sky-400 dark:text-zinc-950' : 'border-zinc-300 hover:border-zinc-400 dark:border-zinc-700'}`}
             >
               {NOME_MODALIDADE[c.modalidade]} {c.concurso}
             </Link>

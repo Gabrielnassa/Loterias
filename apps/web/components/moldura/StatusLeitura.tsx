@@ -41,11 +41,11 @@ export function StatusLeitura({ coletor, em, compacto = false }: { coletor: bool
     estado = estadoPelaIdade(idadeS);
     texto = idadeS === null ? 'Coletor sem leituras' : estado === 'ok' ? `Leitura há ${idade(idadeS)}` : estado === 'atrasado' ? `Sem leitura nova há ${idade(idadeS)}` : `Coletor parado há ${idade(idadeS)}`;
   }
-  const cor = { ok: 'bg-[#b8ef3d] shadow-[0_0_8px_#b8ef3d]', atrasado: 'bg-amber-400', parado: 'bg-rose-500', 'sem-leituras': 'bg-rose-500', simulacao: 'bg-zinc-400' }[estado];
+  const cor = { ok: 'bg-emerald-500 ring-[3px] ring-emerald-500/20', atrasado: 'bg-amber-400', parado: 'bg-rose-500', 'sem-leituras': 'bg-rose-500', simulacao: 'bg-zinc-400' }[estado];
   return (
     <Link href="/status" title="Status do coletor" className={`inline-flex min-w-0 items-center gap-2 rounded-md text-xs transition-colors ${compacto ? '' : 'px-2 py-1.5'}`}>
-      <span aria-hidden className={`size-2 shrink-0 rounded-full ${cor} ${estado === 'ok' ? 'animate-pulso' : ''}`} />
-      <span className={`truncate ${estado === 'atrasado' ? 'text-amber-300' : estado === 'parado' || estado === 'sem-leituras' ? 'text-rose-300' : ''}`}>{texto}</span>
+      <span aria-hidden className={`size-2 shrink-0 rounded-full ${cor} ${''}`} />
+      <span className={`truncate ${estado === 'atrasado' ? 'text-amber-700 dark:text-amber-300' : estado === 'parado' || estado === 'sem-leituras' ? 'text-rose-700 dark:text-rose-300' : ''}`}>{texto}</span>
     </Link>
   );
 }

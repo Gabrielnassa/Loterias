@@ -40,7 +40,7 @@ export default async function Convite({ params, searchParams }: Props) {
               ctx.usuario.email === c.email ? (
                 <form method="post" action="/api/auth/convite">
                   <input type="hidden" name="token" value={token} />
-                  <button type="submit" className="botao w-full">
+                  <button type="submit" className="botao botao-primario w-full">
                     Aceitar e entrar na conta
                   </button>
                 </form>
@@ -69,7 +69,7 @@ export default async function Convite({ params, searchParams }: Props) {
                   <span className="rotulo">Senha (opcional: sem senha, você entra pelo link no e-mail)</span>
                   <input name="senha" type="password" minLength={8} autoComplete="new-password" className="campo" />
                 </label>
-                <button type="submit" className="botao w-full">
+                <button type="submit" className="botao botao-primario w-full">
                   Aceitar o convite
                 </button>
               </form>

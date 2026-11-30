@@ -122,7 +122,7 @@ export default async function Monitoradas({ searchParams }: Props) {
                   <FormAcao acao="/api/monitoradas">
                     <input type="hidden" name="acao" value="adicionar" />
                     <input type="hidden" name="codigo" value={l.codigoCaixa} />
-                    <button type="submit" className="botao">
+                    <button type="submit" className="botao botao-primario">
                       Monitorar
                     </button>
                   </FormAcao>

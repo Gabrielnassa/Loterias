@@ -39,7 +39,7 @@ export default async function Cadastro({ searchParams }: Props) {
             <span className="rotulo">Lotéricas (uma por linha: código=Nome)</span>
             <textarea name="lojas" required rows={3} className="campo font-mono text-sm" placeholder={'2894=Loja Centro\n21.001234-5=Loja Bairro'} />
           </label>
-          <button type="submit" className="botao w-full">
+          <button type="submit" className="botao botao-primario w-full">
             Criar conta
           </button>
         </form>

@@ -15,7 +15,7 @@ export async function QrDoSite({ slug, nome }: { slug: string; nome: string }) {
   if (!url) {
     return <p className="text-sm text-zinc-500">Defina RADAR_SITE_URL (o endereço do sistema) para gerar o QR code do site.</p>;
   }
-  const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0b1018', light: '#ffffff' } });
+  const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1c1c1a', light: '#ffffff' } });
   const arquivo = `qr-${slug}.svg`;
   return (
     <div className="flex flex-wrap items-center gap-5">

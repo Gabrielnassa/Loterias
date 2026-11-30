@@ -52,7 +52,7 @@ export default async function Entrar({ searchParams }: Props) {
             <span className="rotulo">E-mail</span>
             <input name="email" type="email" required autoComplete="email" className="campo" />
           </label>
-          <button type="submit" className="botao w-full">
+          <button type="submit" className="botao botao-primario w-full">
             Receber link de acesso no e-mail
           </button>
         </form>
@@ -68,7 +68,7 @@ export default async function Entrar({ searchParams }: Props) {
               <span className="rotulo">Senha</span>
               <input name="senha" type="password" required autoComplete="current-password" className="campo" />
             </label>
-            <button type="submit" className="botao w-full">
+            <button type="submit" className="botao botao-primario w-full">
               Entrar
             </button>
           </form>

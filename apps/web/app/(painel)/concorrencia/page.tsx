@@ -94,16 +94,16 @@ export default async function Concorrencia({ searchParams }: Props) {
           {r.locais.map((l) => {
             const meu = meuLocal && l.local.toLowerCase() === meuLocal.toLowerCase();
             return (
-              <details key={l.local} className={`group rounded-md ${meu ? 'bg-sky-50 dark:bg-[#b8ef3d]/[0.05]' : ''}`}>
+              <details key={l.local} className={`group rounded-md ${meu ? 'bg-sky-50 dark:bg-sky-400/[0.05]' : ''}`}>
                 <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))] items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40">
                   <span className="min-w-0">
                     <span className="flex items-center gap-2 font-medium">
                       <span aria-hidden className="text-zinc-400 transition-transform group-open:rotate-90">›</span>
                       <span className="truncate">{l.local}</span>
-                      {meu ? <span className="rounded bg-sky-600 px-1 text-[10px] font-semibold uppercase text-white dark:bg-[#b8ef3d] dark:text-zinc-950">você</span> : null}
+                      {meu ? <span className="selo border-sky-600/30 bg-sky-50 text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-200">você</span> : null}
                     </span>
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                      <span className="block h-full rounded-full bg-sky-600 dark:bg-[#b8ef3d]" style={{ width: `${((l.participacoes / max) * 100).toFixed(1)}%` }} />
+                      <span className="block h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: `${((l.participacoes / max) * 100).toFixed(1)}%` }} />
                     </span>
                   </span>
                   <span className="tabular text-right">

@@ -73,7 +73,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                 ))}
                 <span className="absolute inset-y-0 left-0 bg-emerald-500/30" style={{ width: `${(Math.min(2, r.totalPaginas) / Math.max(1, r.totalPaginas)) * 100}%`, minWidth: 6 }} title="zona quente: págs. 1 e 2" />
                 {r.meus.map((b) => (
-                  <span key={b.id} className="absolute inset-y-0 w-1 bg-sky-600 dark:bg-[#b8ef3d]" style={{ left: `calc(${((b.pagina - 0.5) / Math.max(1, r.totalPaginas)) * 100}% - 2px)` }} title={`seu bolão: pág. ${b.pagina} (${b.fila}ª fila)`} />
+                  <span key={b.id} className="absolute inset-y-0 w-1 bg-sky-600 dark:bg-sky-400" style={{ left: `calc(${((b.pagina - 0.5) / Math.max(1, r.totalPaginas)) * 100}% - 2px)` }} title={`seu bolão: pág. ${b.pagina} (${b.fila}ª fila)`} />
                 ))}
               </div>
               <div className="flex flex-wrap gap-x-4 text-xs text-zinc-500">
@@ -82,7 +82,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                   zona quente (págs. 1–2)
                 </span>
                 <span>
-                  <span className="mr-1 inline-block size-2 bg-sky-600 dark:bg-[#b8ef3d]" />
+                  <span className="mr-1 inline-block size-2 bg-sky-600 dark:bg-sky-400" />
                   seus bolões: {r.meus.map((b) => `pág. ${b.pagina}`).join(', ') || '—'}
                 </span>
                 {r.filas.slice(0, 3).map((f) => (

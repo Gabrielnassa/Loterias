@@ -12,8 +12,8 @@
     "pacote": "pnpm run build && bash scripts/empacotar.sh"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.0",
-    "@fontsource-variable/martian-mono": "^5.3.0",
+    "@fontsource-variable/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
     "@radar/avisos": "workspace:*",
     "@radar/core": "workspace:*",
     "@radar/web": "workspace:*",

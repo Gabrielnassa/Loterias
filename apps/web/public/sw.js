@@ -7,7 +7,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 const SEM_CONEXAO =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sem conexão</title>' +
-  '<body style="font-family:system-ui,sans-serif;padding:2rem;background:#0c1a2b;color:#e2e8f0"><h1>Sem conexão</h1>' +
+  '<body style="font-family:system-ui,sans-serif;padding:2rem;background:#f8f8f6;color:#1c1c1a"><h1>Sem conexão</h1>' +
   '<p>O Radar Lotérico precisa de internet para ler a vitrine. Tente de novo em instantes.</p></body>';
 
 self.addEventListener('fetch', (e) => {

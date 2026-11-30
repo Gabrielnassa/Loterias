@@ -93,7 +93,7 @@ export default async function Equipe({ searchParams }: Props) {
               <span className="rotulo">Franquia (R$)</span>
               <input name="franquia" inputMode="decimal" defaultValue="8000" className="campo w-28" />
             </label>
-            <button type="submit" className="botao">
+            <button type="submit" className="botao botao-primario">
               Adicionar ou atualizar
             </button>
           </FormAcao>
@@ -135,7 +135,7 @@ export default async function Equipe({ searchParams }: Props) {
                     </label>
                     <EscolherTelas marcadas={m.telas} />
                     <EscolherLojas lojas={p.lojas} marcadas={m.lojas} />
-                    <button type="submit" className="botao">
+                    <button type="submit" className="botao botao-primario">
                       Salvar
                     </button>
                   </FormAcao>
@@ -181,7 +181,7 @@ export default async function Equipe({ searchParams }: Props) {
                 <EscolherLojas lojas={p.lojas} />
               </div>
             </details>
-            <button type="submit" className="botao">
+            <button type="submit" className="botao botao-primario">
               Enviar convite
             </button>
             <p className="text-xs text-zinc-500">O convite vale 7 dias. Também dá para copiar o link e mandar pelo WhatsApp.</p>
@@ -259,7 +259,7 @@ export default async function Equipe({ searchParams }: Props) {
               <span className="rotulo">Nome da chave</span>
               <input name="nome" placeholder="Site WordPress" className="campo w-56" />
             </label>
-            <button type="submit" className="botao">
+            <button type="submit" className="botao botao-primario">
               Criar chave
             </button>
           </FormAcao>
@@ -272,7 +272,7 @@ export default async function Equipe({ searchParams }: Props) {
           <FormAcao acao="/api/equipe" className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="acao" value="renomear" />
             <input name="nome" defaultValue={p.conta.nome} required minLength={2} className="campo w-72" />
-            <button type="submit" className="botao">
+            <button type="submit" className="botao botao-primario">
               Salvar
             </button>
           </FormAcao>

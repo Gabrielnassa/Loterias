@@ -88,16 +88,16 @@ export function PaletaComandos({ aberta, fechar, grupos, buscarLotericas }: { ab
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-zinc-950/55 px-3 pt-[11vh] backdrop-blur-[3px]" onMouseDown={fechar} role="presentation">
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-zinc-950/35 px-3 pt-[12vh]" onMouseDown={fechar} role="presentation">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Buscar tela ou lotérica"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl animate-surgir overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-[0_30px_80px_-20px_rgb(0_0_0/0.5)] dark:border-zinc-700 dark:bg-zinc-900"
+        className="w-full max-w-xl animate-surgir overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-flutuante dark:border-zinc-700 dark:bg-zinc-900"
       >
         <div className="flex items-center gap-3 border-b border-zinc-200 px-4 dark:border-zinc-800">
-          <Icone nome="busca" className="size-[18px] text-sky-600 dark:text-sky-400" />
+          <Icone nome="busca" className="size-[18px] text-zinc-400" />
           <input
             ref={entrada}
             value={q}
@@ -122,7 +122,7 @@ export function PaletaComandos({ aberta, fechar, grupos, buscarLotericas }: { ab
             aria-controls="paleta-resultados"
             aria-activedescendant={resultados[sel] ? `paleta-${sel}` : undefined}
           />
-          <kbd className="rounded border border-zinc-300 px-1.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-700">Esc</kbd>
+          <kbd className="rounded border border-zinc-200 bg-zinc-50 px-1.5 text-[10.5px] text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800">Esc</kbd>
         </div>
         <ul id="paleta-resultados" role="listbox" className="max-h-[52vh] overflow-y-auto p-1.5">
           {resultados.length ? (
@@ -134,9 +134,9 @@ export function PaletaComandos({ aberta, fechar, grupos, buscarLotericas }: { ab
                 aria-selected={i === sel}
                 onMouseEnter={() => setSel(i)}
                 onClick={() => abrir(r)}
-                className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm ${i === sel ? 'bg-sky-50 text-zinc-900 dark:bg-sky-400/10 dark:text-white' : 'text-zinc-700 dark:text-zinc-300'}`}
+                className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm ${i === sel ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-white' : 'text-zinc-700 dark:text-zinc-300'}`}
               >
-                <span className={`inline-flex size-6 shrink-0 items-center justify-center rounded ${r.tipo === 'loterica' ? 'bg-zinc-900 text-[#b8ef3d] dark:bg-zinc-800' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>
+                <span className={`inline-flex size-6 shrink-0 items-center justify-center rounded ${r.tipo === 'loterica' ? 'bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>
                   <Icone nome={r.tipo === 'loterica' ? 'radar' : 'seta'} className="size-3.5" />
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">{r.titulo}</span>
@@ -148,7 +148,7 @@ export function PaletaComandos({ aberta, fechar, grupos, buscarLotericas }: { ab
             <li className="px-3 py-6 text-center text-sm text-zinc-500">Nada encontrado para “{q}”.</li>
           )}
         </ul>
-        <div className="flex gap-4 border-t border-zinc-200 px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:border-zinc-800">
+        <div className="flex gap-4 border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-[11.5px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
           <span>↑↓ escolher</span>
           <span>Enter abrir</span>
           <span>Ctrl K abre e fecha</span>

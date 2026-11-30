@@ -1,5 +1,6 @@
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource-variable/martian-mono/wdth.css';
+import '@fontsource-variable/ibm-plex-sans/wdth.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SCRIPT_MODO } from '@/lib/modo';

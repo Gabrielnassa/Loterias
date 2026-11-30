@@ -20,7 +20,7 @@ function Barra({ fracao, alerta = false }: { fracao: number; alerta?: boolean })
   const p = Math.max(0, Math.min(1, fracao));
   return (
     <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-      <span className={`block h-full rounded-full ${alerta ? 'bg-amber-500' : 'bg-sky-600 dark:bg-[#b8ef3d]'}`} style={{ width: `${(p * 100).toFixed(1)}%` }} />
+      <span className={`block h-full rounded-full ${alerta ? 'bg-amber-500' : 'bg-sky-600 dark:bg-sky-400'}`} style={{ width: `${(p * 100).toFixed(1)}%` }} />
     </span>
   );
 }
@@ -43,55 +43,54 @@ export default async function Inicio() {
 
   return (
     <div className="space-y-6">
-      {/* console: saudação, loja e a próxima abertura */}
-      <section className="relative overflow-hidden rounded-xl border border-zinc-800 bg-[#0b1018] p-5 text-zinc-100 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.6)] sm:p-6">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full border border-[#b8ef3d]/15">
-          <div className="absolute inset-10 rounded-full border border-[#b8ef3d]/15" />
-          <div className="absolute inset-20 rounded-full border border-[#b8ef3d]/20" />
-          <div className="absolute inset-0 animate-varredura rounded-full" style={{ background: 'conic-gradient(from 0deg, rgb(184 239 61 / 0.16), transparent 60deg)' }} />
+      {/* cabeçalho: saudação, loja e a próxima abertura */}
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div className="min-w-0">
+          <p className="text-[13px] capitalize text-zinc-500 dark:text-zinc-400">{fmtDataLonga(p.agora)}</p>
+          <h1 className="mt-1 text-[26px] leading-tight sm:text-[30px]">
+            {saudacao(p.agora)}
+            {nome ? `, ${nome}` : ''}
+          </h1>
+          {p.loja ? (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+              <Link className="font-medium text-zinc-900 underline-offset-[3px] hover:underline dark:text-zinc-100" href={`/lotericas/${p.loja.codigoCaixa}`}>
+                {p.loja.nome}
+              </Link>
+              {p.loja.cidade ? <span>{`${p.loja.cidade}/${p.loja.uf}`}</span> : null}
+              {h?.origem === 'vitrine' ? <span className="selo">estimativa pela vitrine</span> : null}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">Cadastre a sua lotérica na conta para ver os seus números aqui.</p>
+          )}
         </div>
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-zinc-500">{fmtDataLonga(p.agora)}</p>
-            <h1 className="mt-1 text-2xl sm:text-3xl">
-              {saudacao(p.agora)}
-              {nome ? `, ${nome}` : ''}.
-            </h1>
-            {p.loja ? (
-              <p className="mt-1 text-sm text-zinc-400">
-                <Link className="text-zinc-200 underline-offset-2 hover:underline" href={`/lotericas/${p.loja.codigoCaixa}`}>
-                  {p.loja.nome}
-                </Link>
-                {p.loja.cidade ? ` · ${p.loja.cidade}/${p.loja.uf}` : ''}
-                {h?.origem === 'vitrine' ? <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">estimativa pela vitrine</span> : null}
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-zinc-400">Cadastre a sua lotérica na conta para ver os seus números aqui.</p>
-            )}
+        <div className="cartao flex items-stretch gap-5 px-5 py-3.5">
+          <div>
+            <p className="rotulo">{p.abertura.emAndamento ? 'Abertura em andamento desde' : 'Próxima abertura'}</p>
+            <p className="visor mt-1 text-[26px] font-semibold leading-none">{fmtHora(p.abertura.t0).slice(0, 5)}</p>
           </div>
-          <div className="text-right">
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-500">{p.abertura.emAndamento ? 'abertura em andamento desde' : 'próxima abertura'}</p>
-            <p className="visor text-3xl font-semibold text-[#b8ef3d]">{fmtHora(p.abertura.t0).slice(0, 5)}</p>
-            <div className="text-zinc-300 [&_span]:text-base">
+          <span aria-hidden className="w-px bg-zinc-200 dark:bg-zinc-800" />
+          <div>
+            <p className="rotulo">{p.abertura.emAndamento ? 'Acompanhe' : 'Faltam'}</p>
+            <div className="mt-1 leading-none [&_.visor]:text-[26px]">
               {p.abertura.emAndamento ? (
-                <Link href="/ao-vivo" className="text-sm underline-offset-2 hover:underline">
-                  acompanhar ao vivo
+                <Link href="/ao-vivo" className="link text-base">
+                  ao vivo
                 </Link>
               ) : (
-                <Contagem alvo={p.abertura.t0.toISOString()} rotulo="faltam" alertaEm={2 * 60_000} />
+                <Contagem alvo={p.abertura.t0.toISOString()} alertaEm={2 * 60_000} />
               )}
             </div>
           </div>
         </div>
-        {p.especial ? (
-          <Link href={p.especial.href} className="relative mt-5 flex items-center justify-between gap-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100 hover:bg-amber-400/15">
-            <span>
-              <strong>{p.especial.nome}</strong> em {p.especial.dias === 0 ? 'hoje' : `${p.especial.dias} ${p.especial.dias === 1 ? 'dia' : 'dias'}`} (31/12): filas, prêmio e contagem regressiva
-            </span>
-            <span aria-hidden>→</span>
-          </Link>
-        ) : null}
-      </section>
+      </header>
+      {p.especial ? (
+        <Link href={p.especial.href} className="group flex items-center justify-between gap-3 rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 transition-colors hover:border-amber-300 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
+          <span>
+            <strong className="font-semibold">{p.especial.nome}</strong> em {p.especial.dias === 0 ? 'hoje' : `${p.especial.dias} ${p.especial.dias === 1 ? 'dia' : 'dias'}`} (31/12): filas, prêmio e contagem regressiva
+          </span>
+          <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+        </Link>
+      ) : null}
 
       {/* a sua lotérica hoje */}
       {h ? (
@@ -189,12 +188,12 @@ export default async function Inicio() {
             <ul className="space-y-2.5">
               {p.mercado.slice(0, 6).map((c) => (
                 <li key={c.concurso.chave}>
-                  <Link href={`/mercado?concurso=${encodeURIComponent(c.concurso.chave)}`} className="group block rounded-md border border-zinc-200 px-3 py-2 transition-colors hover:border-sky-600/40 dark:border-zinc-800 dark:hover:border-[#b8ef3d]/30">
+                  <Link href={`/mercado?concurso=${encodeURIComponent(c.concurso.chave)}`} className="group block rounded-lg border border-zinc-200 px-3 py-2.5 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-sm font-medium">
                         {NOME_MODALIDADE[c.concurso.modalidade]} <span className="tabular text-xs text-zinc-500">{c.concurso.concurso}</span>
                       </span>
-                      <span className="visor text-sm">{fmtMoeda(c.retrato.valor)}</span>
+                      <span className="visor text-sm font-medium">{fmtMoeda(c.retrato.valor)}</span>
                     </div>
                     <div className="mt-0.5 flex justify-between gap-2 text-xs text-zinc-500">
                       <span>
@@ -228,7 +227,7 @@ export default async function Inicio() {
                 <li key={s.modalidade} className="flex items-baseline justify-between gap-2 py-1.5">
                   <span>
                     {NOME_MODALIDADE[s.modalidade]}
-                    {s.especial ? <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-semibold uppercase text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">{s.especial}</span> : null}
+                    {s.especial ? <span className="selo ml-1.5 border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">{s.especial}</span> : null}
                   </span>
                   <span className="tabular text-xs text-zinc-500">
                     sorteio {fmtHora(s.sorteioEm).slice(0, 5)} · abre {fmtHora(s.aberturaEm).slice(0, 5)}
@@ -264,7 +263,7 @@ export default async function Inicio() {
             <ul className="space-y-1 text-sm">
               {p.site.itens.map(([t, ok]) => (
                 <li key={t} className="flex items-center gap-2">
-                  <span aria-hidden className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] font-bold ${ok ? 'bg-sky-600 text-white dark:bg-[#b8ef3d] dark:text-zinc-950' : 'border border-zinc-300 dark:border-zinc-600'}`}>
+                  <span aria-hidden className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-950' : 'border border-zinc-300 dark:border-zinc-600'}`}>
                     {ok ? '✓' : ''}
                   </span>
                   <span className={ok ? '' : 'text-zinc-500'}>{t}</span>
@@ -279,9 +278,9 @@ export default async function Inicio() {
           <ul className="grid grid-cols-2 gap-2">
             {ATALHOS.map(([href, t, d]) => (
               <li key={href}>
-                <Link href={href} className="block h-full rounded-md border border-zinc-200 px-2.5 py-2 transition-colors hover:border-sky-600/40 hover:bg-sky-50/50 dark:border-zinc-800 dark:hover:border-[#b8ef3d]/30 dark:hover:bg-white/[0.02]">
+                <Link href={href} className="block h-full rounded-lg border border-zinc-200 px-3 py-2.5 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50">
                   <span className="block text-sm font-medium">{t}</span>
-                  <span className="block text-[11px] leading-snug text-zinc-500">{d}</span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">{d}</span>
                 </Link>
               </li>
             ))}
@@ -320,7 +319,7 @@ export default async function Inicio() {
               </thead>
               <tbody>
                 {ranking.linhas.slice(0, 8).map((l) => (
-                  <tr key={l.loterica.codigoCaixa} className={p.loja?.codigoCaixa === l.loterica.codigoCaixa ? 'bg-sky-50 dark:bg-[#b8ef3d]/[0.06]' : ''}>
+                  <tr key={l.loterica.codigoCaixa} className={p.loja?.codigoCaixa === l.loterica.codigoCaixa ? 'bg-sky-50/70 dark:bg-sky-400/[0.07]' : ''}>
                     <td className="tabular text-zinc-500">{l.posicao}</td>
                     <td>
                       <Link className="link" href={`/lotericas/${l.loterica.codigoCaixa}`}>

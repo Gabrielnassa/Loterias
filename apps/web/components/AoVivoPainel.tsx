@@ -60,7 +60,7 @@ export function AoVivoPainel({ uf, destaque, inicial }: { uf: string; destaque: 
           <div className="tabular mt-1 text-lg font-semibold">{d.linhas.length}</div>
           <div className="text-xs text-zinc-500">{d.total} no Brasil</div>
         </div>
-        <div className={`cartao ${minha ? 'ring-2 ring-sky-500' : ''}`}>
+        <div className={`cartao ${minha ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}>
           <div className="rotulo">Sua posição</div>
           <div className="tabular mt-1 text-lg font-semibold">{minha ? `${minha.ordem}º a chegar` : 'ainda não entrou'}</div>
           <div className="text-xs text-zinc-500">{minha ? `${minha.posUf}º na UF · pág. ${minha.paginaUf} · ${fmtAtraso(minha.atrasoS)}` : ''}</div>

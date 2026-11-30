@@ -53,7 +53,7 @@ export default async function Caixas({ searchParams }: Props) {
               <span className="rotulo">Dia</span>
               <input type="date" name="dia" defaultValue={p.dia} max={p.hoje} className="campo" />
             </label>
-            <button type="submit" className="botao">
+            <button type="submit" className="botao botao-primario">
               Abrir
             </button>
           </form>
@@ -99,7 +99,7 @@ export default async function Caixas({ searchParams }: Props) {
                   Esperado na gaveta: {fmtMoeda(c.resumo.esperado)} · diferença {fmtMoeda(c.resumo.diferenca)}
                 </p>
               ) : null}
-              <button type="submit" className="botao">
+              <button type="submit" className="botao botao-primario">
                 {c.fechamento ? 'Atualizar fechamento' : 'Fechar o caixa'}
               </button>
             </FormAcao>
@@ -133,7 +133,7 @@ export default async function Caixas({ searchParams }: Props) {
               <span className="rotulo">Guia / lacre</span>
               <input name="guia" className="campo w-28" />
             </label>
-            <button type="submit" className="botao">
+            <button type="submit" className="botao botao-primario">
               Registrar
             </button>
           </FormAcao>
@@ -235,7 +235,7 @@ export default async function Caixas({ searchParams }: Props) {
               <option value="extra">Caixa extra (ex.: Federal)</option>
             </select>
           </label>
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             Adicionar
           </button>
         </FormAcao>

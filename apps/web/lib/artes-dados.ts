@@ -85,7 +85,7 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
     // o domínio próprio do site, senão o endereço do sistema + slug; sem nenhum, um endereço de exemplo
     const base = process.env.RADAR_SITE_URL?.replace(/\/+$/, '');
     const url = site?.dominio ? `https://${site.dominio}` : base && site ? `${base}/${site.slug}` : `https://radar.exemplo.com.br/${site?.slug ?? 'sua-loterica'}`;
-    const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b1018', light: '#ffffff' } });
+    const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1c1c1a', light: '#ffffff' } });
     return { demonstracao: !(site?.dominio || base), no: arteAdesivo({ url, qrSvg }, marca) };
   }
   if (tipo === 'story') {

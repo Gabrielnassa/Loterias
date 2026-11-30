@@ -25,9 +25,9 @@ export function AlternarLetra({ className = '' }: { className?: string }) {
       onClick={trocar}
       title={`${NOME_TAMANHO_LETRA[t]}. Clique para ${NOME_TAMANHO_LETRA[proximoTamanhoLetra(t)].toLowerCase()}.`}
       aria-label={`Tamanho da letra: ${NOME_TAMANHO_LETRA[t].toLowerCase()}`}
-      className={`inline-flex h-8 items-center rounded-md border border-zinc-300 px-2 text-xs font-bold dark:border-zinc-700 ${className}`}
+      className={`inline-flex size-9 items-center justify-center rounded-md text-[13px] font-semibold text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white ${className}`}
     >
-      A<span className="text-[10px]">{t === 'normal' ? '+' : t === 'grande' ? '++' : '−'}</span>
+      A<span className="text-[10px] font-medium">{t === 'normal' ? '+' : t === 'grande' ? '++' : '−'}</span>
     </button>
   );
 }

@@ -210,7 +210,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
             <textarea name="sobre" defaultValue={site.sobre ?? ''} rows={3} className="campo" disabled={!editavel} />
           </label>
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-            <button className="botao" type="submit" disabled={!editavel}>
+            <button className="botao botao-primario" type="submit" disabled={!editavel}>
               Salvar
             </button>
             {textoHorarios(site.horarios) ? (
@@ -236,7 +236,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           <form method="post" encType="multipart/form-data" action={`/api/minha/site?loja=${loja.codigoCaixa}`} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="acao" value="logo" />
             <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" disabled={!editavel} />
-            <button className="botao" type="submit" disabled={!editavel}>
+            <button className="botao botao-primario" type="submit" disabled={!editavel}>
               Enviar
             </button>
           </form>
@@ -295,7 +295,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           ) : (
             <p className="text-sm text-zinc-500">Nenhum bolão seu à venda agora.</p>
           )}
-          <button className="botao" type="submit" disabled={!editavel}>
+          <button className="botao botao-primario" type="submit" disabled={!editavel}>
             Salvar
           </button>
         </form>
@@ -343,7 +343,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
                 Declaro que este bolão foi registrado no terminal da CAIXA da lotérica (não é bolão informal).
               </label>
               <div>
-                <button className="botao" type="submit">
+                <button className="botao botao-primario" type="submit">
                   Colocar no site
                 </button>
               </div>

@@ -253,3 +253,16 @@ virava 500 (agora "sem campos" e 400 pela validação); id mal formado (não UUI
 fechava a conexão; Sugestões demoravam ~4 s por acesso (cache de 10 min por loja). O coletor rodou contra o banco sem
 erro (alertas despachados). A API de resultados da CAIXA responde 403 para IPs de fora do Brasil: o VPS precisa ficar
 no Brasil (anotado em `docs/producao.md` e `VARIAVEIS.md`).
+
+## Sessão 11 (30/11/2026) — redesenho visual inteiro
+
+Pedido do Gabriel: o visual "tinha cara de IA". Refeito com identidade própria (nada copiado de concorrente):
+neutros areia com painéis brancos, tinta quase preta, azul-petróleo de destaque (as escalas `zinc` e `sky` do
+Tailwind foram redefinidas em `globals.css`, então todas as telas herdaram) e ocre só na marca. Fontes trocadas de
+Archivo/Martian Mono para IBM Plex Sans (números tabulares em tudo) e Plex Mono só em códigos. Saíram a caixa-alta
+com espaçamento largo, os números em fonte mono, o papel milimetrado, o brilho verde e a varredura girando. Menu
+lateral claro com o caminho da tela no topo (inclusive telas fora do menu), botão escuro para a ação principal de
+cada formulário (`.botao-primario`), selos (`.selo`), Início com cabeçalho limpo e a próxima abertura num cartão,
+telas de acesso com a marca nova, site público com os 3 temas refeitos (cartões com barra de cotas vendidas, números
+do topo em grade, selo de "aberto agora"). Marca nova (anéis de radar + eco em ocre) e ícones do PWA regenerados
+(web e demo). Modo "Analista" passou a se chamar "Completo".

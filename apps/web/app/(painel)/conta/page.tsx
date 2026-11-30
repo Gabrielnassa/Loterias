@@ -55,7 +55,7 @@ export default async function MinhaConta({ searchParams }: Props) {
             <span className="rotulo">Nome</span>
             <input name="nome" defaultValue={ctx.usuario.nome} required minLength={2} className="campo w-72" />
           </label>
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             Salvar
           </button>
         </FormAcao>
@@ -75,7 +75,7 @@ export default async function MinhaConta({ searchParams }: Props) {
             <span className="rotulo">Nova senha (8+ com letras e números)</span>
             <input name="nova" type="password" required minLength={8} autoComplete="new-password" className="campo w-56" />
           </label>
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             Salvar senha
           </button>
         </FormAcao>
@@ -131,7 +131,7 @@ export default async function MinhaConta({ searchParams }: Props) {
             <span className="rotulo">Nome da lotérica</span>
             <input name="nome_loja" className="campo w-56" />
           </label>
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             Criar
           </button>
         </FormAcao>

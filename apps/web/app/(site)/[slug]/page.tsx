@@ -112,29 +112,33 @@ export default async function SitePublico({ params, searchParams }: Props) {
       <PortaIdade slug={slug} nome={l.nome} />
       <Carrinho slug={slug} nome={l.nome} whatsapp={canais.whatsapp ? site.whatsapp : null}>
         {site.aviso ? (
-          <div className="px-4 py-2 text-center text-sm font-semibold" style={{ background: 'var(--s-destaque)', color: 'var(--s-destaque-texto)' }} role="note">
+          <div className="px-4 py-2.5 text-center text-sm font-medium" style={{ background: 'var(--s-destaque)', color: 'var(--s-destaque-texto)' }} role="note">
             {site.aviso}
           </div>
         ) : null}
-        <header className="mx-auto max-w-5xl space-y-3 px-4 pb-4 pt-8">
-          <div className="flex items-center gap-3">
+        <header className="mx-auto max-w-5xl space-y-5 px-4 pb-6 pt-10 sm:pt-14">
+          <div className="flex items-center gap-4">
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={logo} alt={`Logo da ${l.nome}`} className="size-16 shrink-0 rounded-lg object-contain" />
+              <img src={logo} alt={`Logo da ${l.nome}`} className="size-16 shrink-0 rounded-xl object-contain" style={{ background: 'var(--s-cartao)', border: '1px solid var(--s-borda)' }} />
             ) : null}
-            <h1 className="text-3xl font-bold">{l.nome}</h1>
+            <div className="min-w-0">
+              <h1 className="text-[28px] font-semibold leading-tight sm:text-[36px]">{l.nome}</h1>
+              <p className="site-suave mt-1">
+                {site.endereco ?? `${l.bairro ? `${l.bairro}, ` : ''}${l.cidade}/${l.uf}`}
+                {horarioTexto ? ` · ${horarioTexto}` : ''}
+              </p>
+            </div>
           </div>
-          <p className="site-suave">
-            {site.endereco ?? `${l.bairro ? `${l.bairro}, ` : ''}${l.cidade}/${l.uf}`}
-            {horarioTexto ? ` · ${horarioTexto}` : ''}
-          </p>
           {estado ? (
-            <p className="text-sm font-semibold">
-              <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: estado.aberto ? '#16a34a' : '#9ca3af' }} />
-              {estado.texto}
+            <p>
+              <span className="site-selo">
+                <span className="inline-block size-2 rounded-full" style={{ background: estado.aberto ? '#16a34a' : '#a09f98' }} />
+                {estado.texto}
+              </span>
             </p>
           ) : null}
-          {site.sobre ? <p className="max-w-2xl">{site.sobre}</p> : null}
+          {site.sobre ? <p className="max-w-2xl text-[15.5px] leading-relaxed">{site.sobre}</p> : null}
           <div className="flex flex-wrap gap-2">
             {zap ? (
               <LinkRastreado slug={slug} tipo="whatsapp" href={zap} className="site-botao">
@@ -157,27 +161,27 @@ export default async function SitePublico({ params, searchParams }: Props) {
               </a>
             ) : null}
           </div>
-          <div className="site-cartao grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
-            <div>
-              <div className="site-suave text-xs">Bolões à venda</div>
-              <div className="text-2xl font-bold">{todos.length}</div>
+          <dl className="site-cartao grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-4" style={{ background: 'var(--s-borda)' }}>
+            {(
+              [
+                ['Bolões à venda', String(todos.length)],
+                ['Cotas livres', String(cotasLivres)],
+                ['Cotas a partir de', menorCota === null ? '—' : fmtMoeda(menorCota)],
+              ] as const
+            ).map(([t, v]) => (
+              <div key={t} className="px-4 py-3.5" style={{ background: 'var(--s-cartao)' }}>
+                <dt className="site-suave text-[13px]">{t}</dt>
+                <dd className="mt-1 text-[22px] font-semibold leading-none">{v}</dd>
+              </div>
+            ))}
+            <div className="px-4 py-3.5" style={{ background: 'var(--s-cartao)' }}>
+              <dt className="site-suave text-[13px]">Próximo fechamento</dt>
+              <dd className="mt-1 leading-none [&_.visor]:!text-[22px]">{proximoFechamento ? <Contagem alvo={proximoFechamento.toISOString()} /> : '—'}</dd>
             </div>
-            <div>
-              <div className="site-suave text-xs">Cotas livres</div>
-              <div className="text-2xl font-bold">{cotasLivres}</div>
-            </div>
-            <div>
-              <div className="site-suave text-xs">Cotas a partir de</div>
-              <div className="text-2xl font-bold">{menorCota === null ? '—' : fmtMoeda(menorCota)}</div>
-            </div>
-            <div>
-              <div className="site-suave text-xs">Próximo fechamento</div>
-              <div className="font-bold [&_span]:!text-lg">{proximoFechamento ? <Contagem alvo={proximoFechamento.toISOString()} /> : '—'}</div>
-            </div>
-          </div>
+          </dl>
           {saiuAqui.length ? (
-            <section className="site-cartao space-y-2 p-4" style={{ borderColor: 'var(--s-destaque)', borderWidth: 2 }} aria-label="Saiu aqui">
-              <div className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--s-destaque)' }}>
+            <section className="site-cartao space-y-2 p-4" style={{ borderColor: 'var(--s-destaque)' }} aria-label="Saiu aqui">
+              <div className="text-sm font-semibold" style={{ color: 'var(--s-destaque)' }}>
                 Saiu aqui!
               </div>
               <ul className="space-y-1">
@@ -192,7 +196,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
                         {p.ganhadores > 1 ? ` · ${p.ganhadores} ganhadores` : ''}
                       </span>
                     </span>
-                    {p.valor ? <span className="text-lg font-bold">{fmtMoeda(p.valor)}</span> : null}
+                    {p.valor ? <span className="text-lg font-semibold">{fmtMoeda(p.valor)}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -202,10 +206,10 @@ export default async function SitePublico({ params, searchParams }: Props) {
           {especial ? (
             <div className="site-cartao flex flex-wrap items-center justify-between gap-3 p-4" style={{ borderColor: 'var(--s-destaque)' }}>
               <div>
-                <div className="font-bold">{especial.nome}: sorteio em 31/12</div>
+                <div className="font-semibold">{especial.nome}: sorteio em 31/12</div>
                 <div className="site-suave text-sm">Garanta a sua cota antes que acabe.</div>
               </div>
-              <div className="font-bold [&_span]:!text-xl">
+              <div className="[&_.visor]:!text-xl">
                 <Contagem alvo={noDiaSP(especial.dia, 20, 0).toISOString()} />
               </div>
               <a className="site-botao" href={`/${slug}?loteria=mega-sena#boloes`}>
@@ -215,8 +219,9 @@ export default async function SitePublico({ params, searchParams }: Props) {
           ) : null}
         </header>
         <main id="boloes" className="mx-auto max-w-5xl space-y-4 px-4 pb-40">
+          <h2 className="pt-2 text-xl font-semibold">Bolões à venda</h2>
           {chavePush ? <AvisoBolaoNovo slug={slug} chavePublica={chavePush} /> : null}
-          <form method="get" className="site-cartao flex flex-wrap items-end gap-3 p-3">
+          <form method="get" className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">
               <span className="site-suave">Loteria</span>
               <select name="loteria" defaultValue={sp.loteria ?? ''} className="site-campo">
@@ -255,21 +260,36 @@ export default async function SitePublico({ params, searchParams }: Props) {
           {boloes.length === 0 ? <p className="site-cartao site-suave p-6 text-center">Nenhum bolão à venda agora com esses filtros. Fale com a lotérica pelo WhatsApp.</p> : null}
           <div className="grid gap-3 md:grid-cols-2">
             {boloes.map((b) => (
-              <article key={b.id} className="site-cartao space-y-2 p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-lg font-semibold">
-                    <span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: MODALIDADES[b.modalidade].cor }} />
-                    {b.nomeModalidade} {b.concurso}
-                  </h2>
-                  <span className="text-xl font-bold tabular">
-                    {fmtMoeda(b.valorCota)}
-                    <span className="site-suave text-xs font-normal"> /cota</span>
+              <article key={b.id} className="site-cartao flex flex-col gap-3 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="flex items-center gap-2 text-[17px] font-semibold">
+                      <span className="inline-block size-2.5 shrink-0 rounded-full" style={{ background: MODALIDADES[b.modalidade].cor }} />
+                      {b.nomeModalidade}
+                    </h3>
+                    <p className="site-suave text-[13px]">
+                      Concurso {b.concurso}
+                      {b.fechaEm ? ` · até ${fmtDataLonga(b.fechaEm).slice(0, 10)} ${fmtHora(b.fechaEm).slice(0, 5)}` : ''}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[22px] font-semibold leading-none">{fmtMoeda(b.valorCota)}</span>
+                    <span className="site-suave text-xs">por cota</span>
                   </span>
                 </div>
-                <p className="site-suave text-sm">
-                  {b.jogos} {b.jogos > 1 ? 'jogos' : 'jogo'} de {b.dezenas} números · restam {fmtInt(b.disponiveis)} de {fmtInt(b.cotasTotal)} cotas
-                  {b.fechaEm ? ` · até ${fmtDataLonga(b.fechaEm).slice(0, 10)} ${fmtHora(b.fechaEm).slice(0, 5)}` : ''}
-                </p>
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[13px]">
+                    <span>
+                      {b.jogos} {b.jogos > 1 ? 'jogos' : 'jogo'} de {b.dezenas} números
+                    </span>
+                    <span className="site-suave">
+                      restam {fmtInt(b.disponiveis)} de {fmtInt(b.cotasTotal)}
+                    </span>
+                  </div>
+                  <span className="site-trilho" aria-hidden>
+                    <span style={{ width: `${b.cotasTotal ? Math.round(((b.cotasTotal - b.disponiveis) / b.cotasTotal) * 100) : 0}%` }} />
+                  </span>
+                </div>
                 {b.chance.principalUmEm ? (
                   <p className="text-sm">
                     Chance do prêmio principal: <strong>1 em {fmtInt(b.chance.principalUmEm)}</strong>
@@ -286,7 +306,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
                     </ol>
                   </details>
                 ) : null}
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="mt-auto flex flex-wrap gap-2 pt-1">
                   {canais.whatsapp ? <BotaoAdicionar id={b.id} modalidade={b.nomeModalidade} concurso={b.concurso} formato={b.formato} valorCota={b.valorCota} max={b.disponiveis} /> : null}
                   {canais.caixa ? (
                     <LinkRastreado slug={slug} tipo="caixa" bolaoId={b.id} href={site.linkCaixa} className={canais.whatsapp ? 'site-botao-linha' : 'site-botao'}>
@@ -299,16 +319,16 @@ export default async function SitePublico({ params, searchParams }: Props) {
           </div>
           {balcao.length ? (
             <section className="space-y-3 pt-6">
-              <h2 className="text-xl font-bold">Bolões para reservar na loja</h2>
+              <h2 className="text-xl font-semibold">Bolões para reservar na loja</h2>
               <p className="site-suave text-sm">Bolões registrados no terminal da lotérica. Reserve pelo WhatsApp: a cota só fica garantida depois da confirmação da loja, e o pagamento é feito na lotérica.</p>
               <div className="grid gap-3 md:grid-cols-2">
                 {balcao.map((b) => (
-                  <article key={`balcao-${b.id}`} className="site-cartao space-y-2 p-4">
+                  <article key={`balcao-${b.id}`} className="site-cartao space-y-2 p-5">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-lg font-bold">
+                      <span className="text-lg font-semibold">
                         {b.nomeModalidade} {b.concurso}
                       </span>
-                      <span className="text-lg font-bold">
+                      <span className="text-lg font-semibold">
                         {fmtMoeda(b.valorCota)}
                         <span className="site-suave text-xs font-normal"> /cota</span>
                       </span>
@@ -331,14 +351,14 @@ export default async function SitePublico({ params, searchParams }: Props) {
 
           {premiados.length ? (
             <section className="space-y-3 pt-6">
-              <h2 className="text-xl font-bold">Bolões premiados aqui</h2>
+              <h2 className="text-xl font-semibold">Bolões premiados aqui</h2>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {premiados.map((p) => (
                   <article key={`${p.modalidade}${p.concurso}${p.premio}`} className="site-cartao space-y-1 p-4">
-                    <div className="font-bold">
+                    <div className="font-semibold">
                       {NOME_MODALIDADE[p.modalidade]} {p.concurso}
                     </div>
-                    <div className="text-2xl font-bold" style={{ color: 'var(--s-destaque)' }}>
+                    <div className="text-2xl font-semibold" style={{ color: 'var(--s-destaque)' }}>
                       {fmtMoeda(p.premio)}
                     </div>
                     <div className="site-suave text-xs">{p.faixas.join(' · ')}</div>
@@ -350,18 +370,18 @@ export default async function SitePublico({ params, searchParams }: Props) {
 
           <div className="grid gap-4 pt-6 md:grid-cols-2">
             {resultados.length ? (
-              <section className="site-cartao space-y-3 p-4">
-                <h2 className="text-lg font-bold">Confira seu jogo</h2>
+              <section className="site-cartao space-y-3 p-5">
+                <h2 className="text-lg font-semibold">Confira seu jogo</h2>
                 <ConfiraJogo slug={slug} resultados={resultados.map((r) => ({ ...r, nome: NOME_MODALIDADE[r.modalidade] ?? r.modalidade }))} />
               </section>
             ) : null}
-            <section className="site-cartao space-y-3 p-4">
-              <h2 className="text-lg font-bold">Palpite da sorte</h2>
+            <section className="site-cartao space-y-3 p-5">
+              <h2 className="text-lg font-semibold">Palpite da sorte</h2>
               <PalpiteSorte opcoes={opcoesPalpite} />
             </section>
           </div>
 
-          <footer className="site-suave space-y-1 pt-8 text-xs">
+          <footer className="site-suave mt-6 space-y-1.5 border-t pt-6 text-xs leading-relaxed" style={{ borderColor: 'var(--s-borda)' }}>
             <p>Bolões oficiais das Loterias CAIXA. O valor da cota inclui a tarifa de serviço de até 35%. Chances pelas tabelas oficiais (aproximadas para vários jogos).</p>
             <p>
               {canais.whatsapp ? 'Reserva pelo WhatsApp: a cota só fica garantida depois que a lotérica confirma. ' : ''}
@@ -391,7 +411,7 @@ function SiteEmPausa({ nome, whatsapp, tema }: { nome: string; whatsapp: string 
   return (
     <div className="site flex min-h-screen items-center justify-center p-6" data-tema={tema}>
       <div className="site-cartao max-w-md space-y-3 p-6 text-center">
-        <h1 className="text-2xl font-bold">{nome}</h1>
+        <h1 className="text-2xl font-semibold">{nome}</h1>
         <p className="site-suave">O site está em pausa no momento. Para bolões e informações, fale com a lotérica.</p>
         {whatsapp ? (
           <a className="site-botao inline-block" href={linkWhatsapp(whatsapp, `Olá, ${nome}!`)} target="_blank" rel="noopener noreferrer">

@@ -26,11 +26,11 @@ export function AlternarVisao() {
       type="button"
       onClick={trocar}
       aria-pressed={resumo}
-      title={resumo ? 'Modo resumo: só os números principais. Clique para ver tudo (modo analista).' : 'Modo analista: tudo à vista. Clique para o modo resumo.'}
-      className="hidden items-center rounded-md border border-zinc-300 p-0.5 text-[11px] font-semibold uppercase tracking-wider sm:inline-flex dark:border-zinc-700"
+      title={resumo ? 'Modo resumo: só os números principais. Clique para ver tudo (modo completo).' : 'Modo completo: tudo à vista. Clique para o modo resumo.'}
+      className="hidden h-9 items-center rounded-md bg-zinc-200/60 p-[3px] text-[12.5px] font-medium sm:inline-flex dark:bg-zinc-800/70"
     >
-      <span className={`rounded px-2 py-1 ${resumo ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-500'}`}>Resumo</span>
-      <span className={`rounded px-2 py-1 ${!resumo ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-500'}`}>Analista</span>
+      <span className={`flex h-full items-center rounded-[5px] px-2.5 transition-colors ${resumo ? 'bg-white text-zinc-900 shadow-painel dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 dark:text-zinc-400'}`}>Resumo</span>
+      <span className={`flex h-full items-center rounded-[5px] px-2.5 transition-colors ${!resumo ? 'bg-white text-zinc-900 shadow-painel dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 dark:text-zinc-400'}`}>Completo</span>
     </button>
   );
 }

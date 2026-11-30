@@ -168,7 +168,7 @@ export default async function Financeiro({ searchParams }: Props) {
                 <span className="rotulo">Dia</span>
                 <input name="dia_vencimento" required type="number" min={1} max={31} defaultValue={10} className="campo w-16" />
               </label>
-              <button type="submit" className="botao">
+              <button type="submit" className="botao botao-primario">
                 Salvar
               </button>
             </FormAcao>
@@ -246,7 +246,7 @@ export default async function Financeiro({ searchParams }: Props) {
               <option value="dinheiro">Dinheiro</option>
             </select>
           </label>
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             Lançar
           </button>
         </FormAcao>

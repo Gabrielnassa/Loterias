@@ -58,7 +58,7 @@ export default async function VaiZerar() {
                       </p>
                     ) : null}
                   </div>
-                  <span className={`rounded-md border px-3 py-1.5 text-sm font-bold uppercase tracking-wide ${v.cor}`} style={{ fontStretch: '112%' }}>
+                  <span className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${v.cor}`}>
                     {v.titulo}
                   </span>
                 </div>
@@ -99,7 +99,7 @@ export default async function VaiZerar() {
                     ) : null}
                   </div>
                   <span className="block h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                    <span className="block h-full rounded-full bg-sky-600 dark:bg-[#b8ef3d]" style={{ width: `${Math.round(Math.min(1, fracao) * 100)}%` }} />
+                    <span className="block h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: `${Math.round(Math.min(1, fracao) * 100)}%` }} />
                   </span>
                 </div>
 
@@ -172,7 +172,7 @@ export default async function VaiZerar() {
                           <span
                             key={x.horasAntes}
                             title={`${String(x.horaInicio).padStart(2, '0')}h às ${String((x.horaInicio + 1) % 24).padStart(2, '0')}h: ${fmtInt(Math.round(x.cotasMedia))} cotas por concurso (${fmtPct(x.pct)})`}
-                            className={`block flex-1 rounded-t-sm ${x.forte ? 'bg-sky-600 dark:bg-[#b8ef3d]' : 'bg-zinc-300 dark:bg-zinc-700'}`}
+                            className={`block flex-1 rounded-t-sm ${x.forte ? 'bg-sky-600 dark:bg-sky-400' : 'bg-zinc-300 dark:bg-zinc-700'}`}
                             style={{ height: `${Math.max(2, Math.round((x.cotasMedia / max) * 100))}%` }}
                           />
                         );

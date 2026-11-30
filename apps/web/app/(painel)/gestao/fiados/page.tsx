@@ -154,7 +154,7 @@ export default async function Fiados({ searchParams }: Props) {
             <span className="rotulo">Vence</span>
             <input type="date" name="vencimento" defaultValue={somarDias(p.hoje, 7)} className="campo" />
           </label>
-          <button type="submit" className="botao">
+          <button type="submit" className="botao botao-primario">
             Anotar
           </button>
         </FormAcao>

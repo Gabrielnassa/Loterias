@@ -14,8 +14,8 @@ export function manifestoDoRadar(base: string): MetadataRoute.Manifest {
     start_url: `${base}/`,
     scope: `${base}/`,
     display: 'standalone',
-    background_color: '#0c1a2b',
-    theme_color: '#0c1a2b',
+    background_color: '#f8f8f6',
+    theme_color: '#16586b',
     lang: 'pt-BR',
     icons: [
       { src: `${base}/icones/icone-192.png`, sizes: '192x192', type: 'image/png' },

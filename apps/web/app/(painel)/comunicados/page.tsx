@@ -62,8 +62,8 @@ export default async function Comunicados({ searchParams }: Props) {
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="rotulo">{NOME_ASSUNTO[c.assunto]}</span>
                 <span className="text-zinc-500">{fmtDataCurta(c.publicadoEm ?? c.criadoEm)}</span>
-                {c.novo ? <span className="rounded bg-sky-600 px-1.5 text-[10px] font-bold uppercase text-white dark:bg-[#b8ef3d] dark:text-zinc-950">novo</span> : null}
-                {c.situacao !== 'publicado' ? <span className="rounded border border-amber-500/60 px-1.5 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">{c.situacao}</span> : null}
+                {c.novo ? <span className="selo border-sky-600/30 bg-sky-50 text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-200">novo</span> : null}
+                {c.situacao !== 'publicado' ? <span className="selo border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">{c.situacao}</span> : null}
               </div>
               <h2 className="font-semibold">{c.titulo}</h2>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">{c.resumo}</p>
@@ -138,7 +138,7 @@ export default async function Comunicados({ searchParams }: Props) {
               <input name="link" type="url" placeholder="https://" className="campo" />
             </label>
             <div>
-              <button className="botao" type="submit">
+              <button className="botao botao-primario" type="submit">
                 {admin ? 'Publicar' : 'Enviar'}
               </button>
             </div>

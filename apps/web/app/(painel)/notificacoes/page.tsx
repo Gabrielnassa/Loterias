@@ -99,7 +99,7 @@ export default async function Notificacoes({ searchParams }: Props) {
                     <input name="premioMinimo" type="number" min={0} step="1" defaultValue={a.preferencias.premioMinimo || ''} placeholder="qualquer valor" className="campo w-32" />
                   </label>
                 </fieldset>
-                <button type="submit" className="botao">
+                <button type="submit" className="botao botao-primario">
                   Salvar deste aparelho
                 </button>
               </FormAcao>

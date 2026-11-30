@@ -17,7 +17,7 @@ export default function LayoutPainel({ children }: { children: ReactNode }) {
         <span className="sr-only">Notificações</span>
       </Link>
       <Link href="/conta" className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-200/60 dark:hover:bg-zinc-800" title="Na demonstração você é o responsável de uma conta de exemplo">
-        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-[#b8ef3d] dark:bg-zinc-800">
+        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-sky-700 text-xs font-semibold text-white dark:bg-sky-600">
           V
         </span>
         <span className="hidden leading-tight sm:block">

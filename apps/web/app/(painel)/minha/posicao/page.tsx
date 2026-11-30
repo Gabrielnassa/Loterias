@@ -50,7 +50,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         <Kpi rotulo="Página média na UF" valor={fmtPag(r.paginaMediaUf)} detalhe={`outras lotéricas da UF: ${fmtPag(r.paginaMediaUfOutras)}`} />
         <Kpi rotulo="Abriu rápido?" valor={`${r.rapidas} rápidas`} detalhe={`${r.medias} médias · ${r.lentas} lentas`} />
       </div>
-      <section className="cartao space-y-2 border-sky-600/40 dark:border-[#b8ef3d]/30">
+      <section className="cartao space-y-2 border-sky-600/40 dark:border-sky-400/30">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">
             Próxima abertura: {DIAS_SEMANA[dowProxima - 1]} {fmtDataCurta(d.proxima.t0)} às {fmtHora(d.proxima.t0).slice(0, 5)}

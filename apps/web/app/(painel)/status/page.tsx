@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Status do coletor' };
 
 const ESTADO: Record<SaudeColetor['estado'], { titulo: string; texto: string; cor: string; anel: string }> = {
-  ok: { titulo: 'Em dia', texto: 'O coletor está lendo a vitrine normalmente.', cor: 'text-sky-700 dark:text-[#b8ef3d]', anel: 'border-sky-600 dark:border-[#b8ef3d]' },
+  ok: { titulo: 'Em dia', texto: 'O coletor está lendo a vitrine normalmente.', cor: 'text-sky-700 dark:text-sky-400', anel: 'border-sky-600 dark:border-sky-400' },
   atrasado: { titulo: 'Atrasado', texto: 'Mais de 5 minutos sem leitura nova: os números do painel podem estar velhos.', cor: 'text-amber-700 dark:text-amber-300', anel: 'border-amber-500' },
   parado: { titulo: 'Parado', texto: 'Mais de 30 minutos sem leitura. Veja os erros abaixo e o log do serviço worker (sessão da CAIXA expirada? bloqueio?).', cor: 'text-rose-700 dark:text-rose-300', anel: 'border-rose-500' },
   'sem-leituras': { titulo: 'Sem leituras', texto: 'O coletor ainda não registrou nenhuma leitura. Ele está no ar?', cor: 'text-rose-700 dark:text-rose-300', anel: 'border-rose-500' },
@@ -49,7 +49,7 @@ function GraficoHoras({ s }: { s: SaudeColetor }) {
             <title>{`${fmtDataCurta(h.inicio)} ${horaSP}h: ${h.leituras} leituras (${h.abertura} na abertura), ${h.erros} erros`}</title>
             {total === 0 ? <rect x={x} y={4} width={w} height={A - 4} fill="url(#hachura)" rx="2" /> : null}
             <rect x={x} y={A - hNormal} width={w} height={hNormal} rx="2" className="fill-zinc-300 dark:fill-zinc-700" />
-            <rect x={x} y={A - hNormal - hAbertura} width={w} height={hAbertura} rx="2" className="fill-sky-600 dark:fill-[#b8ef3d]" />
+            <rect x={x} y={A - hNormal - hAbertura} width={w} height={hAbertura} rx="2" className="fill-sky-600 dark:fill-sky-400" />
             {h.erros ? <rect x={x} y={A - hNormal - hAbertura - hErro} width={w} height={Math.max(2, hErro)} rx="1" className="fill-rose-500" /> : null}
             {i % 3 === 0 ? (
               <text x={x + w / 2} y={A + 16} textAnchor="middle" className="fill-zinc-500 font-mono text-[9px]">
@@ -99,7 +99,7 @@ export default async function Status() {
           <span className={`visor text-lg font-bold ${e.cor}`}>{idade(s.idadeS)}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`text-xl font-bold ${e.cor}`} style={{ fontStretch: '115%' }}>
+          <p className={`text-xl font-semibold ${e.cor}`}>
             {e.titulo}
           </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{e.texto}</p>
@@ -121,7 +121,7 @@ export default async function Status() {
           <h2 className="font-semibold">Leituras por hora</h2>
           <p className="flex flex-wrap gap-3 text-xs text-zinc-500">
             <span className="flex items-center gap-1">
-              <span className="inline-block size-2.5 rounded-sm bg-sky-600 dark:bg-[#b8ef3d]" /> abertura (5 s)
+              <span className="inline-block size-2.5 rounded-sm bg-sky-600 dark:bg-sky-400" /> abertura (5 s)
             </span>
             <span className="flex items-center gap-1">
               <span className="inline-block size-2.5 rounded-sm bg-zinc-300 dark:bg-zinc-700" /> normal

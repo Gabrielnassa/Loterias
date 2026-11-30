@@ -57,7 +57,7 @@ export default async function Simulador({ searchParams }: { searchParams: Promis
           <select name="franquia" defaultValue={comFranquia ? '1' : '0'} className="campo"><option value="1">com franquia</option><option value="0">sem franquia</option></select>
         </label>
         {comFranquia ? <label className="flex flex-col gap-1"><span className="rotulo">Limite (R$)</span><input name="limite" type="number" min={0} step={100} defaultValue={e.franquia ?? 8000} className="campo w-28" /></label> : null}
-        <button className="botao" type="submit">Simular</button>
+        <button className="botao botao-primario" type="submit">Simular</button>
       </form>
       {s.problemas.length ? (
         <ul className="cartao space-y-1 border-amber-300 text-sm text-amber-800 dark:border-amber-700 dark:text-amber-300">

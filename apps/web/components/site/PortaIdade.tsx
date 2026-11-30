@@ -22,10 +22,10 @@ export function PortaIdade({ slug, nome }: { slug: string; nome: string }) {
       <div className="site-cartao w-full max-w-sm space-y-4 p-6 text-center">
         {estado === 'perguntar' ? (
           <>
-            <p className="text-4xl font-bold" aria-hidden>
+            <p className="text-4xl font-semibold tracking-tight" aria-hidden>
               18+
             </p>
-            <h2 id="porta-idade" className="text-lg font-bold">
+            <h2 id="porta-idade" className="text-lg font-semibold">
               Você tem 18 anos ou mais?
             </h2>
             <p className="site-suave text-sm">O site da {nome} mostra bolões das Loterias CAIXA, que só podem ser comprados por maiores de idade.</p>
@@ -51,7 +51,7 @@ export function PortaIdade({ slug, nome }: { slug: string; nome: string }) {
           </>
         ) : (
           <>
-            <h2 id="porta-idade" className="text-lg font-bold">
+            <h2 id="porta-idade" className="text-lg font-semibold">
               Conteúdo para maiores de 18 anos
             </h2>
             <p className="site-suave text-sm">Volte quando tiver 18 anos. Jogue com responsabilidade.</p>
