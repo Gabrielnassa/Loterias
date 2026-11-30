@@ -12,20 +12,30 @@ export function urlBase(req: Request): string {
 }
 
 /** Corpo de formulário (urlencoded ou multipart) ou JSON, como mapa de listas (checkboxes repetem). */
-export async function lerCorpo(req: Request): Promise<{ um(k: string): string; varios(k: string): string[] }> {
+/**
+ * Corpo de um POST: JSON ou formulário (urlencoded/multipart). Corpo vazio, malformado ou de outro tipo vira
+ * "sem campos" (a rota responde 400 pela validação dela, nunca 500).
+ */
+export async function lerCorpo(req: Request): Promise<{ um(k: string): string; varios(k: string): string[]; tudo(): Record<string, string> }> {
   const tipo = req.headers.get('content-type') ?? '';
   const mapa = new Map<string, string[]>();
-  if (tipo.includes('application/json')) {
-    const j = (await req.json()) as Record<string, unknown>;
-    for (const [k, v] of Object.entries(j)) mapa.set(k, Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : [String(v)]);
-  } else {
-    const f = await req.formData();
-    for (const [k, v] of f.entries()) if (typeof v === 'string') mapa.set(k, [...(mapa.get(k) ?? []), v]);
+  try {
+    if (tipo.includes('application/json')) {
+      const j = (await req.json()) as unknown;
+      if (j && typeof j === 'object' && !Array.isArray(j)) {
+        for (const [k, v] of Object.entries(j as Record<string, unknown>)) mapa.set(k, Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : [typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+      }
+    } else if (tipo.includes('form')) {
+      const f = await req.formData();
+      for (const [k, v] of f.entries()) if (typeof v === 'string') mapa.set(k, [...(mapa.get(k) ?? []), v]);
+    }
+  } catch {
+    // corpo inválido: segue sem campos
   }
-  return { um: (k) => mapa.get(k)?.[0] ?? '', varios: (k) => mapa.get(k) ?? [] };
+  return { um: (k) => mapa.get(k)?.[0] ?? '', varios: (k) => mapa.get(k) ?? [], tudo: () => Object.fromEntries([...mapa.entries()].map(([k, v]) => [k, v[0] ?? ''])) };
 }
 
-const querJson = (req: Request) => (req.headers.get('accept') ?? '').includes('application/json');
+export const querJson = (req: Request) => (req.headers.get('accept') ?? '').includes('application/json');
 
 /**
  * Resposta de uma ação de formulário: JSON para o FormAcao (fetch) ou redirecionamento 303 com a

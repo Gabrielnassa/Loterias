@@ -14,6 +14,10 @@ https://raw.githubusercontent.com/gabrielnassa/Loterias/claude/peaceful-noether-
 Legenda: **Obrig.** = sem ela o compose não sobe. **Segredo** = não mostre, não versione, não mande por chat
 (só no campo de variáveis do servidor).
 
+> **O VPS precisa estar no Brasil** (na Hostinger, escolha o datacenter de São Paulo). Os servidores da CAIXA
+> recusam acessos vindos de fora do país (HTTP 403 na API de resultados, testado em 30/11/2026 a partir dos EUA).
+> Fora do Brasil o painel e o site funcionam, mas os resultados oficiais e a leitura da vitrine não.
+
 ## Mínimo para subir
 
 | Variável | Obrig. | Segredo | Exemplo | Para quê |

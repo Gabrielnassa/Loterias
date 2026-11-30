@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { lerCorpo, responder } from '@/lib/contas/http';
 import { contexto } from '@/lib/contexto';
 import { fmtMoeda } from '@/lib/formato';
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
     return Response.json(await painelFiados(repo, await contexto(), { loja: new URL(req.url).searchParams.get('loja') }));
   } catch (e) {
     if (e instanceof ErroGestao) return Response.json({ erro: e.message }, { status: 400 });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }
@@ -46,6 +48,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     if (e instanceof ErroGestao) return responder(req, '/gestao/fiados', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

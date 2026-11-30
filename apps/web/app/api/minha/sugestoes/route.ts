@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { ehModalidade } from '@radar/core';
 import { erro } from '@/lib/api';
 import type { Coluna } from '@/lib/exportar';
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
     return responderTabela(req, { nome: `sugestoes-${d.loterica.codigoCaixa}-${d.dia}`, aba: 'Franquia', colunas: COLUNAS, linhas: d.franquia.linhas, dados: d });
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return erro(e.message, 409);
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

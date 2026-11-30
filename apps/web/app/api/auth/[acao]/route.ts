@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { voltaSegura } from '@radar/core';
 import { aceitarConvite, cadastrar, definirSenha, entrarComSenha, ErroAcesso, pedirLink, sair, trocarConta, usarLink } from '@/lib/contas/acesso';
 import { repositorioContas } from '@/lib/contas/ativo';
@@ -79,6 +80,7 @@ export async function POST(req: Request, { params }: Ctx) {
     }
   } catch (e) {
     if (e instanceof ErroAcesso) return responder(req, acao === 'cadastro' ? '/cadastro' : acao === 'convite' ? `/convite/${c.um('token')}` : acao === 'senha' ? '/conta' : '/entrar', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

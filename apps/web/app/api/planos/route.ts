@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { repositorioContas } from '@/lib/contas/ativo';
 import { lerCorpo, responder } from '@/lib/contas/http';
 import { contexto } from '@/lib/contexto';
@@ -15,6 +16,7 @@ export async function GET() {
     return Response.json(await painelPlano(repo, asaasAtivo(), await contexto(), new Date()));
   } catch (e) {
     if (e instanceof ErroPlano) return Response.json({ erro: e.message }, { status: 403 });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     if (e instanceof ErroPlano) return responder(req, '/planos', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

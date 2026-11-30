@@ -2,6 +2,9 @@ import { lerPreferencias, type Categoria, type Papel, type PreferenciasAparelho 
 import type { Sql } from '@radar/db';
 import type { Aparelho, MembroDestino, Monitorada, Notificacao, RepositorioAvisos, ResultadoPush } from './tipos';
 
+/** Ids de aparelho vêm de formulário: id que não é UUID nem chega ao banco (que recusaria com erro). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 type Linha = Record<string, unknown>;
 const data = (v: unknown) => (v === null || v === undefined ? null : new Date(v as string | Date));
 const iso = (d: Date) => d.toISOString();
@@ -90,10 +93,12 @@ export class RepositorioAvisosPostgres implements RepositorioAvisos {
     return aparelho(r!);
   }
   async preferenciasDoAparelho(id: string, usuarioId: string, p: PreferenciasAparelho) {
+    if (!UUID.test(id)) return false;
     const r = await this.sql`update aparelhos set preferencias = ${this.sql.json(lerPreferencias(p) as unknown as Parameters<Sql['json']>[0])} where id = ${id} and usuario_id = ${usuarioId} returning 1`;
     return r.length > 0;
   }
   async removerAparelho(id: string, usuarioId: string) {
+    if (!UUID.test(id)) return;
     await this.sql`delete from aparelhos where id = ${id} and usuario_id = ${usuarioId}`;
   }
   async registrarEnvio(id: string, r: ResultadoPush, em: Date) {

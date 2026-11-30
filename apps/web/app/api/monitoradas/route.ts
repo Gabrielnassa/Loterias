@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { repositorioAvisos } from '@/lib/avisos/ativo';
 import { deixarDeMonitorar, ErroAvisos, monitorar, painelMonitoradas } from '@/lib/avisos/painel';
 import { lerCorpo, responder } from '@/lib/contas/http';
@@ -14,6 +15,7 @@ export async function GET() {
     return Response.json(await painelMonitoradas(repo, fonteDeDados(), await contexto()));
   } catch (e) {
     if (e instanceof ErroAvisos) return Response.json({ erro: e.message }, { status: 400 });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }
@@ -33,6 +35,7 @@ export async function POST(req: Request) {
     return responder(req, '/monitoradas', { ok: `monitorando ${l.nome}` });
   } catch (e) {
     if (e instanceof ErroAvisos) return responder(req, '/monitoradas', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

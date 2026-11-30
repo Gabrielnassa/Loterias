@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { lerCorpo, responder } from '@/lib/contas/http';
 import { contexto } from '@/lib/contexto';
 import { repositorioGestao } from '@/lib/gestao/ativo';
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     if (e instanceof ErroGestao) return responder(req, '/gestao', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

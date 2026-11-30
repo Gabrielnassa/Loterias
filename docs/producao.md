@@ -1,5 +1,9 @@
 # Colocar o Radar Lotérico no ar: checklist
 
+> **Antes de tudo: VPS no Brasil** (Hostinger: datacenter de São Paulo). A CAIXA bloqueia acessos de fora do país
+> (HTTP 403 na API pública de resultados, testado em 30/11/2026 de um servidor nos EUA); sem isso não há resultados
+> oficiais nem leitura da vitrine.
+
 O WordPress da hospedagem compartilhada **não roda** o sistema (ele precisa de Node.js, PostgreSQL, Redis e um
 coletor com navegador ligado 24 h). O desenho é:
 

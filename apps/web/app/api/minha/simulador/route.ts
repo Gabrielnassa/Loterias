@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { erro, json } from '@/lib/api';
 import { simuladorDePosicao } from '@/lib/abertura-ferramentas';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -12,6 +13,7 @@ export async function GET(req: Request) {
     return json(await simuladorDePosicao(fonteDeDados(), { loja: s.get('loja'), hora: s.get('hora'), diaSemana: s.get('dia') ? Number(s.get('dia')) : null, modalidade: s.get('modalidade') }));
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return erro(e.message, 409);
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

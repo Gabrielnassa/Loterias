@@ -1,16 +1,22 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { ErroComunicado, enviarComunicado, moderarComunicado, souAdmin } from '@/lib/comunicados';
+import { lerCorpo, querJson } from '@/lib/contas/http';
 import { contexto } from '@/lib/contexto';
 import { fonteDeDados } from '@/lib/fonte-dados';
 
 export const dynamic = 'force-dynamic';
 
-/** POST /api/comunicados (formulário): acao=enviar (todos logados) | publicar | recusar | apagar (admin). */
+/** POST /api/comunicados (formulário ou JSON): acao=enviar (todos logados) | publicar | recusar | apagar (admin). */
 export async function POST(req: Request) {
   const ctx = await contexto();
   if (!ctx) return Response.json({ erro: 'entre primeiro' }, { status: 401 });
-  const d = Object.fromEntries((await req.formData()).entries()) as Record<string, string>;
+  const d = (await lerCorpo(req)).tudo();
   const admin = souAdmin(ctx.usuario.email);
-  const voltar = (q: string) => Response.redirect(new URL(`/comunicados?${q}`, req.url), 303);
+  // formulário: volta para o mural; JSON: responde em JSON
+  const voltar = (q: string) => {
+    const p = new URLSearchParams(q);
+    return querJson(req) ? Response.json(p.has('erro') ? { erro: p.get('erro') } : { ok: p.get('ok') }, { status: p.has('erro') ? 400 : 200 }) : Response.redirect(new URL(`/comunicados?${q}`, req.url), 303);
+  };
   try {
     if (d.acao === 'enviar') {
       const s = await enviarComunicado(fonteDeDados(), d, { id: ctx.usuario.id, admin });
@@ -24,6 +30,7 @@ export async function POST(req: Request) {
     return Response.json({ erro: 'ação desconhecida' }, { status: 400 });
   } catch (e) {
     if (e instanceof ErroComunicado) return voltar(`erro=${encodeURIComponent(e.message)}`);
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

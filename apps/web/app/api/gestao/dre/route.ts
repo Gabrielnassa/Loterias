@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { arquivo, TIPO_CSV } from '@/lib/api';
 import { contexto } from '@/lib/contexto';
 import { paraCsv, type Coluna } from '@/lib/exportar';
@@ -21,6 +22,7 @@ export async function GET(req: Request) {
     return Response.json(d);
   } catch (e) {
     if (e instanceof ErroGestao) return Response.json({ erro: e.message }, { status: 400 });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

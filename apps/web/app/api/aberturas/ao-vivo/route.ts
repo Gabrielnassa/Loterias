@@ -17,22 +17,35 @@ export async function GET(req: Request) {
   const fonte = fonteDeDados();
   const codificador = new TextEncoder();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // o navegador pode fechar a conexão no meio de uma leitura: depois disso nada mais é escrito
+  let fechado = false;
 
   const corpo = new ReadableStream<Uint8Array>({
     start(ctl) {
+      const escrever = (texto: string) => {
+        if (fechado) return;
+        try {
+          ctl.enqueue(codificador.encode(texto));
+        } catch {
+          fechado = true;
+        }
+      };
       const enviar = async () => {
+        if (fechado) return;
         try {
           const d = await aoVivo(fonte, { ...(uf ? { uf } : {}), ...(destaque ? { destaque } : {}) });
-          ctl.enqueue(codificador.encode(`event: leitura\ndata: ${JSON.stringify(d)}\n\n`));
+          escrever(`event: leitura\ndata: ${JSON.stringify(d)}\n\n`);
         } catch (e) {
-          ctl.enqueue(codificador.encode(`event: erro\ndata: ${JSON.stringify({ erro: String(e) })}\n\n`));
+          escrever(`event: erro\ndata: ${JSON.stringify({ erro: String(e) })}\n\n`);
         }
+        if (fechado) return;
         const proxima = INTERVALO_MS - (Date.now() % INTERVALO_MS) + 250;
-        timer = setTimeout(enviar, proxima);
+        timer = setTimeout(() => void enviar().catch(() => {}), proxima);
       };
-      ctl.enqueue(codificador.encode('retry: 3000\n\n'));
-      void enviar();
+      escrever('retry: 3000\n\n');
+      void enviar().catch(() => {});
       req.signal.addEventListener('abort', () => {
+        fechado = true;
         clearTimeout(timer);
         try {
           ctl.close();
@@ -42,6 +55,7 @@ export async function GET(req: Request) {
       });
     },
     cancel() {
+      fechado = true;
       clearTimeout(timer);
     },
   });

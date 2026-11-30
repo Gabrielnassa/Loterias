@@ -3,15 +3,31 @@ import type { FonteDadosRaioX } from './dados';
 import { fonteMercado } from './mercado';
 import { minhaLoterica } from './minha';
 
+type OpcoesSugestoes = { loja?: string | null; dia?: string | null; limite?: number | null; dias?: number; modalidade?: ModalidadeSlug | null; valorMaximo?: number | null };
+type Loterica = Awaited<ReturnType<typeof minhaLoterica>>;
+
+// o cálculo varre semanas de bolões do Brasil inteiro (segundos): o mesmo pedido da mesma loja em 10 min reaproveita
+const CACHE = new Map<string, { em: number; v: ReturnType<typeof calcular> }>();
+const VALIDADE_MS = 10 * 60_000;
+
 /**
  * Sugestões para a lotérica do dono: divisão da franquia de um dia (amanhã por padrão) entre as
  * loterias e o otimizador de formato/cota/cotas, com base nas últimas `dias` semanas da UF.
  */
-export async function sugestoesParaLoja(
-  fonte: FonteDadosRaioX,
-  o: { loja?: string | null; dia?: string | null; limite?: number | null; dias?: number; modalidade?: ModalidadeSlug | null; valorMaximo?: number | null } = {},
-) {
+export async function sugestoesParaLoja(fonte: FonteDadosRaioX, o: OpcoesSugestoes = {}) {
+  // a loja é resolvida antes (com contas, cada pessoa tem a sua): a chave do cache é a loja de verdade
   const loterica = await minhaLoterica(fonte, o.loja);
+  const chave = JSON.stringify([fonte.tipo, loterica.codigoCaixa, loterica.uf, loterica.franquiaLimite ?? null, o.dia ?? null, o.limite ?? null, o.dias ?? null, o.modalidade ?? null, o.valorMaximo ?? null, diaSP(fonteMercado(fonte).agora())]);
+  const atual = CACHE.get(chave);
+  if (atual && Date.now() - atual.em < VALIDADE_MS) return atual.v;
+  const v = calcular(fonte, loterica, o);
+  if (CACHE.size > 100) CACHE.clear();
+  CACHE.set(chave, { em: Date.now(), v });
+  v.catch(() => CACHE.delete(chave));
+  return v;
+}
+
+async function calcular(fonte: FonteDadosRaioX, loterica: Loterica, o: OpcoesSugestoes) {
   const m = fonteMercado(fonte);
   const agora = m.agora();
   const hoje = diaSP(agora);

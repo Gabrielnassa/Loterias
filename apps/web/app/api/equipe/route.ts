@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { repositorioContas } from '@/lib/contas/ativo';
 import { criarChave, ErroChave, revogarChave } from '@/lib/contas/chaves-api';
 import { alterarMembro, cancelarConvite, convidar, ErroEquipe, painelEquipe, removerLoja, removerMembro, renomearConta, salvarLoja } from '@/lib/contas/equipe';
@@ -15,6 +16,7 @@ export async function GET() {
     return Response.json({ ...p, convites: p.convites.map(({ tokenHash: _t, ...c }) => c), membros: p.membros.map((m) => ({ ...m, usuario: { id: m.usuario.id, nome: m.usuario.nome, email: m.usuario.email } })) });
   } catch (e) {
     if (e instanceof ErroEquipe) return Response.json({ erro: e.message }, { status: 403 });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }
@@ -69,6 +71,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     if (e instanceof ErroEquipe || e instanceof ErroChave) return responder(req, '/equipe', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

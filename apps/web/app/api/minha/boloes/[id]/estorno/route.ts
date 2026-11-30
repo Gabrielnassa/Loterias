@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { erro } from '@/lib/api';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { marcarEstorno, MinhaIndisponivel } from '@/lib/minha';
@@ -14,6 +15,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return Response.json({ id, estornado: corpo.estornado, mudou });
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return erro(e.message, 409);
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

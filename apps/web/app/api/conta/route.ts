@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { repositorioContas } from '@/lib/contas/ativo';
 import { criarOutraConta, ErroEquipe } from '@/lib/contas/equipe';
 import { ErroExclusao, pedirExclusaoDaConta } from '@/lib/contas/exclusao';
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     if (e instanceof ErroEquipe || e instanceof ErroExclusao) return responder(req, '/conta', { erro: e.message });
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

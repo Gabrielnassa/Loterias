@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { boloesVisiveis, MODALIDADES, normalizarCodigoLoterica, slugDoNome } from '@radar/core';
 import { repositorioContas } from '@/lib/contas/ativo';
 import { autenticarChave, chaveDaRequisicao, ErroChave, type AcessoApi } from '@/lib/contas/chaves-api';
@@ -39,6 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ recurso:
     acesso = await autenticarChave(repositorioContas(), chaveDaRequisicao(req));
   } catch (e) {
     if (e instanceof ErroChave) return json({ erro: e.message }, (e as ErroChave & { status?: number }).status ?? 401);
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
   const fonte = fonteDeDados();

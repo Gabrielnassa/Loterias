@@ -28,6 +28,7 @@ export async function POST(req: Request) {
       await repo.marcarLidas(ctx.usuario.id);
       return responder(req, '/notificacoes', { ok: 'tudo lido' });
     case 'ler':
+      if (!/^\d+$/.test(c.um('id'))) return responder(req, '/notificacoes', { erro: 'notificação inválida' });
       await repo.marcarLidas(ctx.usuario.id, [c.um('id')]);
       return responder(req, '/notificacoes', { ok: 'lida' });
     case 'preferencias': {

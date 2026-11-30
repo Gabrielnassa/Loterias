@@ -1,3 +1,4 @@
+import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { erro } from '@/lib/api';
 import { renderizarPng, TIPOS_ARTE, type TipoArte } from '@/lib/artes';
 import { dadosDaArte, ErroArte } from '@/lib/artes-dados';
@@ -34,6 +35,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ tipo: string }>
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return erro(e.message, 409);
     if (e instanceof ErroArte) return erro(e.message, 400);
+    if (ehErroDeEntrada(e)) return respostaEntradaInvalida();
     throw e;
   }
 }

@@ -242,3 +242,14 @@ editável por loja (R$ 8.000 é só o padrão).
 - [x] Conta: tamanho da letra, loja atual no menu, excluir minha conta (LGPD, 0022), Ajuda.
 
 Ficam para decisão do Gabriel: arte a partir da foto do bilhete (OCR) e vídeos; chat de suporte (quem atende?).
+
+## Sessão 10b (30/11/2026) — teste ponta a ponta antes de ir ao ar
+
+Banco novo com as 22 migrações e o seed, web em modo produção (`next build` + `next start`, login ligado, e-mail no
+console, Asaas simulado), cadastro pelo link do e-mail e chamadas de verdade em todas as rotas da API e em todas as
+páginas do painel. Corrigido: comunicados e bolão de balcão quebravam com JSON (500); corpo inválido em qualquer rota
+virava 500 (agora "sem campos" e 400 pela validação); id mal formado (não UUID, não número) chegava ao banco e virava
+500 (agora 400 "dados inválidos" em todas as rotas); o "Ao vivo" (SSE) gerava erro não tratado quando o navegador
+fechava a conexão; Sugestões demoravam ~4 s por acesso (cache de 10 min por loja). O coletor rodou contra o banco sem
+erro (alertas despachados). A API de resultados da CAIXA responde 403 para IPs de fora do Brasil: o VPS precisa ficar
+no Brasil (anotado em `docs/producao.md` e `VARIAVEIS.md`).
