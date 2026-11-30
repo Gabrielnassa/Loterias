@@ -200,3 +200,26 @@ export function normalizarDominio(v: string | null | undefined, dominioDoSistema
   if (sistema && (s === sistema || s.endsWith(`.${sistema}`))) throw new Error('esse é o domínio do próprio sistema: use um domínio seu');
   return s;
 }
+
+/** CNPJ com os dígitos verificadores; devolve só os 14 dígitos (vazio = null). */
+export function normalizarCnpj(v: string | null | undefined): string | null {
+  const d = (v ?? '').replace(/\D/g, '');
+  if (!d) return null;
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) throw new Error('CNPJ inválido');
+  const dv = (base: string) => {
+    const pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const r = [...base].reduce((s, c, i) => s + Number(c) * pesos[i]!, 0) % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  if (dv(d.slice(0, 12)) !== Number(d[12]) || dv(d.slice(0, 13)) !== Number(d[13])) throw new Error('CNPJ inválido');
+  return d;
+}
+
+export function formatarCnpj(d: string): string {
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+}
+
+/** Link de rota no mapa pelo endereço (busca pública, sem chave). */
+export function linkComoChegar(endereco: string, cidade: string, uf: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${endereco}, ${cidade} - ${uf}`)}`;
+}

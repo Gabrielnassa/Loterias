@@ -17,18 +17,21 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Histórico de acerto da previsão (backtest mostrado em cada card).
 
 ## 2. Site público da lotérica
-- [ ] Porta de entrada +18 (o visitante confirma; guardado no navegador). Nunca automatizar isso no coletor.
-- [ ] "Confira seu jogo": último resultado de cada loteria e o visitante digita os números para ver os acertos.
-- [ ] "Como chegar" (link de mapa pelo endereço), forma de venda (WhatsApp, CAIXA ou ambos), aviso em destaque,
-      horário estruturado (seg–sex, sáb, dom/feriado), razão social/CNPJ no rodapé.
-- [ ] Bolões premiados da loja no site (liga/desliga) e destaque "Saiu aqui!" por prazo (7/15/30/60/90 dias).
-- [ ] Topo com resumo (bolões à venda, cotas livres, maior prêmio) e contagem regressiva do próximo sorteio.
+- [x] Porta de entrada +18 (o visitante confirma; guardado no navegador). Nunca automatizar isso no coletor.
+- [x] "Confira seu jogo": último resultado de cada loteria e o visitante digita os números para ver os acertos.
+- [x] "Como chegar" (link de mapa pelo endereço) e rodapé legal (razão social, CNPJ, permissionária, reserva, +18).
+- [ ] Forma de venda (WhatsApp, CAIXA ou ambos), aviso em destaque, horário estruturado (seg–sex, sáb, dom/feriado).
+- [x] Bolões premiados da loja no site (liga/desliga em Meu site; últimos 90 dias da Conferência).
+- [ ] Destaque "Saiu aqui!" por prazo (7/15/30/60/90 dias) com a lista oficial de ganhadores.
+- [x] Topo com resumo (bolões à venda, cotas livres, maior prêmio) e contagem regressiva do próximo sorteio.
 - [ ] Origem das visitas por link rastreado (`?o=wa`, `?o=ig`, `?o=fb`) nas métricas (sem IP, sem robôs).
 - [ ] Esconder/mostrar bolões no site (um a um ou todos); ligar/desligar o site.
 - [ ] Aviso de bolão novo por push para visitantes (agrupado, no máx. 1 a cada 3 h, nunca entre 22 h e 8 h).
 - [ ] Logo da lotérica (upload) usado no site e nas artes.
-- [?] "Bolão da casa" (vendido fora da CAIXA, pelo WhatsApp): confirmar se é permitido para lotérica antes de fazer.
-- [?] Palpite aleatório ("raspadinha" de números): fácil, mas confirmar se o Gabriel quer (jogo de azar no site).
+- [ ] Reserva de bolão de BALCÃO (Bolão CAIXA registrado no TFL que não foi para o Marketplace): o site só reserva
+      pelo WhatsApp, com o aviso de que a cota só vale depois da confirmação da loja. Bolão informal (fora do terminal):
+      NUNCA (a permissionária só presta serviços autorizados pela CAIXA; decisão do Gabriel em 30/11/2026).
+- [x] Palpite da sorte (raspar para ver números aleatórios), com aviso de que não aumenta a chance.
 
 ## 3. Mídias
 - [ ] Arte por bolão à venda (formato story 1080x1920): loteria, concurso, sorteio, prêmio, jogos, cota, cotas
@@ -69,8 +72,10 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [ ] Seletor da lotérica atual no menu lateral e "adicionar outra lotérica".
 - [ ] Botão de tamanho da letra.
 - [ ] Ajuda/aulas com textos próprios (instalar como app, ligar notificações, vender pelo site, usar as mídias).
-- [?] Comunicados da CAIXA: precisa de fonte pública ou mural mantido por alguém (decisão).
-- [?] Convites em corrente (3 → 2 → 1) e "grupo fechado": decisão de negócio (hoje: teste de 14 dias).
+- [ ] Comunicados: mural mantido à mão (admin publica; lotéricos enviam material para avaliação). Nunca robô logando
+      no portal de parceiros (decisão do Gabriel em 30/11/2026).
+- [ ] Indicação: 1 mês grátis para quem indicou quando o indicado paga a 1ª mensalidade. Sem corrente nem grupo
+      fechado (cadastro aberto + teste de 14 dias).
 - [?] Chat de suporte com assistente: decisão (quem atende?).
 
 Nota: o levantamento cita franquia de R$ 4.000 como padrão do concorrente; no Radar a Coli usa R$ 8.000 (cada loja tem

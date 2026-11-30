@@ -58,6 +58,7 @@ export * from './minha/resumo-vitrine';
 export * from './sugestoes/otimizador';
 export * from './abertura/simulador-posicao';
 export * from './site/site';
+export * from './site/jogo-visitante';
 export * from './simulador/bolao';
 export * from './loteca/marcacao';
 export * from './calendario/sorteios';

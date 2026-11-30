@@ -1,5 +1,6 @@
 import {
   chanceDoBolao,
+  conferivelNoSite,
   criarAleatorio,
   diaSP,
   disponiveisEm,
@@ -7,6 +8,7 @@ import {
   linkCaixaLoterica,
   metricasDoSite,
   normalizarCodigoLoterica,
+  normalizarCnpj,
   normalizarDominio,
   normalizarPixelMeta,
   normalizarTagGoogle,
@@ -26,6 +28,7 @@ import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { NOME_MODALIDADE } from './formato';
 import { fonteMercado } from './mercado';
+import { conferenciaMkp } from './minha';
 
 /**
  * Site público da lotérica (/{slug}). Configuração, em ordem de prioridade: tabela `sites` (banco),
@@ -50,6 +53,11 @@ export interface ConfigSite {
   tagGoogle?: string | null;
   /** Domínio próprio (ex.: bolao.minhaloterica.com.br). */
   dominio?: string | null;
+  /** Rodapé legal (permissionária CAIXA). */
+  razaoSocial?: string | null;
+  cnpj?: string | null;
+  /** Mostra os bolões premiados da loja no site. */
+  mostrarPremios?: boolean;
   origem: 'banco' | 'configuracao' | 'padrao';
   siteId: number | null;
 }
@@ -71,6 +79,9 @@ interface SiteEnv {
   pixelMeta?: string;
   tagGoogle?: string;
   dominio?: string;
+  razaoSocial?: string;
+  cnpj?: string;
+  mostrarPremios?: boolean;
   whatsapp?: string;
   instagram?: string;
   endereco?: string;
@@ -98,12 +109,12 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
   const porCodigo = new Map<string, ConfigSite>();
   const s = sql(fonte);
   if (s) {
-    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
-      select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
+    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
+      select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, s.razao_social, s.cnpj, s.mostrar_premios, l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
       from sites s join lotericas l on l.id = s.loterica_id where s.ativo`;
     for (const r of rs) {
       const loterica: LotericaRef = { codigoCaixa: r.codigo_caixa, nome: r.nome, cidade: r.cidade, uf: r.uf, ...(r.bairro ? { bairro: r.bairro } : {}) };
-      const c: ConfigSite = { slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, origem: 'banco', siteId: Number(r.id) };
+      const c: ConfigSite = { slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, razaoSocial: r.razao_social, cnpj: r.cnpj, mostrarPremios: r.mostrar_premios, origem: 'banco', siteId: Number(r.id) };
       out.set(c.slug, c);
       porCodigo.set(r.codigo_caixa, c);
     }
@@ -116,7 +127,7 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
     const l = await ref(codigo);
     if (!l) continue;
     const slug = e.slug && slugValido(e.slug) ? e.slug : slugDoNome(l.nome);
-    const c: ConfigSite = { slug, loterica: l, whatsapp: normalizarWhatsapp(e.whatsapp), instagram: e.instagram?.replace(/^@/, '') ?? null, endereco: e.endereco ?? null, horario: e.horario ?? null, sobre: e.sobre ?? null, tema: tema(e.tema), linkCaixa: linkCaixaLoterica(codigo, e.linkCaixa), pixelMeta: e.pixelMeta ?? null, tagGoogle: e.tagGoogle ?? null, dominio: e.dominio ?? null, origem: 'configuracao', siteId: null };
+    const c: ConfigSite = { slug, loterica: l, whatsapp: normalizarWhatsapp(e.whatsapp), instagram: e.instagram?.replace(/^@/, '') ?? null, endereco: e.endereco ?? null, horario: e.horario ?? null, sobre: e.sobre ?? null, tema: tema(e.tema), linkCaixa: linkCaixaLoterica(codigo, e.linkCaixa), pixelMeta: e.pixelMeta ?? null, tagGoogle: e.tagGoogle ?? null, dominio: e.dominio ?? null, razaoSocial: e.razaoSocial ?? null, cnpj: e.cnpj ?? null, mostrarPremios: e.mostrarPremios ?? true, origem: 'configuracao', siteId: null };
     out.set(slug, c);
     porCodigo.set(codigo, c);
   }
@@ -244,6 +255,10 @@ export interface DadosSite {
   pixelMeta?: string | null;
   tagGoogle?: string | null;
   dominio?: string | null;
+  razaoSocial?: string | null;
+  cnpj?: string | null;
+  /** Formulário: 'on' ou ausente; JSON: boolean. */
+  mostrarPremios?: string | boolean | null;
 }
 
 /** Grava (cria ou atualiza) o site de uma lotérica do dono no banco. */
@@ -262,10 +277,57 @@ export async function salvarSite(fonte: FonteDadosRaioX, codigo: string, d: Dado
     if (outro?.n) throw new Error('esse domínio já está em uso por outro site');
   }
   await s`
-    insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio)
-    values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio})
+    insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio, razao_social, cnpj, mostrar_premios)
+    values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio}, ${d.razaoSocial?.trim() || null}, ${normalizarCnpj(d.cnpj)}, ${d.mostrarPremios === undefined || d.mostrarPremios === null ? (atual?.mostrarPremios ?? true) : d.mostrarPremios === true || d.mostrarPremios === 'on' || d.mostrarPremios === 'true'})
     on conflict (loterica_id) do update set slug = excluded.slug, whatsapp = excluded.whatsapp, instagram = excluded.instagram, endereco = excluded.endereco,
       horario = excluded.horario, sobre = excluded.sobre, tema = excluded.tema, pixel_meta = excluded.pixel_meta, tag_google = excluded.tag_google,
-      dominio = excluded.dominio, atualizado_em = now()`;
+      dominio = excluded.dominio, razao_social = excluded.razao_social, cnpj = excluded.cnpj, mostrar_premios = excluded.mostrar_premios, atualizado_em = now()`;
   return (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo)!;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ferramentas do site para o visitante: último resultado de cada loteria ("Confira seu jogo") e os
+// bolões premiados da loja.
+
+export interface ResultadoParaConferir {
+  modalidade: ModalidadeSlug;
+  concurso: number;
+  /** YYYY-MM-DD */
+  data: string;
+  dezenas: number[];
+}
+
+/** Resultado oficial real usado quando não há banco (Mega-Sena 3.088, 19/11/2026). */
+export const RESULTADO_REFERENCIA: ResultadoParaConferir = { modalidade: 'mega-sena', concurso: 3088, data: '2026-11-19', dezenas: [10, 21, 24, 28, 34, 44] };
+
+/** O último resultado de cada loteria de números (banco); sem banco, o de referência. */
+export async function ultimosResultados(fonte: FonteDadosRaioX): Promise<ResultadoParaConferir[]> {
+  const s = sql(fonte);
+  if (!s) return [RESULTADO_REFERENCIA];
+  const rs = await s<{ slug: ModalidadeSlug; numero: number; data_apuracao: string | Date; dezenas: number[] }[]>`
+    select distinct on (m.slug) m.slug, c.numero, r.data_apuracao, r.dezenas
+    from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
+    order by m.slug, r.data_apuracao desc, c.numero desc`;
+  const out = rs
+    .filter((r) => conferivelNoSite(r.slug) && r.dezenas?.length)
+    .map((r) => ({ modalidade: r.slug, concurso: r.numero, data: typeof r.data_apuracao === 'string' ? r.data_apuracao.slice(0, 10) : r.data_apuracao.toISOString().slice(0, 10), dezenas: r.dezenas.map(Number) }));
+  return out.length ? out : [RESULTADO_REFERENCIA];
+}
+
+export interface PremiadoDoSite {
+  modalidade: ModalidadeSlug;
+  concurso: number;
+  data: string;
+  faixas: string[];
+  premio: number;
+}
+
+/** Bolões premiados da loja (Conferência, últimos 90 dias); sem banco, nenhum (nada inventado no site). */
+export async function premiadosDaLoja(fonte: FonteDadosRaioX, codigo: string, limite = 6): Promise<PremiadoDoSite[]> {
+  if (!sql(fonte)) return [];
+  const c = await conferenciaMkp(fonte, { dias: 90, loja: codigo }).catch(() => null);
+  return (c?.linhas ?? [])
+    .filter((l) => l.premioTotal > 0)
+    .slice(0, limite)
+    .map((l) => ({ modalidade: l.modalidade, concurso: l.concurso, data: String(l.dataApuracao).slice(0, 10), faixas: l.faixasTexto, premio: l.premioTotal }));
 }

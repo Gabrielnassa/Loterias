@@ -92,6 +92,19 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
             </select>
           </label>
           <label className="flex flex-col gap-1">
+            <span className="rotulo">Razão social (rodapé do site)</span>
+            <input name="razaoSocial" defaultValue={site.razaoSocial ?? ''} className="campo" disabled={!editavel} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">CNPJ (rodapé do site)</span>
+            <input name="cnpj" defaultValue={site.cnpj ?? ''} placeholder="00.000.000/0000-00" inputMode="numeric" className="campo" disabled={!editavel} />
+          </label>
+          <label className="flex items-center gap-2 text-sm md:col-span-2">
+            <input type="hidden" name="mostrarPremios" value="off" />
+            <input type="checkbox" name="mostrarPremios" value="on" defaultChecked={site.mostrarPremios !== false} disabled={!editavel} />
+            Mostrar no site os bolões premiados da loja (últimos 90 dias, da Conferência)
+          </label>
+          <label className="flex flex-col gap-1">
             <span className="rotulo">Domínio próprio (opcional)</span>
             <input name="dominio" defaultValue={site.dominio ?? ''} placeholder="bolao.suafachada.com.br" className="campo" disabled={!editavel} />
             <span className="text-xs text-zinc-500">No DNS do domínio, crie um CNAME para o endereço deste sistema (ou um registro A para o IP do servidor). O HTTPS sai sozinho em alguns minutos.</span>

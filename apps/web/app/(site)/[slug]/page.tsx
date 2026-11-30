@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
+import { Contagem } from '@/components/Contagem';
+import { ConfiraJogo } from '@/components/site/ConfiraJogo';
 import { Consentimento } from '@/components/site/Consentimento';
+import { PalpiteSorte } from '@/components/site/PalpiteSorte';
+import { PortaIdade } from '@/components/site/PortaIdade';
+import { proximoEspecial } from '@/lib/inicio';
 import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
-import { boloesDoSite, siteDoSlug, TEMAS, type TemaSite } from '@/lib/site';
-import { ehModalidade, filtrarBoloesDoSite, linkWhatsapp, MODALIDADES, type OrdemSite } from '@radar/core';
+import { boloesDoSite, premiadosDaLoja, siteDoSlug, TEMAS, ultimosResultados, type TemaSite } from '@/lib/site';
+import { conferivelNoSite, ehModalidade, filtrarBoloesDoSite, formatarCnpj, linkComoChegar, linkWhatsapp, MODALIDADES, noDiaSP, type ModalidadeSlug, type OrdemSite } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +45,22 @@ export default async function SitePublico({ params, searchParams }: Props) {
   const l = site.loterica;
   const temaAtivo: TemaSite = sp.tema && (TEMAS as string[]).includes(sp.tema) ? (sp.tema as TemaSite) : site.tema;
   const ordem: OrdemSite = sp.ordem === 'preco' || sp.ordem === 'restam' ? sp.ordem : 'concurso';
-  const todos = await boloesDoSite(fonte, site);
+  const [todos, resultados, premiados] = await Promise.all([
+    boloesDoSite(fonte, site),
+    ultimosResultados(fonte).catch(() => []),
+    site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa).catch(() => []),
+  ]);
+  const especial = proximoEspecial(fonte.agora());
+  // resumo do topo: o que está à venda e o próximo fechamento de cotas
+  const cotasLivres = todos.reduce((t, b) => t + b.disponiveis, 0);
+  const menorCota = todos.length ? Math.min(...todos.map((b) => b.valorCota)) : null;
+  const proximoFechamento = todos
+    .map((b) => b.fechaEm)
+    .filter((d): d is Date => !!d && d.getTime() > fonte.agora().getTime())
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  const opcoesPalpite: [ModalidadeSlug, string][] = (['mega-sena', 'lotofacil', 'quina', 'dupla-sena', 'dia-de-sorte', 'timemania', 'lotomania', 'mais-milionaria'] as ModalidadeSlug[])
+    .filter(conferivelNoSite)
+    .map((m) => [m, NOME_MODALIDADE[m] ?? m]);
   const boloes = filtrarBoloesDoSite(todos, { modalidade: sp.loteria && ehModalidade(sp.loteria) ? sp.loteria : null, valorMax: sp.ate ? Number(sp.ate) : null, ordem });
   const modalidades = [...new Set(todos.map((b) => b.modalidade))];
   const jsonLd = {
@@ -59,6 +79,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
     <div className="site min-h-screen" data-tema={temaAtivo}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <RegistrarVisita slug={slug} />
+      <PortaIdade slug={slug} nome={l.nome} />
       <Carrinho slug={slug} nome={l.nome} whatsapp={site.whatsapp}>
         <header className="mx-auto max-w-5xl space-y-3 px-4 pb-4 pt-8">
           <h1 className="text-3xl font-bold">{l.nome}</h1>
@@ -81,9 +102,46 @@ export default async function SitePublico({ params, searchParams }: Props) {
                 @{site.instagram}
               </a>
             ) : null}
+            {site.endereco ? (
+              <a className="site-botao-linha" href={linkComoChegar(site.endereco, l.cidade, l.uf)} target="_blank" rel="noopener noreferrer">
+                Como chegar
+              </a>
+            ) : null}
           </div>
+          <div className="site-cartao grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+            <div>
+              <div className="site-suave text-xs">Bolões à venda</div>
+              <div className="text-2xl font-bold">{todos.length}</div>
+            </div>
+            <div>
+              <div className="site-suave text-xs">Cotas livres</div>
+              <div className="text-2xl font-bold">{cotasLivres}</div>
+            </div>
+            <div>
+              <div className="site-suave text-xs">Cotas a partir de</div>
+              <div className="text-2xl font-bold">{menorCota === null ? '—' : fmtMoeda(menorCota)}</div>
+            </div>
+            <div>
+              <div className="site-suave text-xs">Próximo fechamento</div>
+              <div className="font-bold [&_span]:!text-lg">{proximoFechamento ? <Contagem alvo={proximoFechamento.toISOString()} /> : '—'}</div>
+            </div>
+          </div>
+          {especial ? (
+            <div className="site-cartao flex flex-wrap items-center justify-between gap-3 p-4" style={{ borderColor: 'var(--s-destaque)' }}>
+              <div>
+                <div className="font-bold">{especial.nome}: sorteio em 31/12</div>
+                <div className="site-suave text-sm">Garanta a sua cota antes que acabe.</div>
+              </div>
+              <div className="font-bold [&_span]:!text-xl">
+                <Contagem alvo={noDiaSP(especial.dia, 20, 0).toISOString()} />
+              </div>
+              <a className="site-botao" href={`/${slug}?loteria=mega-sena#boloes`}>
+                Ver bolões da Mega
+              </a>
+            </div>
+          ) : null}
         </header>
-        <main className="mx-auto max-w-5xl space-y-4 px-4 pb-40">
+        <main id="boloes" className="mx-auto max-w-5xl space-y-4 px-4 pb-40">
           <form method="get" className="site-cartao flex flex-wrap items-end gap-3 p-3">
             <label className="flex flex-col gap-1 text-sm">
               <span className="site-suave">Loteria</span>
@@ -163,9 +221,54 @@ export default async function SitePublico({ params, searchParams }: Props) {
               </article>
             ))}
           </div>
+          {premiados.length ? (
+            <section className="space-y-3 pt-6">
+              <h2 className="text-xl font-bold">Bolões premiados aqui</h2>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {premiados.map((p) => (
+                  <article key={`${p.modalidade}${p.concurso}${p.premio}`} className="site-cartao space-y-1 p-4">
+                    <div className="font-bold">
+                      {NOME_MODALIDADE[p.modalidade]} {p.concurso}
+                    </div>
+                    <div className="text-2xl font-bold" style={{ color: 'var(--s-destaque)' }}>
+                      {fmtMoeda(p.premio)}
+                    </div>
+                    <div className="site-suave text-xs">{p.faixas.join(' · ')}</div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <div className="grid gap-4 pt-6 md:grid-cols-2">
+            {resultados.length ? (
+              <section className="site-cartao space-y-3 p-4">
+                <h2 className="text-lg font-bold">Confira seu jogo</h2>
+                <ConfiraJogo slug={slug} resultados={resultados.map((r) => ({ ...r, nome: NOME_MODALIDADE[r.modalidade] ?? r.modalidade }))} />
+              </section>
+            ) : null}
+            <section className="site-cartao space-y-3 p-4">
+              <h2 className="text-lg font-bold">Palpite da sorte</h2>
+              <PalpiteSorte opcoes={opcoesPalpite} />
+            </section>
+          </div>
+
           <footer className="site-suave space-y-1 pt-8 text-xs">
             <p>Bolões oficiais das Loterias CAIXA. O valor da cota inclui a tarifa de serviço de até 35%. Chances pelas tabelas oficiais (aproximadas para vários jogos).</p>
-            <p>Aposte com responsabilidade. Proibido para menores de 18 anos.</p>
+            <p>
+              Reserva pelo WhatsApp: a cota só fica garantida depois que a lotérica confirma. Compra online: direto no site da CAIXA. Resultados oficiais em{' '}
+              <a className="underline" href="https://loterias.caixa.gov.br" target="_blank" rel="noopener noreferrer">
+                loterias.caixa.gov.br
+              </a>
+              .
+            </p>
+            {site.razaoSocial || site.cnpj ? (
+              <p>
+                {site.razaoSocial ?? l.nome}
+                {site.cnpj ? ` · CNPJ ${formatarCnpj(site.cnpj)}` : ''} · Lotérica permissionária da CAIXA.
+              </p>
+            ) : null}
+            <p>Aposte com responsabilidade. Proibido para menores de 18 anos (Lei 13.756/2018).</p>
             <Consentimento slug={site.slug} pixelMeta={site.pixelMeta ?? null} tagGoogle={site.tagGoogle ?? null} nome={site.loterica.nome} />
           </footer>
         </main>
