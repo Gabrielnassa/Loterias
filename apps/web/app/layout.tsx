@@ -1,5 +1,8 @@
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/martian-mono/wdth.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { SCRIPT_MODO } from '@/lib/modo';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -9,7 +12,11 @@ export const metadata: Metadata = {
 /** Raiz: o painel (grupo (painel)) e o site público de cada lotérica ([slug]) têm layouts próprios. */
 export default function Raiz({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* modo claro/escuro antes da 1ª pintura (sem piscar): escolha salva ou a do aparelho */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_MODO }} />
+      </head>
       <body className="min-h-screen">{children}</body>
     </html>
   );

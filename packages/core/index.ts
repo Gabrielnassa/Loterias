@@ -27,6 +27,7 @@ export * from './eventos/estado';
 export * from './coleta/plano';
 export * from './coleta/estrategia';
 export * from './coleta/calendario';
+export * from './coleta/saude';
 
 // Abertura e Raio-X
 export * from './abertura/participacao';
@@ -50,6 +51,7 @@ export * from './conferencia/probabilidade';
 // Minha lotérica (Fase 3)
 export * from './minha/financeiro-mkp';
 export * from './minha/posicao';
+export * from './minha/resumo-vitrine';
 export * from './sugestoes/otimizador';
 export * from './abertura/simulador-posicao';
 export * from './site/site';

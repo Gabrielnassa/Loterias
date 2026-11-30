@@ -1,50 +1,164 @@
 @import "tailwindcss";
 
+/*
+ * Identidade do Radar Lotérico: "papel e tinta" com o verde-fósforo de uma tela de radar.
+ * Claro = papel quente com tinta azul-escura; escuro = sala de controle (tinta profunda + fósforo).
+ * As escalas zinc e sky do Tailwind são redefinidas aqui, então todas as telas herdam a paleta.
+ * O modo vem de html[data-modo] (botão no topo; padrão = o do aparelho).
+ */
+@custom-variant dark (&:where([data-modo="escuro"], [data-modo="escuro"] *));
+
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* neutros: papel (claros) -> tinta (escuros) */
+  --color-zinc-50: #f6f5f0;
+  --color-zinc-100: #eceae2;
+  --color-zinc-200: #dddbd1;
+  --color-zinc-300: #c5c3b8;
+  --color-zinc-400: #8e939b;
+  --color-zinc-500: #69707b;
+  --color-zinc-600: #4d5461;
+  --color-zinc-700: #39404c;
+  --color-zinc-800: #242b37;
+  --color-zinc-900: #161c27;
+  --color-zinc-950: #0c111a;
+
+  /* destaque: verde-fósforo (os tons 600+ passam contraste com texto branco) */
+  --color-sky-50: #f3fae4;
+  --color-sky-100: #e4f4c3;
+  --color-sky-200: #cdeb94;
+  --color-sky-300: #b2e05c;
+  --color-sky-400: #9ad232;
+  --color-sky-500: #7db61b;
+  --color-sky-600: #557f0c;
+  --color-sky-700: #44670d;
+  --color-sky-800: #37530f;
+  --color-sky-900: #2e4511;
+  --color-sky-950: #172604;
+
+  --color-fosforo: #b8ef3d;
+  --animate-varredura: varredura 4s linear infinite;
+  --animate-pulso: pulso 2s ease-in-out infinite;
+  --animate-surgir: surgir 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes varredura {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes pulso {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+[data-modo="escuro"] {
+  color-scheme: dark;
 }
 
 body {
   @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  font-feature-settings: "ss01", "cv11";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* títulos com a largura expandida da Archivo (rótulo de instrumento) */
+h1,
+h2 {
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-weight: 700;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
+/* números grandes no visor (KPIs, relógios) */
+.visor {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* fundo da área de trabalho: papel milimetrado bem leve */
+.papel {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--color-zinc-400) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-zinc-400) 9%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+[data-modo="escuro"] .papel {
+  background-image:
+    radial-gradient(1200px 500px at 0% 0%, color-mix(in oklab, var(--color-fosforo) 7%, transparent), transparent 60%),
+    linear-gradient(to right, color-mix(in oklab, var(--color-zinc-600) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-zinc-600) 16%, transparent) 1px, transparent 1px);
+  background-size: auto, 28px 28px, 28px 28px;
+}
+
 .cartao {
-  @apply rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
+  @apply rounded-lg border border-zinc-200 bg-white p-4 shadow-[0_1px_0_0_rgb(0_0_0/0.03)] dark:border-zinc-800 dark:bg-zinc-900;
+}
+[data-modo="escuro"] .cartao {
+  background-image: linear-gradient(to bottom, color-mix(in oklab, white 2.5%, transparent), transparent 40%);
 }
 
 .rotulo {
-  @apply text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400;
+  @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400;
+  font-stretch: 115%;
 }
 
 .campo {
-  @apply rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900;
+  @apply rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/25 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-sky-400;
 }
 
 .botao {
-  @apply inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+  @apply inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:border-zinc-400 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
 }
 
 .link {
-  @apply text-sky-700 underline-offset-2 hover:underline dark:text-sky-400;
+  @apply text-sky-700 underline-offset-2 hover:underline dark:text-sky-300;
 }
 
 .tabela {
   @apply w-full border-collapse text-sm;
 }
 .tabela th {
-  @apply border-b border-zinc-200 px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:text-zinc-400;
+  @apply border-b border-zinc-200 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400;
+  font-stretch: 112%;
 }
 .tabela td {
   @apply border-b border-zinc-100 px-2 py-1.5 dark:border-zinc-800/70;
+}
+.tabela tbody tr {
+  @apply transition-colors hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40;
 }
 
 .faixa-pag1 {

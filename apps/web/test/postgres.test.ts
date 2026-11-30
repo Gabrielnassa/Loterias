@@ -41,6 +41,25 @@ suite('web lendo do Postgres', () => {
     await sql?.end();
   });
 
+  it('leituras do coletor: última leitura sem erro (o job de abertura não conta) e a lista para o Status', async () => {
+    expect(await pg.ultimaLeitura()).toEqual({ coletor: true, em: null });
+    await sql`insert into coletas (tipo, modo, modalidade, iniciou_em, terminou_em) values
+      ('contagens', 'normal', 'mega-sena', '2026-11-30T10:00:00Z', '2026-11-30T10:00:02Z'),
+      ('varredura', 'normal', 'quina', '2026-11-30T10:05:00Z', '2026-11-30T10:05:09Z')`;
+    await sql`insert into coletas (tipo, modo, iniciou_em, terminou_em, erro) values ('contagens', 'normal', '2026-11-30T10:06:00Z', null, 'HTTP 503')`;
+    await sql`insert into coletas (tipo, modo, iniciou_em, terminou_em) values ('abertura', 'normal', '2026-11-30T10:07:00Z', '2026-11-30T10:07:01Z')`;
+    const u = await pg.ultimaLeitura();
+    expect(u.em?.toISOString()).toBe('2026-11-30T10:05:09.000Z');
+    const cs = await pg.coletas(new Date('2026-11-30T09:00:00Z'));
+    expect(cs.map((c) => [c.tipo, c.erro])).toEqual([
+      ['contagens', null],
+      ['varredura', null],
+      ['contagens', 'HTTP 503'],
+      ['abertura', null],
+    ]);
+    await sql`delete from coletas`;
+  });
+
   it('marca os dados como simulados (origem = seed) e acha a lotérica de demonstração', async () => {
     expect(await pg.simulado()).toBe(true);
     expect((await pg.minhaLoterica())?.codigoCaixa).toBe('980011');

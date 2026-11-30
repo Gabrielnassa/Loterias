@@ -1,6 +1,7 @@
 import {
   buscarLotericas,
   type AberturaInfo,
+  type ColetaResumo,
   type ColocacaoPorEscopo,
   type LotericaRef,
   type ModalidadeSlug,
@@ -66,6 +67,10 @@ export interface FonteDadosRaioX {
   minhasLotericas(): Promise<MinhaLotericaRef[]>;
   /** A 1ª das lotéricas do dono (atalho para destaque em rankings e ao vivo). */
   minhaLoterica(): Promise<MinhaLotericaRef | null>;
+  /** Leituras do coletor desde `desde` (tabela coletas). null = não há coletor (simulação). */
+  coletas(desde: Date): Promise<ColetaResumo[] | null>;
+  /** Última leitura da vitrine (barato: vai no topo de toda página). coletor=false na simulação. */
+  ultimaLeitura(): Promise<{ coletor: boolean; em: Date | null }>;
 }
 
 /**
@@ -171,6 +176,14 @@ export class FonteSimuladaRaioX implements FonteDadosRaioX {
   }
   async minhaLoterica() {
     return (await this.minhasLotericas())[0] ?? null;
+  }
+
+  async coletas(): Promise<ColetaResumo[] | null> {
+    return null;
+  }
+
+  async ultimaLeitura() {
+    return { coletor: false, em: null };
   }
 }
 

@@ -1,59 +1,43 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { BuscaLoterica } from '@/components/BuscaLoterica';
+import { CascaPainel } from '@/components/moldura/CascaPainel';
+import { Icone } from '@/components/moldura/icones';
 import { RegistrarSW } from '@/components/RegistrarSW';
+import { menuPara } from '@/lib/navegacao';
+import { FaixaDemo } from '@demo/FaixaDemo';
 
-const NAV: [string, string][] = [
-  ['/', 'Início'],
-  ['/minha/sugestoes', 'Minha lotérica'],
-  ['/mercado', 'Mercado'],
-  ['/mercado/filas', 'Filas'],
-  ['/estatisticas', 'Estatísticas'],
-  ['/mega-da-virada', 'Mega da Virada'],
-  ['/ranking', 'Ranking'],
-  ['/elite', 'Elite e Top'],
-  ['/monitoradas', 'Monitoradas'],
-  ['/comparar', 'Comparar'],
-  ['/ao-vivo', 'Ao vivo'],
-  ['/calendario', 'Calendário'],
-  ['/simulador', 'Simulador'],
-  ['/loteca', 'Loteca'],
-  ['/gestao/caixas', 'Gestão'],
-  ['/equipe', 'Equipe'],
-  ['/planos', 'Plano'],
-  ['/loterica-trevo-de-ouro', 'Site de exemplo'],
-];
+/** Na demonstração todas as telas aparecem (você é o responsável de uma conta de exemplo) e não há coletor. */
+const GRUPOS = menuPara(null, true);
 
 export default function LayoutPainel({ children }: { children: ReactNode }) {
+  const topo = (
+    <>
+      <Link href="/notificacoes" className="inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800" title="Notificações">
+        <Icone nome="sino" className="size-5" />
+        <span className="sr-only">Notificações</span>
+      </Link>
+      <Link href="/conta" className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-200/60 dark:hover:bg-zinc-800" title="Na demonstração você é o responsável de uma conta de exemplo">
+        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-[#b8ef3d] dark:bg-zinc-800">
+          V
+        </span>
+        <span className="hidden leading-tight sm:block">
+          <span className="block text-[13px] font-medium">Você</span>
+          <span className="block text-[11px] text-zinc-500">conta de exemplo · responsável</span>
+        </span>
+      </Link>
+    </>
+  );
+  const rodape = (
+    <Link href="/loterica-trevo-de-ouro" className="flex items-center justify-between rounded px-2 py-1.5 text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100">
+      <span>Site de exemplo da lotérica</span>
+      <Icone nome="seta" className="size-3" />
+    </Link>
+  );
   return (
     <>
-      <header className="border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <span aria-hidden className="relative inline-block size-5 rounded-full border-2 border-sky-500">
-              <span className="absolute inset-1 rounded-full bg-sky-500/60" />
-            </span>
-            Radar Lotérico
-          </Link>
-          <nav className="flex flex-wrap gap-4 text-sm">
-            {NAV.map(([href, t]) => (
-              <Link key={href} href={href} className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-                {t}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
-            <BuscaLoterica />
-            <Link href="/notificacoes" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-              Notificações
-            </Link>
-            <Link href="/conta" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white" title="Na demonstração você é o responsável de uma conta de exemplo">
-              Você <span className="text-zinc-400">· responsável</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <CascaPainel grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<FaixaDemo />} leitura={{ coletor: false, em: null }} buscarLotericas>
+        {children}
+      </CascaPainel>
       <RegistrarSW />
     </>
   );

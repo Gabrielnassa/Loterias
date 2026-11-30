@@ -1,5 +1,8 @@
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/martian-mono/wdth.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { SCRIPT_MODO } from '@/lib/modo';
 import { Interceptador } from '@demo/Interceptador';
 import './globals.css';
 
@@ -12,19 +15,16 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Radar', statusBarStyle: 'black-translucent' },
 };
 
-export const viewport = { themeColor: '#0c1a2b' };
+export const viewport = { themeColor: '#0b1018' };
 
-/** Raiz da demonstração: a faixa fixa avisa que tudo é simulado e calculado no navegador. */
+/** Raiz da demonstração (o painel e o site de exemplo têm a faixa de aviso nos seus layouts). */
 export default function Raiz({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_MODO }} />
+      </head>
       <body className="min-h-screen">
-        <div className="sticky top-0 z-40 bg-amber-400 px-4 py-1.5 text-center text-sm font-semibold text-amber-950 shadow">
-          Demonstração com dados simulados · lotéricas fictícias, calculado no seu navegador ·{' '}
-          <a className="underline" href="https://github.com/gabrielnassa/Loterias#readme" target="_blank" rel="noopener noreferrer">
-            sistema completo no README
-          </a>
-        </div>
         {children}
         <Interceptador />
       </body>

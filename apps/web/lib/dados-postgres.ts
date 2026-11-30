@@ -1,4 +1,4 @@
-import { buscarLotericas, calcularParticipacoes, lerLotericasConfiguradas, pagina, type LotericaRef, type ModalidadeSlug, type ParticipacaoInfo } from '@radar/core';
+import { buscarLotericas, calcularParticipacoes, lerLotericasConfiguradas, pagina, type ColetaResumo, type LotericaRef, type ModalidadeSlug, type ParticipacaoInfo } from '@radar/core';
 import { criarSql, type Sql } from '@radar/db';
 import { FonteSimuladaRaioX, lojasDaSessao, type AberturaDetalhada, type AoVivo, type BolaoDaJanela, type FonteDadosRaioX, type MinhaLotericaRef } from './dados';
 
@@ -275,6 +275,23 @@ export class FontePostgresRaioX implements FonteDadosRaioX {
 
   async minhaLoterica(): Promise<MinhaLotericaRef | null> {
     return (await this.minhasLotericas())[0] ?? null;
+  }
+
+  async coletas(desde: Date): Promise<ColetaResumo[]> {
+    const linhas = await this.sql<{ iniciou_em: Date | string; terminou_em: Date | string | null; erro: string | null; tipo: string; modo: 'normal' | 'abertura'; modalidade: string | null; paginas: number | null }[]>`
+      select iniciou_em, terminou_em, erro, tipo, modo, modalidade, paginas
+      from coletas where iniciou_em >= ${desde.toISOString()}::timestamptz
+      order by iniciou_em limit 100000`;
+    return linhas.map((l) => ({ iniciouEm: new Date(l.iniciou_em), terminouEm: l.terminou_em === null ? null : new Date(l.terminou_em), erro: l.erro, tipo: l.tipo, modo: l.modo, modalidade: l.modalidade, paginas: l.paginas }));
+  }
+
+  async ultimaLeitura(): Promise<{ coletor: boolean; em: Date | null }> {
+    // pelo índice de iniciou_em (a tabela cresce rápido nas aberturas de 5 s)
+    const [r] = await this.sql<{ em: Date | string | null }[]>`
+      select terminou_em as em from coletas
+      where erro is null and terminou_em is not null and tipo <> 'abertura'
+      order by iniciou_em desc limit 1`;
+    return { coletor: true, em: r?.em ? new Date(r.em) : null };
   }
 
   async fechar(): Promise<void> {

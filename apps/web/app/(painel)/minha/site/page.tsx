@@ -1,6 +1,7 @@
 import { Grafico } from '@/components/Grafico';
 import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
+import { QrDoSite } from '@/components/QrDoSite';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtInt, fmtPct } from '@/lib/formato';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
@@ -40,6 +41,10 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           ))}
         </p>
         <p className="text-xs text-zinc-500">Configuração: {site.origem === 'banco' ? 'banco' : site.origem === 'configuracao' ? 'variável RADAR_SITES' : 'padrão (complete abaixo)'}.</p>
+      </section>
+      <section className="cartao space-y-3">
+        <h2 className="font-semibold">QR code do site</h2>
+        <QrDoSite slug={site.slug} nome={site.loterica.nome} />
       </section>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi rotulo="Visitas (30 dias)" valor={fmtInt(m.visitas)} />

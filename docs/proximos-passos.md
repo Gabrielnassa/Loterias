@@ -178,3 +178,23 @@ PÚBLICAS (manifesto baixado sem login; tags `latest`, SHA e `sha-<7>`); branch 
 Depende do Gabriel: no Docker Manager, a URL raw do compose + `DOMINIO` e `POSTGRES_PASSWORD`; na hospedagem
 comum, Git com o branch `site-demo` e auto-deploy (se o sistema for para radar.nassatech.com.br no VPS, a demo
 precisa de outro nome).
+
+## Sessão 8 (30/11/2026) — visual próprio e lacunas da SPEC
+
+Pedido do Gabriel: "igual ao oLoterico, menos o nome". Recusado copiar a aparência (marca, textos, artes, layout
+deles: regra do projeto e direito autoral); feito o equivalente com identidade própria + funções que faltavam.
+
+- [x] Visual novo (web e demo): console lateral por grupos, busca Ctrl+K (telas + lotéricas), tema claro/escuro,
+      indicador "Leitura há X s / Sem leitura nova há X min", fontes próprias (fontsource), KPIs em visor.
+- [x] Início no formato da SPEC (KPIs da loja hoje, bolões por loteria, mercado agora, sorteios, próxima abertura,
+      checklist do site, banner da Mega da Virada, atalhos) — regra `resumoDaLojaNaVitrine` com teste.
+- [x] Status do coletor (`/status`): estado, leituras por hora com buracos, erros — regra `saudeDoColetor` com teste;
+      integração Postgres testada (achou e corrigiu datas vindas como texto).
+- [x] QR code do site público em Meu site (SVG para imprimir).
+
+Lacunas da SPEC que ainda faltam (próximas):
+1. Pixel no site público: só com banner de consentimento (LGPD), carregando o pixel depois do "aceito".
+2. Mapa da concorrência por bairro/cidade.
+3. Comunicados CAIXA (circulares): precisa de fonte pública estável.
+4. Mídias: arte com foto do bilhete (OCR), vídeos, adesivos; agendamento/postagem (Instagram; WhatsApp com opt-in).
+5. Modo resumo x analista; indicação com desconto; domínio próprio do site.
