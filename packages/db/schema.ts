@@ -337,6 +337,8 @@ export const usuarios = pgTable('usuarios', {
   senhaHash: text('senha_hash'),
   emailVerificadoEm: tz('email_verificado_em'),
   criadoEm: tz('criado_em').notNull().defaultNow(),
+  // 0022: LGPD, pedido de exclusão (bloqueia na hora; o worker apaga em até 30 dias)
+  exclusaoPedidaEm: tz('exclusao_pedida_em'),
 });
 
 export const contas = pgTable('contas', {

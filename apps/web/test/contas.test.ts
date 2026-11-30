@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { criarSql, migrar, recriarBancoDeTeste, type Sql } from '@radar/db';
-import { aceitarConvite, cadastrar, definirSenha, entrarComSenha, ErroAcesso, pedirLink, usarLink } from '@/lib/contas/acesso';
+import { aceitarConvite, cadastrar, criarSessao, definirSenha, entrarComSenha, ErroAcesso, pedirExclusaoDaConta, pedirLink, usarLink } from '@/lib/contas/acesso';
+import { excluirContasPendentes } from '@radar/db/exclusao';
 import { definirRepositorioContas } from '@/lib/contas/ativo';
 import { alterarMembro, convidar, ErroEquipe, removerLoja, removerMembro, salvarLoja } from '@/lib/contas/equipe';
 import { estadoVazio, lerEstadoContas, RepositorioContasMemoria } from '@/lib/contas/memoria';
@@ -138,6 +139,43 @@ if (URL_TESTE) {
   suiteContas('postgres', async () => {
     await sql`truncate usuarios, contas, conta_lojas, membros, convites, tokens_login, sessoes cascade`;
     return new RepositorioContasPostgres(sql);
+  });
+
+  describe('excluir minha conta (LGPD) no Postgres', () => {
+    it('bloqueia na hora, recusa o login e o worker apaga depois de 30 dias (conta, loja e site juntos)', async () => {
+      await sql`truncate usuarios, contas, conta_lojas, membros, convites, tokens_login, sessoes, assinaturas cascade`;
+      await sql`delete from sites`;
+      const repo = new RepositorioContasPostgres(sql);
+      const agora = new Date('2026-11-30T12:00:00Z');
+      await cadastrar(repo, { nome: 'Dona C', email: 'c@exemplo.com', empresa: 'Loja C', lojas: '7777=Loja C' }, 'http://x', agora);
+      await cadastrar(repo, { nome: 'Dono D', email: 'd@exemplo.com', empresa: 'Loja D', lojas: '8888=Loja D' }, 'http://x', agora);
+      const c = (await repo.usuarioPorEmail('c@exemplo.com'))!;
+      const d = (await repo.usuarioPorEmail('d@exemplo.com'))!;
+      await repo.atualizarUsuario(c.id, { emailVerificadoEm: agora });
+      const [contaD] = await repo.contasDoUsuario(d.id);
+      // D é responsável de uma conta com outra pessoa (C como sócia): precisa passar a responsabilidade antes
+      await repo.salvarMembro({ contaId: contaD!.conta.id, usuarioId: c.id, papel: 'socio', telas: null, lojas: null });
+      await expect(pedirExclusaoDaConta(repo, d.id, 'EXCLUIR', agora)).rejects.toThrow(/passe a responsabilidade/);
+      await repo.removerMembro(contaD!.conta.id, c.id);
+      // site da loja de C
+      await sql`insert into lotericas (codigo_caixa, nome, cidade, uf) values ('7777', 'Loja C', 'São Paulo', 'SP') on conflict do nothing`;
+      await sql`insert into sites (loterica_id, slug) values ((select id from lotericas where codigo_caixa = '7777'), 'loja-c')`;
+      const [contaC] = await repo.contasDoUsuario(c.id);
+      await criarSessao(repo, c.id, contaC!.conta.id, agora, null);
+      await expect(pedirExclusaoDaConta(repo, c.id, 'sim', agora)).rejects.toThrow(/digite EXCLUIR/);
+      const r = await pedirExclusaoDaConta(repo, c.id, 'excluir', agora);
+      expect(r).toMatchObject({ contasApagadas: ['Loja C'] });
+      expect(r.excluiEm.toISOString()).toBe('2026-12-30T12:00:00.000Z');
+      expect((await sql`select count(*)::int as n from sessoes where usuario_id = ${c.id}`)[0]!.n).toBe(0);
+      expect(await pedirLink(repo, { email: 'c@exemplo.com' }, 'http://x', agora)).toEqual({});
+      await expect(entrarComSenha(repo, { email: 'c@exemplo.com', senha: 'qualquer' }, agora, null)).rejects.toThrow();
+      // antes do prazo nada some; depois, a pessoa, a conta dela e o site da loja que ficou sem conta
+      expect(await excluirContasPendentes(sql, new Date('2026-12-29T12:00:00Z'))).toEqual({ pessoas: 0, contas: 0, sites: 0 });
+      expect(await excluirContasPendentes(sql, new Date('2026-12-30T12:00:00Z'))).toEqual({ pessoas: 1, contas: 1, sites: 1 });
+      expect(await repo.usuarioPorEmail('c@exemplo.com')).toBeNull();
+      expect(await repo.conta(contaC!.conta.id)).toBeNull();
+      expect(await repo.usuarioPorEmail('d@exemplo.com')).not.toBeNull();
+    });
   });
 
   describe('indicação no Postgres', () => {

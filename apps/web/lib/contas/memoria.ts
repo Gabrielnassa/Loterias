@@ -53,7 +53,7 @@ export class RepositorioContasMemoria implements RepositorioContas {
     this.mudou();
     return copia(u);
   }
-  async atualizarUsuario(id: string, d: Partial<Pick<Usuario, 'nome' | 'senhaHash' | 'emailVerificadoEm'>>) {
+  async atualizarUsuario(id: string, d: Partial<Pick<Usuario, 'nome' | 'senhaHash' | 'emailVerificadoEm' | 'exclusaoPedidaEm'>>) {
     const u = this.estado.usuarios.find((x) => x.id === id);
     if (u) Object.assign(u, d);
     this.mudou();

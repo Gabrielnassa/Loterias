@@ -70,7 +70,7 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 - [x] Loteca: formatos mais usados no MKP (90 dias).
 
 ## 7. Conta e geral
-- [ ] Excluir minha conta (LGPD): bloqueio imediato, exclusão em até 30 dias.
+- [x] Excluir minha conta (LGPD): bloqueio imediato, exclusão em até 30 dias.
 - [x] Seletor da lotérica atual no menu lateral e "adicionar outra lotérica".
 - [x] Botão de tamanho da letra.
 - [ ] Ajuda/aulas com textos próprios (instalar como app, ligar notificações, vender pelo site, usar as mídias).

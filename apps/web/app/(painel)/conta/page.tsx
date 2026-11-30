@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { NOME_PAPEL } from '@radar/core';
+import { NOME_PAPEL, CONFIRMACAO_EXCLUSAO, PRAZO_EXCLUSAO_DIAS } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { contexto } from '@/lib/contexto';
 
@@ -133,6 +133,26 @@ export default async function MinhaConta({ searchParams }: Props) {
           </label>
           <button type="submit" className="botao">
             Criar
+          </button>
+        </FormAcao>
+      </section>
+
+      <section className="cartao space-y-3 border-rose-300 dark:border-rose-500/30">
+        <h2 className="font-semibold">Excluir minha conta</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          A sua conta é bloqueada na hora (você sai de todos os aparelhos e os avisos param) e os seus dados são apagados em até {PRAZO_EXCLUSAO_DIAS} dias: nome,
+          e-mail, sessões, aparelhos e notificações. Se você for a única pessoa de uma conta, ela vai junto (lojas, equipe, gestão da loja, site e assinatura).
+          Se for responsável por uma conta com outras pessoas, passe a responsabilidade em Equipe antes. Os dados públicos da vitrine da CAIXA não são dados
+          pessoais e continuam no sistema.
+        </p>
+        <FormAcao acao="/api/conta" className="flex flex-wrap items-end gap-2" confirmar="Bloquear e excluir a sua conta? Depois do prazo não dá para desfazer.">
+          <input type="hidden" name="acao" value="excluir-conta" />
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Para confirmar, digite {CONFIRMACAO_EXCLUSAO}</span>
+            <input name="confirmacao" required autoComplete="off" className="campo w-40" />
+          </label>
+          <button type="submit" className="botao border-rose-400 text-rose-700 dark:text-rose-300">
+            Excluir minha conta
           </button>
         </FormAcao>
       </section>

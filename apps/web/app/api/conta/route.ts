@@ -1,6 +1,8 @@
 import { repositorioContas } from '@/lib/contas/ativo';
 import { criarOutraConta, ErroEquipe } from '@/lib/contas/equipe';
-import { lerCorpo, responder } from '@/lib/contas/http';
+import { ErroAcesso, pedirExclusaoDaConta } from '@/lib/contas/acesso';
+import { apagarCookieSessao, lerCorpo, responder } from '@/lib/contas/http';
+import { repositorioAvisos } from '@/lib/avisos/ativo';
 import { contexto } from '@/lib/contexto';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +12,7 @@ export async function GET() {
   return Response.json({ contexto: await contexto() });
 }
 
-/** POST /api/conta com `acao` = perfil | criar-conta. (Senha e troca de conta: /api/auth.) */
+/** POST /api/conta com `acao` = perfil | criar-conta | excluir-conta. (Senha e troca de conta: /api/auth.) */
 export async function POST(req: Request) {
   const repo = repositorioContas();
   if (!repo) return responder(req, '/conta', { erro: 'contas desligadas' });
@@ -29,11 +31,19 @@ export async function POST(req: Request) {
         await criarOutraConta(repo, ctx, { nome: c.um('nome'), codigo: c.um('codigo'), nomeLoja: c.um('nome_loja') });
         return responder(req, '/conta', { ok: 'conta criada: troque para ela na lista abaixo' });
       }
+      case 'excluir-conta': {
+        // LGPD: bloqueio na hora (sessões encerradas, push parado); o worker apaga em até 30 dias
+        const r = await pedirExclusaoDaConta(repo, ctx.usuario.id, c.um('confirmacao'), new Date());
+        const avisos = repositorioAvisos();
+        if (avisos) for (const a of await avisos.aparelhos(ctx.usuario.id).catch(() => [])) await avisos.removerAparelho(a.id, ctx.usuario.id).catch(() => {});
+        const quando = r.excluiEm.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+        return responder(req, '/entrar', { ok: `pedido recebido: a conta foi bloqueada e será apagada até ${quando}` }, { 'set-cookie': apagarCookieSessao(req) });
+      }
       default:
         return responder(req, '/conta', { erro: 'ação desconhecida' });
     }
   } catch (e) {
-    if (e instanceof ErroEquipe) return responder(req, '/conta', { erro: e.message });
+    if (e instanceof ErroEquipe || e instanceof ErroAcesso) return responder(req, '/conta', { erro: e.message });
     throw e;
   }
 }

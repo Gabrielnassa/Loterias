@@ -10,6 +10,8 @@ export interface Usuario {
   senhaHash: string | null;
   emailVerificadoEm: Date | null;
   criadoEm: Date;
+  /** LGPD: pedido de "excluir minha conta" (bloqueada desde então; apagada em até 30 dias). */
+  exclusaoPedidaEm?: Date | null;
 }
 
 export interface Conta {
@@ -101,7 +103,7 @@ export interface RepositorioContas {
   usuarioPorEmail(email: string): Promise<Usuario | null>;
   usuarioPorId(id: string): Promise<Usuario | null>;
   criarUsuario(d: { email: string; nome: string; senhaHash?: string | null; emailVerificadoEm?: Date | null }): Promise<Usuario>;
-  atualizarUsuario(id: string, d: Partial<Pick<Usuario, 'nome' | 'senhaHash' | 'emailVerificadoEm'>>): Promise<void>;
+  atualizarUsuario(id: string, d: Partial<Pick<Usuario, 'nome' | 'senhaHash' | 'emailVerificadoEm' | 'exclusaoPedidaEm'>>): Promise<void>;
   contarUsuarios(): Promise<number>;
 
   criarConta(nome: string): Promise<Conta>;

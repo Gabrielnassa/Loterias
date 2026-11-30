@@ -3,6 +3,7 @@ import { GeradorDeAlertas } from '@radar/avisos/gerar';
 import { RepositorioAvisosPostgres } from '@radar/avisos/postgres';
 import { assuntoVapid, criarEnviarPush } from '@radar/avisos/push';
 import { avisarVisitantes } from '@radar/avisos/visitantes';
+import { excluirContasPendentes } from '@radar/db/exclusao';
 import { criarDb, criarSql, garantirParticoes, migrar, removerParticoesAntigas } from '@radar/db';
 import { garantirChavesVapid } from '@radar/db/config-sistema';
 import { limparDadosDeOrigem } from '@radar/db/seed';
@@ -50,6 +51,9 @@ async function principal() {
         const criadas = await garantirParticoes(sql, 8);
         const removidas = await removerParticoesAntigas(sql, 90);
         log.info({ criadas, removidas }, 'partições de snapshots_bolao verificadas');
+        // LGPD: apaga as contas com pedido de exclusão vencido (30 dias)
+        const excluidas = await excluirContasPendentes(sql, new Date());
+        if (excluidas.pessoas) log.info(excluidas, 'contas excluídas a pedido (LGPD)');
       } catch (e) {
         log.error({ erro: e instanceof Error ? e.message : String(e) }, 'falha na manutenção de partições');
       }

@@ -12,6 +12,7 @@ const usuario = (r: Linha): Usuario => ({
   senhaHash: (r.senha_hash as string | null) ?? null,
   emailVerificadoEm: data(r.email_verificado_em),
   criadoEm: data(r.criado_em)!,
+  exclusaoPedidaEm: data(r.exclusao_pedida_em),
 });
 const conta = (r: Linha): Conta => ({ id: r.id as string, nome: r.nome as string, criadoEm: data(r.criado_em)! });
 const loja = (r: Linha): LojaDaConta => ({
@@ -115,7 +116,8 @@ export class RepositorioContasPostgres implements RepositorioContas {
       values (${d.email}, ${d.nome}, ${d.senhaHash ?? null}, ${iso(d.emailVerificadoEm)}::timestamptz) returning *`;
     return usuario(r!);
   }
-  async atualizarUsuario(id: string, d: Partial<Pick<Usuario, 'nome' | 'senhaHash' | 'emailVerificadoEm'>>) {
+  async atualizarUsuario(id: string, d: Partial<Pick<Usuario, 'nome' | 'senhaHash' | 'emailVerificadoEm' | 'exclusaoPedidaEm'>>) {
+    if (d.exclusaoPedidaEm !== undefined) await this.sql`update usuarios set exclusao_pedida_em = ${iso(d.exclusaoPedidaEm)}::timestamptz where id = ${id}`;
     if (d.nome !== undefined) await this.sql`update usuarios set nome = ${d.nome} where id = ${id}`;
     if (d.senhaHash !== undefined) await this.sql`update usuarios set senha_hash = ${d.senhaHash} where id = ${id}`;
     if (d.emailVerificadoEm !== undefined) await this.sql`update usuarios set email_verificado_em = ${iso(d.emailVerificadoEm)}::timestamptz where id = ${id}`;

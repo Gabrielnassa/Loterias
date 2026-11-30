@@ -9,7 +9,8 @@
     "./schema": "./schema.ts",
     "./seed": "./seed.ts",
     "./conferencia": "./conferencia.ts",
-    "./config-sistema": "./config-sistema.ts"
+    "./config-sistema": "./config-sistema.ts",
+    "./exclusao": "./exclusao.ts"
   },
   "scripts": {
     "migrar": "tsx migrar.ts",

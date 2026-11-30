@@ -5,6 +5,11 @@ import {
   normalizarCodigoLoterica,
   normalizarEmail,
   podeEnviarLink,
+  PRAZO_EXCLUSAO_DIAS,
+  avaliarExclusao,
+  confirmacaoValida,
+  CONFIRMACAO_EXCLUSAO,
+  dataDaExclusao,
   PRAZO_LINK_MIN,
   PRAZO_SESSAO_DIAS,
   problemaNaSenha,
@@ -21,6 +26,14 @@ import type { RepositorioContas, Usuario } from './tipos';
  * Nada revela se um e-mail tem conta ("se houver conta, mandamos o link").
  */
 export class ErroAcesso extends Error {}
+
+/** Conta com pedido de exclusão (LGPD): nada de entrar nem de receber link. */
+function barrarExclusao(u: Pick<Usuario, 'exclusaoPedidaEm'>) {
+  if (u.exclusaoPedidaEm) {
+    const fim = new Date(u.exclusaoPedidaEm.getTime() + PRAZO_EXCLUSAO_DIAS * 86_400_000);
+    throw new ErroAcesso(`esta conta está sendo excluída a pedido (até ${fim.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}); para desistir, fale com o suporte antes dessa data`);
+  }
+}
 
 export interface ResultadoLink {
   /** Só em desenvolvimento sem SMTP: o link aparece na tela. */
@@ -55,7 +68,8 @@ async function mandarLink(repo: RepositorioContas, email: string, voltar: string
 export async function pedirLink(repo: RepositorioContas, d: { email: string; voltar?: string | null }, base: string, agora: Date): Promise<ResultadoLink> {
   const email = normalizarEmail(d.email);
   if (!emailValido(email)) throw new ErroAcesso('e-mail inválido');
-  if (!(await repo.usuarioPorEmail(email))) return {};
+  const u = await repo.usuarioPorEmail(email);
+  if (!u || u.exclusaoPedidaEm) return {};
   return mandarLink(repo, email, voltaSegura(d.voltar), base, agora, 'Seu link de acesso ao Radar Lotérico', 'Para entrar no Radar Lotérico, abra o link:');
 }
 
@@ -65,6 +79,7 @@ export async function usarLink(repo: RepositorioContas, token: string, agora: Da
   if (!t || t.expiraEm.getTime() <= agora.getTime()) throw new ErroAcesso('link inválido ou vencido: peça outro');
   const u = await repo.usuarioPorEmail(t.email);
   if (!u) throw new ErroAcesso('link inválido');
+  barrarExclusao(u);
   if (!u.emailVerificadoEm) await repo.atualizarUsuario(u.id, { emailVerificadoEm: agora });
   const contas = await repo.contasDoUsuario(u.id);
   return { token: await criarSessao(repo, u.id, contas[0]?.conta.id ?? null, agora, aparelho), voltar: voltaSegura(t.voltar) };
@@ -86,6 +101,7 @@ export async function entrarComSenha(repo: RepositorioContas, d: { email: string
   const u = await repo.usuarioPorEmail(email);
   const ok = await conferirSenha(d.senha, u?.senhaHash);
   if (!u || !ok) throw new ErroAcesso('e-mail ou senha não conferem');
+  barrarExclusao(u);
   if (!u.emailVerificadoEm) throw new ErroAcesso('confirme o e-mail pelo link que mandamos antes de entrar com senha');
   const contas = await repo.contasDoUsuario(u.id);
   return criarSessao(repo, u.id, contas[0]?.conta.id ?? null, agora, aparelho);
@@ -168,6 +184,7 @@ export async function aceitarConvite(
   const estado = estadoDoConvite(c, agora);
   if (estado !== 'pendente') throw new ErroAcesso(estado === 'aceito' ? 'este convite já foi usado' : estado === 'cancelado' ? 'este convite foi cancelado' : 'este convite venceu: peça outro');
   let usuario = await repo.usuarioPorEmail(c.email);
+  if (usuario) barrarExclusao(usuario);
   let sessao: string | null = null;
   if (d.logado) {
     if (d.logado.email !== c.email) throw new ErroAcesso(`este convite é para ${c.email}: saia e entre com esse e-mail`);
@@ -200,4 +217,22 @@ export async function trocarConta(repo: RepositorioContas, token: string, usuari
 
 export async function sair(repo: RepositorioContas, token: string | null | undefined): Promise<void> {
   if (token) await repo.encerrarSessao(await hashToken(token));
+}
+
+/**
+ * LGPD: "Excluir minha conta". Confere a confirmação e se a pessoa pode sair (responsável com outras pessoas
+ * passa a responsabilidade antes), marca o pedido (bloqueio na hora) e encerra todas as sessões. O worker apaga em
+ * até 30 dias. Devolve a data da exclusão e as contas que vão junto.
+ */
+export async function pedirExclusaoDaConta(repo: RepositorioContas, usuarioId: string, confirmacao: string, agora: Date): Promise<{ excluiEm: Date; contasApagadas: string[] }> {
+  if (!confirmacaoValida(confirmacao)) throw new ErroAcesso(`para confirmar, digite ${CONFIRMACAO_EXCLUSAO}`);
+  const u = await repo.usuarioPorId(usuarioId);
+  if (!u) throw new ErroAcesso('pessoa não encontrada');
+  if (u.exclusaoPedidaEm) return { excluiEm: dataDaExclusao(u.exclusaoPedidaEm), contasApagadas: [] };
+  const contas = await repo.contasDoUsuario(usuarioId);
+  const avaliacao = avaliarExclusao(await Promise.all(contas.map(async (c) => ({ nome: c.conta.nome, papel: c.membro.papel, pessoas: (await repo.membros(c.conta.id)).length }))));
+  if (!avaliacao.ok) throw new ErroAcesso(avaliacao.motivo);
+  await repo.atualizarUsuario(usuarioId, { exclusaoPedidaEm: agora });
+  await repo.encerrarSessoesDoUsuario(usuarioId);
+  return { excluiEm: dataDaExclusao(agora), contasApagadas: avaliacao.contasApagadas };
 }
