@@ -1,3 +1,4 @@
+import { CompartilharArte } from '@/components/CompartilharArte';
 import { BASE } from './preparar';
 
 const ARTES: [string, string, string][] = [
@@ -5,6 +6,7 @@ const ARTES: [string, string, string][] = [
   ['boloes', 'Bolões disponíveis', 'Os bolões à venda, com o valor da cota'],
   ['premiado', 'Bolão premiado', 'O maior prêmio dos bolões da lotérica'],
   ['saiu-aqui', 'Saiu aqui!', 'Para comemorar o prêmio na lotérica'],
+  ['adesivo', 'Adesivo "Bolões aqui"', 'Com o QR code do site: para a vitrine e o balcão'],
 ];
 
 /** Mídias na demonstração: as artes foram geradas no build (no sistema completo, sob demanda). */
@@ -25,9 +27,12 @@ export default function MidiasDemo() {
                 <strong>{titulo}</strong>
                 <span className="block text-xs text-zinc-500">{desc}</span>
               </span>
-              <a className="botao" href={`${BASE}/artes/${tipo}.png`} download={`arte-${tipo}.png`}>
-                Baixar PNG
-              </a>
+              <span className="flex shrink-0 gap-2">
+                <CompartilharArte url={`${BASE}/artes/${tipo}.png`} nome={`arte-${tipo}`} />
+                <a className="botao" href={`${BASE}/artes/${tipo}.png`} download={`arte-${tipo}.png`}>
+                  Baixar
+                </a>
+              </span>
             </figcaption>
           </figure>
         ))}

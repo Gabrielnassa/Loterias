@@ -115,18 +115,18 @@ export default async function Monitoramento({ searchParams }: Props) {
           {aba === 'minuto' ? (
             <>
               <Grafico titulo="Cotas vendidas por minuto (última hora)" tipo="barras" rotulos={det.porMinuto.map((p) => hm(p.t))} series={[{ nome: 'cotas vendidas', valores: det.porMinuto.map((p) => p.cotasVendidas), cor: 'text-sky-500' }]} />
-              <TabelaSerie pontos={[...det.porMinuto].reverse().slice(0, 30)} rotulo={(t) => hm(t)} />
+              <div className="so-analista"><TabelaSerie pontos={[...det.porMinuto].reverse().slice(0, 30)} rotulo={(t) => hm(t)} /></div>
             </>
           ) : aba === 'hora' ? (
             <>
               <Grafico titulo="Bolões à venda e novos por hora" tipo="barras" rotulos={det.porHora.map((p) => hm(new Date(p.t.getTime() - 3_600_000)))} series={[{ nome: 'novos', valores: det.porHora.map((p) => p.novos), cor: 'text-emerald-500' }, { nome: 'esgotados', valores: det.porHora.map((p) => p.esgotados), cor: 'text-rose-500' }]} />
-              <TabelaSerie pontos={[...det.porHora].reverse()} rotulo={(t) => `${fmtDataLonga(new Date(t.getTime() - 3_600_000)).slice(0, 10)} ${hm(new Date(t.getTime() - 3_600_000))}`} />
+              <div className="so-analista"><TabelaSerie pontos={[...det.porHora].reverse()} rotulo={(t) => `${fmtDataLonga(new Date(t.getTime() - 3_600_000)).slice(0, 10)} ${hm(new Date(t.getTime() - 3_600_000))}`} /></div>
             </>
           ) : aba === 'paginas' ? (
             <>
               <Grafico titulo="Páginas da vitrine (hora a hora)" rotulos={det.porHora.map((p) => hm(p.t))} series={[{ nome: 'páginas', valores: det.porHora.map((p) => p.paginas), cor: 'text-violet-500' }]} />
               <div className="overflow-x-auto">
-                <table className="tabela tabular min-w-[640px]">
+                <table className="so-analista tabela tabular min-w-[640px]">
                   <thead><tr><th>Fila</th><th className="text-right">À venda</th><th>Páginas</th><th className="text-right">% vendido</th><th className="text-right">Cota média</th><th>Formato mais colocado</th></tr></thead>
                   <tbody>
                     {det.filas.porFila.slice(0, 15).map((f) => (
@@ -142,8 +142,8 @@ export default async function Monitoramento({ searchParams }: Props) {
               <Grafico rotulos={det.porMinuto.map((p) => hm(p.t))} series={[{ nome: 'R$ à venda', valores: det.porMinuto.map((p) => p.valor), cor: 'text-sky-500' }]} />
             </>
           )}
-          <h3 className="pt-2 font-semibold">Maiores bolões à venda</h3>
-          <div className="overflow-x-auto">
+          <h3 className="so-analista pt-2 font-semibold">Maiores bolões à venda</h3>
+          <div className="so-analista overflow-x-auto">
             <table className="tabela tabular min-w-[720px]">
               <thead><tr><th>Lotérica</th><th>Cidade</th><th>Formato</th><th className="text-right">Fila</th><th className="text-right">Bolão</th><th className="text-right">Cota</th><th className="text-right">Restam</th><th>Entrou</th></tr></thead>
               <tbody>

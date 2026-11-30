@@ -1,5 +1,6 @@
 import { ehModalidade, type ModalidadeSlug } from '@radar/core';
-import { arteBoloes, artePremiado, arteResultado, arteSaiuAqui, type Marca, type TipoArte } from './artes';
+import QRCode from 'qrcode';
+import { arteAdesivo, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, type Marca, type TipoArte } from './artes';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { fmtDataLonga } from './formato';
@@ -52,6 +53,13 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: { l
   if (tipo === 'boloes') {
     const itens = site ? (await boloesDoSite(fonte, site)).slice(0, 6).map((b) => ({ modalidade: b.modalidade, concurso: b.concurso, formato: b.formato, valorCota: b.valorCota, restam: b.disponiveis })) : [];
     return { demonstracao: fonte.tipo !== 'postgres', no: arteBoloes({ itens }, marca) };
+  }
+  if (tipo === 'adesivo') {
+    // o domínio próprio do site, senão o endereço do sistema + slug; sem nenhum, um endereço de exemplo
+    const base = process.env.RADAR_SITE_URL?.replace(/\/+$/, '');
+    const url = site?.dominio ? `https://${site.dominio}` : base && site ? `${base}/${site.slug}` : `https://radar.exemplo.com.br/${site?.slug ?? 'sua-loterica'}`;
+    const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b1018', light: '#ffffff' } });
+    return { demonstracao: !(site?.dominio || base), no: arteAdesivo({ url, qrSvg }, marca) };
   }
   // premiado e "Saiu aqui!": o maior prêmio dos bolões da lotérica nos últimos 30 dias
   let premio: { modalidade: ModalidadeSlug; concurso: number; descricao: string; valor: number } | null = null;

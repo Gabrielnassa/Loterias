@@ -101,6 +101,11 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
+/* modo resumo (botão no topo): esconde tabelas e blocos de detalhe marcados com .so-analista */
+[data-visao="resumo"] .so-analista {
+  display: none !important;
+}
+
 /* números grandes no visor (KPIs, relógios) */
 .visor {
   font-family: var(--font-mono);

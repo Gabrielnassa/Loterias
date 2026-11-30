@@ -1,3 +1,4 @@
+import { CompartilharArte } from '@/components/CompartilharArte';
 import { Indisponivel } from '@/components/Indisponivel';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
@@ -10,6 +11,7 @@ const ARTES: [string, string, string][] = [
   ['boloes', 'Bolões disponíveis', 'Os bolões à venda agora, com o valor da cota'],
   ['premiado', 'Bolão premiado', 'O maior prêmio dos seus bolões nos últimos 30 dias'],
   ['saiu-aqui', 'Saiu aqui!', 'Para comemorar o prêmio na lotérica'],
+  ['adesivo', 'Adesivo "Bolões aqui"', 'Com o QR code do seu site: imprima para a vitrine e o balcão'],
 ];
 
 export default async function Midias({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -52,9 +54,12 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
                 <strong>{titulo}</strong>
                 <span className="block text-xs text-zinc-500">{desc}</span>
               </span>
-              <a className="botao" href={`${q(tipo)}&baixar=1`}>
-                Baixar PNG
-              </a>
+              <span className="flex shrink-0 gap-2">
+                <CompartilharArte url={q(tipo)} nome={`arte-${tipo}`} />
+                <a className="botao" href={`${q(tipo)}&baixar=1`}>
+                  Baixar
+                </a>
+              </span>
             </figcaption>
           </figure>
         ))}

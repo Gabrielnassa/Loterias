@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { GrupoMenu, ItemMenu } from '@/lib/navegacao';
 import { AlternarModo } from './AlternarModo';
+import { AlternarVisao } from './AlternarVisao';
 import { Icone } from './icones';
 import { MarcaRadar } from './MarcaRadar';
 import { PaletaComandos } from './PaletaComandos';
@@ -190,6 +191,7 @@ export function CascaPainel({
                 </span>
               )}
             </div>
+            <AlternarVisao />
             <button
               type="button"
               onClick={() => setPaleta(true)}

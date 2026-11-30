@@ -10,8 +10,8 @@ import { NOME_MODALIDADE } from './formato';
  * Design próprio do Radar (faixa com a cor da loteria, bolas brancas, rodapé com a marca da
  * lotérica). Tipos: resultado do sorteio, bolões disponíveis, bolão premiado e "Saiu aqui!".
  */
-export type TipoArte = 'resultado' | 'boloes' | 'premiado' | 'saiu-aqui';
-export const TIPOS_ARTE: TipoArte[] = ['resultado', 'boloes', 'premiado', 'saiu-aqui'];
+export type TipoArte = 'resultado' | 'boloes' | 'premiado' | 'saiu-aqui' | 'adesivo';
+export const TIPOS_ARTE: TipoArte[] = ['resultado', 'boloes', 'premiado', 'saiu-aqui', 'adesivo'];
 
 export interface Marca {
   nome: string;
@@ -129,6 +129,31 @@ export function artePremiado(d: DadosPremio, marca: Marca): No {
 export function arteSaiuAqui(d: DadosPremio, marca: Marca): No {
   const corpo = h('div', { flexDirection: 'column', alignItems: 'center' }, h('div', { fontSize: 170, fontWeight: 700, lineHeight: 1 }, 'Saiu aqui!'), h('div', { fontSize: 52, fontWeight: 700, marginTop: 32, textAlign: 'center' }, `${d.descricao} da ${NOME_MODALIDADE[d.modalidade]} ${d.concurso}`), h('div', { fontSize: 72, fontWeight: 700, marginTop: 20 }, brl(d.valor)));
   return moldura(MODALIDADES[d.modalidade].cor, 'Premiado na lotérica', 'A sorte passou por aqui', 'Venha fazer a sua aposta', corpo, marca);
+}
+
+export interface DadosAdesivo {
+  /** Endereço do site público (vai no QR code). */
+  url: string;
+  /** QR code em SVG (gerado com a lib qrcode). */
+  qrSvg: string;
+}
+
+/** Adesivo para a vitrine e o balcão: "Bolões aqui" com o QR code do site da lotérica. */
+export function arteAdesivo(d: DadosAdesivo, marca: Marca): No {
+  const qr = `data:image/svg+xml;base64,${Buffer.from(d.qrSvg).toString('base64')}`;
+  const corpo = h(
+    'div',
+    { alignItems: 'center', gap: 48 },
+    h('div', { backgroundColor: 'white', borderRadius: 28, padding: 22 }, { type: 'img', props: { src: qr, width: 360, height: 360, style: { width: 360, height: 360 } } }),
+    h(
+      'div',
+      { flexDirection: 'column', flex: 1 },
+      h('div', { fontSize: 46, fontWeight: 700, lineHeight: 1.15 }, 'Aponte a câmera do celular'),
+      h('div', { fontSize: 32, marginTop: 16, opacity: 0.92, lineHeight: 1.3 }, 'Veja os bolões à venda, escolha a sua cota e peça pelo WhatsApp.'),
+      h('div', { fontSize: 24, marginTop: 22, opacity: 0.8 }, d.url.replace(/^https?:\/\//, '')),
+    ),
+  );
+  return moldura('#0f766e', 'Bolão CAIXA', 'Bolões aqui', 'Cotas oficiais das Loterias CAIXA', corpo, marca);
 }
 
 // Inter (SIL Open Font License, ver assets/fontes/LICENSE-Inter-OFL.txt), lida do disco: o webpack

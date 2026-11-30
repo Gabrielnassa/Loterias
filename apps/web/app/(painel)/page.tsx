@@ -289,8 +289,8 @@ export default async function Inicio() {
         </section>
       </div>
 
-      {/* Raio-X de Abertura */}
-      <section className="cartao space-y-4">
+      {/* Raio-X de Abertura (some no modo resumo) */}
+      <section className="so-analista cartao space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Raio-X de Abertura</h2>

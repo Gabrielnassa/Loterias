@@ -198,3 +198,23 @@ Lacunas da SPEC que ainda faltam (próximas):
 3. Comunicados CAIXA (circulares): precisa de fonte pública estável.
 4. Mídias: arte com foto do bilhete (OCR), vídeos, adesivos; agendamento/postagem (Instagram; WhatsApp com opt-in).
 5. Modo resumo x analista; indicação com desconto; domínio próprio do site.
+
+## Sessão 9 (30/11/2026) — bolões abertos e o restante da SPEC
+
+- [x] Bolões abertos: tela Mercado > Bolões abertos (vitrine na ordem da CAIXA, 30 por página, filtros, colocação),
+      bolões abertos na página de cada lotérica (onde a busca leva) e Bolões MKP sem banco pela vitrine.
+- [x] Pixel da Meta / tag do Google no site público só depois do consentimento (LGPD); domínio próprio do site com
+      HTTPS automático (Caddy on_demand_tls perguntando a /api/site/dominio), migração 0013.
+- [x] Concorrência por bairro e por cidade (`/concorrencia`).
+- [x] Adesivo "Bolões aqui" com QR e botão Compartilhar nas Mídias (Web Share: Instagram/WhatsApp no celular).
+- [x] Modo resumo x analista no topo.
+
+Pendentes que dependem de decisão ou de conta externa:
+1. Comunicados CAIXA: não há fonte pública estável das circulares para lotéricas (o portal do lotérico exige login,
+   e o robô não faz login). Opções: quadro manual de comunicados da conta, ou o Gabriel indicar uma fonte pública.
+2. Indicação com desconto: definir a regra (ex.: 1º mês com X% para quem chega e 1 mês grátis para quem indicou,
+   quando o indicado pagar). Depois disso é migração + desconto na assinatura do Asaas + crédito pelo webhook.
+3. Postagem automática no Instagram/WhatsApp: exige app aprovado pela Meta e conta comercial (API do WhatsApp é paga
+   e precisa de opt-in). Hoje: botão Compartilhar do celular.
+4. Arte com foto do bilhete (OCR) e vídeos: OCR de bilhete térmico é pouco confiável; vídeos curtos dá para gerar no
+   navegador. Decidir se vale.
