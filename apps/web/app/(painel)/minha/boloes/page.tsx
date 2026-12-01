@@ -4,6 +4,7 @@ import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
+import { diaSP } from '@radar/core';
 import { fmtDataCurta, fmtHora, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { boloesMkp, MinhaIndisponivel } from '@/lib/minha';
 import { extrasBoloesMkp } from '@/lib/minha-extras';
@@ -30,6 +31,24 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
     baixa: ['pouca visibilidade', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'],
   };
   const total = d.linhas.filter((l) => !l.estornado);
+  const hojeSP = diaSP(fonteDeDados().agora());
+  const deHoje = total.filter((l) => diaSP(l.entradaEm) === hojeSP);
+  const porConcurso = sp.visao === 'concurso';
+  const grupos = [...new Set(d.linhas.map((l) => `${l.modalidade}|${l.concurso}`))].map((k) => {
+    const ls = d.linhas.filter((l) => `${l.modalidade}|${l.concurso}` === k);
+    const ok = ls.filter((l) => !l.estornado);
+    return {
+      chave: k,
+      modalidade: ls[0]!.modalidade,
+      concurso: ls[0]!.concurso,
+      linhas: ls,
+      vendidas: ok.reduce((s, l) => s + l.vendidasInternet + l.vendidasBalcao, 0),
+      cotas: ok.reduce((s, l) => s + l.cotasTotal, 0),
+      recebido: ok.reduce((s, l) => s + l.recebido, 0),
+      lucro: ok.reduce((s, l) => s + l.lucro, 0),
+      aVenda: ok.filter((l) => l.status === 'a_venda').length,
+    };
+  });
   return (
     <div className="space-y-6">
       {d.pelaVitrine ? (
@@ -37,7 +56,8 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
           Sem banco de dados: estes são os bolões da loja que estão na vitrine agora (concursos à venda), com a colocação atual. Balcão, estornos e o histórico dos dias anteriores aparecem com o sistema completo.
         </p>
       ) : null}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <Kpi rotulo="Lucro de hoje" destaque valor={<span className={deHoje.reduce((s, l) => s + l.lucro, 0) < 0 ? 'text-rose-600 dark:text-rose-400' : ''}>{fmtMoeda(deHoje.reduce((s, l) => s + l.lucro, 0))}</span>} detalhe={`${deHoje.length} ${deHoje.length === 1 ? 'bolão' : 'bolões'} de hoje · em aberto até fecharem`} />
         <Kpi rotulo="Franquia de hoje" valor={fmtMoeda(d.franquia.usado)} detalhe={`de ${fmtMoeda(d.franquia.limite)} · disponível ${fmtMoeda(d.franquia.disponivel)}`} />
         <Kpi rotulo="Bolões à venda" valor={ativos.length} detalhe={`${ativos.reduce((s, l) => s + l.disponiveis, 0)} cotas disponíveis`} />
         <Kpi rotulo={`Recebido (${dias} dias)`} valor={fmtMoeda(total.reduce((s, l) => s + l.recebido, 0))} detalhe={`internet ${total.reduce((s, l) => s + l.vendidasInternet, 0)} · balcão ${total.reduce((s, l) => s + l.vendidasBalcao, 0)} cotas`} />
@@ -118,13 +138,72 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
           <FormFiltros>
             <input type="hidden" name="loja" value={d.loterica.codigoCaixa} />
             <Seletor nome="dias" rotulo="Período" valor={String(dias)} opcoes={[['1', 'Hoje'], ['7', '7 dias'], ['30', '30 dias']]} />
+            {porConcurso ? <input type="hidden" name="visao" value="concurso" /> : null}
           </FormFiltros>
+          <nav aria-label="Visão" className="inline-flex h-9 items-center rounded-md bg-zinc-200/60 p-[3px] text-[13px] font-medium dark:bg-zinc-800/70">
+            {(
+              [
+                ['', 'Lista'],
+                ['concurso', 'Por concurso'],
+              ] as const
+            ).map(([v, t]) => {
+              const ativo = (v === 'concurso') === porConcurso;
+              return (
+                <Link
+                  key={t}
+                  href={`?${new URLSearchParams({ loja: d.loterica.codigoCaixa, dias: String(dias), ...(v ? { visao: v } : {}) })}`}
+                  aria-current={ativo ? 'page' : undefined}
+                  className={`flex h-full items-center rounded-[5px] px-3 ${ativo ? 'bg-white text-zinc-900 shadow-painel dark:bg-zinc-700 dark:text-white' : 'text-zinc-500'}`}
+                >
+                  {t}
+                </Link>
+              );
+            })}
+          </nav>
           <div className="flex gap-2">
             <a className="botao" href={`/api/minha/boloes?dias=${dias}&loja=${d.loterica.codigoCaixa}&formato=csv`}>CSV</a>
             <a className="botao" href={`/api/minha/boloes?dias=${dias}&loja=${d.loterica.codigoCaixa}&formato=xlsx`}>Excel</a>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        {porConcurso ? (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {grupos.map((g) => (
+              <div key={g.chave} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-semibold">
+                    {NOME_MODALIDADE[g.modalidade]} {g.concurso}
+                  </h3>
+                  <span className={`text-sm font-semibold ${g.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{fmtMoeda(g.lucro)}</span>
+                </div>
+                <p className="text-[12.5px] text-zinc-500">
+                  {g.linhas.length} {g.linhas.length === 1 ? 'bolão' : 'bolões'} · {g.aVenda} à venda · {g.vendidas}/{g.cotas} cotas vendidas · recebido {fmtMoeda(g.recebido)}
+                </p>
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                  <span className="block h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: `${g.cotas ? Math.round((g.vendidas / g.cotas) * 100) : 0}%` }} />
+                </span>
+                <ul className="mt-3 divide-y divide-zinc-100 text-[13px] dark:divide-zinc-800">
+                  {g.linhas.map((l) => {
+                    const c = l.colocacaoAtual ?? l.colocacaoEntrada;
+                    return (
+                      <li key={l.id} className={`flex flex-wrap items-center justify-between gap-2 py-1.5 ${l.estornado ? 'opacity-50' : ''}`}>
+                        <span className="codigo text-xs">{l.formato}</span>
+                        <span className="tabular">
+                          {l.vendidasInternet + l.vendidasBalcao}/{l.cotasTotal}
+                        </span>
+                        <span className="tabular text-zinc-500">{fmtMoeda(l.valorCota)}</span>
+                        <span className="tabular text-zinc-500">{c ? `UF ${c.uf.posicao}º p${c.uf.pagina}` : '—'}</span>
+                        <span className={`tabular ${l.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(l.lucro)}</span>
+                        <span className="text-xs text-zinc-500">{l.estornado ? 'estornado' : l.status === 'a_venda' ? 'à venda' : 'encerrado'}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+            {grupos.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nenhum bolão no período.</p> : null}
+          </div>
+        ) : null}
+        <div className={`overflow-x-auto ${porConcurso ? 'hidden' : ''}`}>
           <table className="tabela min-w-[1300px]">
             <thead>
               <tr>

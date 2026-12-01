@@ -118,7 +118,7 @@ Paridade de detalhes:
       (nada copiado; logo "no padrão CAIXA" não: é a marca de outra empresa).
 - [ ] Mídias: visual da Mega da Virada e faixa da marca configurável (frase, sem frase, sem faixa).
 - [?] Mídias: "use a sua arte como modelo" (copiar layout de uma imagem enviada): avaliar.
-- [ ] Bolões MKP em cards agrupados por concurso (além da tabela) e lucro do dia no topo.
+- [x] Bolões MKP em cards agrupados por concurso (além da tabela) e lucro do dia no topo.
 - [x] Início: próximos prêmios com selo de acumulada, prêmio nos sorteios de hoje, visitas e cliques do site, faixa
       do próximo especial em todas as telas.
 - [ ] Gestão: extrato, tarifação (tarifas do Financeiro MKP no DRE) e caixa central.
