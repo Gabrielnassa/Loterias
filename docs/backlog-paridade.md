@@ -127,6 +127,7 @@ Paridade de detalhes:
       imprimir a marcação.
 
 Suporte e retenção:
-- [ ] Curso com módulos e progresso (textos próprios, progresso no navegador).
-- [ ] Comunicados com arquivos (link), busca e assuntos.
+- [x] Curso com módulos e progresso (`/ajuda/curso`: 5 módulos, 20 aulas, textos próprios, progresso no navegador).
+- [x] Comunicados com arquivos (link), busca e assuntos (já existiam: link https, busca e filtro por assunto).
+      A avaliação útil/não útil de cada comunicado ficou de fora.
 - [?] Chat de suporte: quem atende (já estava em decisão).

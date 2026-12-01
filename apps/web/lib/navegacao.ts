@@ -105,6 +105,7 @@ export const MENU: GrupoMenu[] = [
       { href: '/planos', titulo: 'Plano', busca: 'assinatura cobrança pix', exigeConta: true },
       { href: '/conta', titulo: 'Minha conta', busca: 'senha e-mail perfil' },
       { href: '/status', titulo: 'Status do coletor', busca: 'saúde leituras falhas buracos' },
+      { href: '/ajuda/curso', titulo: 'Curso', busca: 'aulas aprender módulos passo a passo treinamento' },
       { href: '/ajuda', titulo: 'Ajuda', busca: 'como instalar app notificações vender site mídias etiquetas franquia privacidade dúvidas' },
     ],
   },

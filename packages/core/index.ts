@@ -77,6 +77,7 @@ export * from './site/balcao';
 export * from './site/opcoes';
 export * from './preferencias/letra';
 export * from './ajuda/topicos';
+export * from './ajuda/curso';
 export * from './site/avisos-visitantes';
 export * from './midias/etiquetas';
 export * from './simulador/bolao';
