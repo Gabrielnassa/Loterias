@@ -5,7 +5,9 @@ import {
   cobrancaDoDia,
   despesasDoMes,
   diaSP,
+  caixaCentral,
   dreMensal,
+  extratoDaLoja,
   fluxoDeCaixa,
   linkWhatsApp,
   mensagemDeCobranca,
@@ -134,6 +136,7 @@ export async function painelCaixas(repo: RepositorioGestao, ctx: ContextoSessao 
     quebras30: [...quebras.entries()].sort(([a], [b]) => (a < b ? 1 : -1)),
     totalQuebras30: centavos([...quebras.values()].reduce((s, v) => s + v, 0)),
     cofre: { saldo: saldoDoCofre(mov, dia), movimentos: mov.filter((m) => m.dia >= desde).reverse() },
+    central: caixaCentral({ caixas: caixas.filter((c) => c.dados.ativo !== false).map((c) => ({ id: c.id, nome: c.dados.nome })), fechamentos: [...doDia.values()].map((f) => f.dados), saldoCofre: saldoDoCofre(mov, dia) }),
     carroForte: carro.filter((c) => c.dia! >= desde).reverse(),
   };
 }
@@ -205,11 +208,13 @@ export async function painelFinanceiro(repo: RepositorioGestao, ctx: ContextoSes
   const fluxo = fluxoDeCaixa(comDia, de, ate);
   const dre = dreMensal({ mes, lojas, lancamentos: comDia, fechamentos: fechamentos.map((f) => ({ dia: f.dia!, loja: f.loja, dados: f.dados })) });
   const despesas = despesasDoMes(fixas.map((f) => ({ id: f.id, loja: f.loja, dados: f.dados })), comDia, mes, hoje);
+  const extrato = extratoDaLoja(comDia, de, ate);
   return {
     lojas,
     mes,
     hoje,
     fluxo,
+    extrato,
     lancamentosDoMes: comDia.filter((l) => l.dia >= de).reverse(),
     despesas,
     fixas,
@@ -230,6 +235,7 @@ export async function painelDre(repo: RepositorioGestao, ctx: ContextoSessao | n
   return {
     mes,
     lojas: ctx.lojas,
+    lancamentos: lancamentos.map((l) => ({ dia: l.dia!, loja: l.loja, dados: l.dados })),
     ...dreMensal({ mes, lojas, lancamentos: lancamentos.map((l) => ({ dia: l.dia!, loja: l.loja, dados: l.dados })), fechamentos: fechamentos.map((f) => ({ dia: f.dia!, loja: f.loja, dados: f.dados })) }),
   };
 }

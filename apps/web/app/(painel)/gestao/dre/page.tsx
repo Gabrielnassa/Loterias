@@ -1,5 +1,8 @@
 import Link from 'next/link';
-import { somarMes } from '@radar/core';
+import { lancamentoDeTarifacao, somarMes, ultimoDiaDoMes } from '@radar/core';
+import { FormAcao } from '@/components/FormAcao';
+import { fonteDeDados } from '@/lib/fonte-dados';
+import { financeiroMkp } from '@/lib/minha';
 import { GestaoTopo, SemGestao } from '@/components/GestaoNav';
 import { contexto } from '@/lib/contexto';
 import { fmtMoeda, fmtPct } from '@/lib/formato';
@@ -27,6 +30,15 @@ export default async function Dre({ searchParams }: Props) {
     throw e;
   }
   const varias = d.lojas.length > 1;
+  // tarifação: o resultado do Financeiro MKP do mês de cada loja, pronto para lançar no DRE (sem duplicar)
+  const tarifacao = await Promise.all(
+    d.lojas.map(async (l) => {
+      const f = await financeiroMkp(fonteDeDados(), { de: `${d.mes}-01`, ate: ultimoDiaDoMes(d.mes), loja: l.codigo }).catch(() => null);
+      if (!f) return { loja: l, total: null, proposta: null };
+      const proposta = lancamentoDeTarifacao(d.mes, f.total, d.lancamentos.filter((x) => x.loja === l.codigo));
+      return { loja: l, total: f.total, proposta };
+    }),
+  );
   return (
     <div className="space-y-6">
       <GestaoTopo
@@ -73,6 +85,62 @@ export default async function Dre({ searchParams }: Props) {
             </tr>
           </tbody>
         </table>
+      </section>
+      <section className="cartao space-y-3">
+        <h2 className="font-semibold">Tarifação dos bolões (Financeiro MKP)</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">O resultado dos bolões no mês (tarifa das cotas vendidas − sobra + comissão), calculado no Financeiro MKP. Lance no DRE uma vez por mês; se já lançou &quot;Tarifas de bolão&quot; à mão, não precisa.</p>
+        <div className="overflow-x-auto">
+          <table className="tabela tabular min-w-[640px]">
+            <thead>
+              <tr>
+                <th>Lotérica</th>
+                <th className="text-right">Tarifa</th>
+                <th className="text-right">Comissão</th>
+                <th className="text-right">Sobra</th>
+                <th className="text-right">Resultado</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {tarifacao.map((t) => (
+                <tr key={t.loja.codigo}>
+                  <td>{t.loja.nome}</td>
+                  {t.total ? (
+                    <>
+                      <td className="text-right">{fmtMoeda(t.total.tarifa)}</td>
+                      <td className="text-right">{fmtMoeda(t.total.comissao)}</td>
+                      <td className="text-right">{fmtMoeda(t.total.sobra)}</td>
+                      <td className={`text-right font-medium ${t.total.tarifa + t.total.comissao - t.total.sobra < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(t.total.tarifa + t.total.comissao - t.total.sobra)}</td>
+                      <td className="text-right">
+                        {t.proposta ? (
+                          <FormAcao acao="/api/gestao" className="inline-flex">
+                            <input type="hidden" name="acao" value="lancamento" />
+                            <input type="hidden" name="loja" value={t.loja.codigo} />
+                            <input type="hidden" name="tipo" value={t.proposta.dados.tipo} />
+                            <input type="hidden" name="categoria" value={t.proposta.dados.categoria} />
+                            <input type="hidden" name="descricao" value={t.proposta.dados.descricao} />
+                            <input type="hidden" name="valor" value={String(t.proposta.dados.valor)} />
+                            <input type="hidden" name="dia" value={t.proposta.dia} />
+                            <input type="hidden" name="forma" value="banco" />
+                            <button type="submit" className="botao h-8 text-xs">
+                              Lançar no DRE
+                            </button>
+                          </FormAcao>
+                        ) : (
+                          <span className="text-xs text-zinc-500">já lançado no mês</span>
+                        )}
+                      </td>
+                    </>
+                  ) : (
+                    <td colSpan={5} className="text-sm text-zinc-500">
+                      sem bolões do Marketplace no mês (ou sem banco)
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
       <p className="text-xs text-zinc-500">
         Regime de caixa: receitas e despesas pelo dia do lançamento. A arrecadação da CAIXA (o dinheiro dos jogos e pagamentos) não é receita da lotérica e não entra; as quebras de caixa (faltas e

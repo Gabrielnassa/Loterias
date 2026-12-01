@@ -61,6 +61,21 @@ export default async function Caixas({ searchParams }: Props) {
       />
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
+      <section className="cartao space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Caixa central do dia</h2>
+          {p.central.pendentes.length ? <span className="selo border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">falta fechar: {p.central.pendentes.join(', ')}</span> : <span className="selo faixa-pag1">todos os caixas fechados</span>}
+        </div>
+        <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+          <div><dt className="rotulo">Nas gavetas</dt><dd className="text-lg font-semibold tabular">{fmtMoeda(p.central.gavetas)}</dd></div>
+          <div><dt className="rotulo">No cofre</dt><dd className="text-lg font-semibold tabular">{fmtMoeda(p.central.cofre)}</dd></div>
+          <div><dt className="rotulo">Em espécie</dt><dd className="text-lg font-semibold tabular">{fmtMoeda(p.central.emEspecie)}</dd></div>
+          <div><dt className="rotulo">Cartão e Pix</dt><dd className="text-lg font-semibold tabular">{fmtMoeda(p.central.eletronico)}</dd></div>
+          <div><dt className="rotulo">Quebra do dia</dt><dd className={`text-lg font-semibold tabular ${p.central.quebraDoDia < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(p.central.quebraDoDia)}</dd></div>
+        </dl>
+        <p className="text-xs text-zinc-500">Em espécie = o contado nas gavetas fechadas + o saldo do cofre. Quase todo esse dinheiro é da CAIXA (arrecadação), não da lotérica.</p>
+      </section>
+
       <section className="grid gap-4 lg:grid-cols-2">
         {ativos.map((c) => (
           <div key={c.id} className="cartao space-y-3">

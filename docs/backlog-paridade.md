@@ -122,7 +122,8 @@ Paridade de detalhes:
 - [x] Bolões MKP em cards agrupados por concurso (além da tabela) e lucro do dia no topo.
 - [x] Início: próximos prêmios com selo de acumulada, prêmio nos sorteios de hoje, visitas e cliques do site, faixa
       do próximo especial em todas as telas.
-- [ ] Gestão: extrato, tarifação (tarifas do Financeiro MKP no DRE) e caixa central.
+- [x] Gestão: extrato (lançamento a lançamento com saldo corrido), tarifação (resultado do Financeiro MKP lançado no
+      DRE com um clique, sem duplicar) e caixa central do dia (gavetas + cofre, cartão/Pix, caixas pendentes).
 - [x] Simulador: salvar formato (no navegador, com nome, vira atalho); Loteca: compartilhar no WhatsApp, copiar e
       imprimir a marcação.
 

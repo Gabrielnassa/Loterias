@@ -317,3 +317,73 @@ export function ultimoDiaDoMes(mes: string): string {
   const [a, m] = mes.split('-').map(Number) as [number, number];
   return `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, '0')}`;
 }
+
+// ------------------------------------------------------------------ extrato, caixa central e tarifação
+
+export interface LinhaExtrato {
+  id?: string;
+  dia: string;
+  loja?: string;
+  descricao: string;
+  categoria: string;
+  forma: Lancamento['forma'];
+  entrada: number;
+  saida: number;
+  /** Saldo depois deste lançamento. */
+  saldo: number;
+}
+
+/**
+ * Extrato da lotérica (dinheiro dela, não o da CAIXA): lançamento por lançamento no período, em ordem de dia
+ * (no mesmo dia, saldo inicial primeiro, depois na ordem recebida), com o saldo corrido desde o início.
+ */
+export function extratoDaLoja(
+  lancamentos: readonly { id?: string; dia: string; loja?: string; dados: Lancamento }[],
+  de: string,
+  ate: string,
+): { saldoInicial: number; linhas: LinhaExtrato[]; saldoFinal: number; entradas: number; saidas: number } {
+  const sinal = (l: Lancamento) => (l.tipo === 'despesa' ? -l.valor : l.valor);
+  const saldoInicial = centavos(lancamentos.filter((l) => l.dia < de).reduce((s, l) => s + sinal(l.dados), 0));
+  const ordem = (l: Lancamento) => (l.tipo === 'saldo-inicial' ? 0 : 1);
+  const doPeriodo = lancamentos.map((l, i) => ({ l, i })).filter(({ l }) => l.dia >= de && l.dia <= ate).sort((a, b) => (a.l.dia < b.l.dia ? -1 : a.l.dia > b.l.dia ? 1 : ordem(a.l.dados) - ordem(b.l.dados) || a.i - b.i));
+  let saldo = saldoInicial;
+  let entradas = 0;
+  let saidas = 0;
+  const linhas = doPeriodo.map(({ l }) => {
+    const v = sinal(l.dados);
+    saldo = centavos(saldo + v);
+    if (v >= 0) entradas += v;
+    else saidas -= v;
+    return { ...(l.id ? { id: l.id } : {}), dia: l.dia, ...(l.loja ? { loja: l.loja } : {}), descricao: l.dados.descricao || nomeCategoria(l.dados.categoria), categoria: l.dados.categoria, forma: l.dados.forma, entrada: v >= 0 ? centavos(v) : 0, saida: v < 0 ? centavos(-v) : 0, saldo };
+  });
+  return { saldoInicial, linhas, saldoFinal: saldo, entradas: centavos(entradas), saidas: centavos(saidas) };
+}
+
+/**
+ * Caixa central do dia: o dinheiro contado nas gavetas fechadas + o cofre (numerário, quase todo da CAIXA) e o
+ * recebido em cartão/Pix (fora da gaveta). Caixas ainda sem fechamento aparecem como pendentes.
+ */
+export function caixaCentral(o: { caixas: readonly { id: string; nome: string }[]; fechamentos: readonly Fechamento[]; saldoCofre: number }) {
+  const porCaixa = new Map(o.fechamentos.map((f) => [f.caixaId, f]));
+  const gavetas = centavos(o.fechamentos.reduce((s, f) => s + f.contado, 0));
+  const eletronico = centavos(o.fechamentos.reduce((s, f) => s + f.eletronico, 0));
+  return {
+    gavetas,
+    eletronico,
+    cofre: centavos(o.saldoCofre),
+    emEspecie: centavos(gavetas + o.saldoCofre),
+    pendentes: o.caixas.filter((c) => !porCaixa.has(c.id)).map((c) => c.nome),
+    quebraDoDia: centavos(o.fechamentos.reduce((s, f) => s + resumoFechamento(f).diferenca, 0)),
+  };
+}
+
+/**
+ * Tarifação dos bolões no DRE: o resultado do Financeiro MKP do mês (tarifa − sobra + comissão) vira uma receita
+ * "Tarifas de bolão" no último dia do mês. Devolve null se já houver um lançamento de bolões no mês (não duplica).
+ */
+export function lancamentoDeTarifacao(mes: string, mkp: { tarifa: number; comissao: number; sobra: number }, existentes: readonly { dia: string; dados: Lancamento }[]): { dia: string; dados: Lancamento } | null {
+  if (existentes.some((l) => l.dia.startsWith(mes) && l.dados.tipo === 'receita' && l.dados.categoria === 'boloes')) return null;
+  const valor = centavos(mkp.tarifa + mkp.comissao - mkp.sobra);
+  const [a, m] = mes.split('-');
+  return { dia: ultimoDiaDoMes(mes), dados: { tipo: valor >= 0 ? 'receita' : 'despesa', categoria: valor >= 0 ? 'boloes' : 'outras-despesas', descricao: `Bolões MKP ${m}/${a} (tarifa ${mkp.tarifa.toFixed(2)} − sobra ${mkp.sobra.toFixed(2)} + comissão ${mkp.comissao.toFixed(2)})`, valor: Math.abs(valor), forma: 'banco' } };
+}

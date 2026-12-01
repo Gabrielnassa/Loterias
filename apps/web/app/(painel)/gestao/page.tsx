@@ -255,6 +255,45 @@ export default async function Financeiro({ searchParams }: Props) {
         </p>
       </section>
 
+      <section className="cartao space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Extrato de {nomeMes(p.mes)}</h2>
+          <span className="text-sm text-zinc-500">
+            saldo inicial {fmtMoeda(p.extrato.saldoInicial)} · entradas {fmtMoeda(p.extrato.entradas)} · saídas {fmtMoeda(p.extrato.saidas)} · saldo final <strong className="font-semibold text-zinc-900 dark:text-zinc-100">{fmtMoeda(p.extrato.saldoFinal)}</strong>
+          </span>
+        </div>
+        {p.extrato.linhas.length ? (
+          <div className="overflow-x-auto">
+            <table className="tabela tabular min-w-[640px]">
+              <thead>
+                <tr>
+                  <th>Dia</th>
+                  <th>Descrição</th>
+                  <th>Onde</th>
+                  <th className="text-right">Entrada</th>
+                  <th className="text-right">Saída</th>
+                  <th className="text-right">Saldo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.extrato.linhas.map((l, i) => (
+                  <tr key={l.id ?? i}>
+                    <td className="whitespace-nowrap">{fmtDataCurta(l.dia)}</td>
+                    <td>{l.descricao}</td>
+                    <td className="text-zinc-500">{l.forma === 'dinheiro' ? 'dinheiro' : 'banco'}</td>
+                    <td className="text-right text-emerald-700 dark:text-emerald-400">{l.entrada ? fmtMoeda(l.entrada) : ''}</td>
+                    <td className="text-right text-rose-700 dark:text-rose-400">{l.saida ? fmtMoeda(l.saida) : ''}</td>
+                    <td className={`text-right font-medium ${l.saldo < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(l.saldo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-zinc-500">Sem lançamentos no mês.</p>
+        )}
+      </section>
+
       {p.lancamentosDoMes.length ? (
         <section className="cartao space-y-2">
           <h2 className="font-semibold">Lançamentos de {nomeMes(p.mes)}</h2>
