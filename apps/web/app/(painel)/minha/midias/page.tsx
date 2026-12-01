@@ -18,7 +18,7 @@ const ARTES: [string, string, string][] = [
   ['adesivo', 'Adesivo "Bolões aqui"', 'Com o QR code do seu site: imprima para a vitrine e o balcão'],
 ];
 
-const NOME_ESTILO: Record<string, string> = { faixa: 'Faixa', cartaz: 'Cartaz', minimo: 'Mínimo (claro)' };
+const NOME_ESTILO: Record<string, string> = { faixa: 'Faixa', cartaz: 'Cartaz (escuro)', minimo: 'Mínimo (branco)' };
 
 function Arte({ url, titulo, desc, nome, alta = false }: { url: string; titulo: string; desc?: string; nome: string; alta?: boolean }) {
   return (

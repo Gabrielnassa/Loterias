@@ -1,4 +1,4 @@
-import { horarioSP } from '@radar/core';
+import { horarioSP, MODALIDADES } from '@radar/core';
 import { criarDb, criarSql, migrar, recriarBancoDeTeste, type Sql } from '@radar/db';
 import { semearHistoricoSimulado } from '@radar/db/seed';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { slugDoDominio } from '../lib/site-dominio';
 import { atualizarBolaoBalcao, boloesBalcao, criarBolaoBalcao } from '../lib/balcao';
 import { enviarComunicado, listarComunicados, moderarComunicado } from '../lib/comunicados';
 import sitemap from '../app/sitemap';
-import { renderizarPng, TIPOS_ARTE } from '../lib/artes';
+import { contraste, corComoTexto, renderizarPng, textoSobre, TIPOS_ARTE } from '../lib/artes';
 import { dadosDaArte } from '../lib/artes-dados';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
@@ -78,6 +78,14 @@ describe('site público (simulação)', () => {
 });
 
 describe('artes com Satori', () => {
+  it('a cor de cada loteria fica legível nas artes (bolas e textos com contraste de texto grande ≥ 3)', () => {
+    for (const m of Object.values(MODALIDADES)) {
+      expect(contraste(textoSobre(m.cor), m.cor), m.slug).toBeGreaterThanOrEqual(3);
+      expect(contraste(corComoTexto(m.cor), '#f7f6f2'), m.slug).toBeGreaterThanOrEqual(3);
+    }
+    expect(textoSobre('#00ff48')).toBe('#1c1c1a'); // Timemania é clara: número em tinta
+    expect(textoSobre('#209869')).toBe('#ffffff'); // Mega-Sena: número branco
+  });
   it('as artes saem em PNG com a marca da lotérica (story 1080 x 1920, as outras 1080 x 1080)', async () => {
     for (const tipo of TIPOS_ARTE) {
       const { no, demonstracao } = await dadosDaArte(fonte, tipo);

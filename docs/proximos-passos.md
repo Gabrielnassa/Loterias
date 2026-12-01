@@ -266,3 +266,10 @@ cada formulário (`.botao-primario`), selos (`.selo`), Início com cabeçalho li
 telas de acesso com a marca nova, site público com os 3 temas refeitos (cartões com barra de cotas vendidas, números
 do topo em grade, selo de "aberto agora"). Marca nova (anéis de radar + eco em ocre) e ícones do PWA regenerados
 (web e demo). Modo "Analista" passou a se chamar "Completo".
+
+### Sessão 11, acréscimo (01/12/2026): artes das mídias no visual novo
+
+Todas as artes (resultado, bolões, premiado, "Saiu aqui!", adesivo, story, balcão nos 3 estilos, "corre amanhã"
+e semana) refeitas no visual do painel: papel claro, faixa fina e destaques na cor da loteria, rodapé escuro com a
+marca da lotérica e 18+, fonte IBM Plex Sans (.woff em `assets/fontes`, a Inter saiu). Cartaz do balcão = versão
+escura. A cor da loteria é escolhida por contraste (teste garante ≥ 3 em todas as 10 loterias).
