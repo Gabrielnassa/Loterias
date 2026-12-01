@@ -5,6 +5,7 @@ import { Icone } from '@/components/moldura/icones';
 import { RegistrarSW } from '@/components/RegistrarSW';
 import { menuPara } from '@/lib/navegacao';
 import { FaixaDemo } from '@demo/FaixaDemo';
+import { FaixaEspecial } from '@/components/FaixaEspecial';
 
 /** Na demonstração todas as telas aparecem (você é o responsável de uma conta de exemplo) e não há coletor. */
 const GRUPOS = menuPara(null, true);
@@ -35,7 +36,7 @@ export default function LayoutPainel({ children }: { children: ReactNode }) {
   );
   return (
     <>
-      <CascaPainel grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<FaixaDemo />} leitura={{ coletor: false, em: null }} buscarLotericas>
+      <CascaPainel grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<><FaixaDemo /><FaixaEspecial agora={new Date()} /></>} leitura={{ coletor: false, em: null }} buscarLotericas>
         {children}
       </CascaPainel>
       <RegistrarSW />

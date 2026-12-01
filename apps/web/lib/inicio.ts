@@ -1,8 +1,9 @@
 import { diaSP, franquiaDisponivel, franquiaUsada, proximaAbertura, resumoDaLojaNaVitrine, sorteiosDoDia, type ModalidadeSlug } from '@radar/core';
 import type { FonteDadosRaioX, MinhaLotericaRef } from './dados';
+import type { FontePostgresRaioX } from './dados-postgres';
 import { fonteMercado, monitoramento } from './mercado';
 import { boloesMkp, MinhaIndisponivel } from './minha';
-import { sitesConhecidos, type ConfigSite } from './site';
+import { metricasDoSiteNoPeriodo, sitesConhecidos, type ConfigSite } from './site';
 
 /**
  * Dados do Início: a sua lotérica hoje (KPIs, bolões por loteria, franquia), o mercado agora, os sorteios do
@@ -118,6 +119,35 @@ export function proximoEspecial(agora: Date): { nome: string; dia: string; dias:
   return { nome: 'Mega da Virada', dia, dias, href: '/mega-da-virada' };
 }
 
+export interface ProximoPremio {
+  modalidade: ModalidadeSlug;
+  concurso: number;
+  /** YYYY-MM-DD do próximo sorteio, como a CAIXA informou no resultado. */
+  dia: string | null;
+  valor: number;
+  acumulou: boolean;
+}
+
+/**
+ * Próximos prêmios estimados: o último resultado de cada loteria traz o valor estimado e a data do próximo
+ * concurso e se acumulou (só com banco; sem banco não há o que mostrar e nada é inventado).
+ */
+export async function proximosPremios(fonte: FonteDadosRaioX): Promise<ProximoPremio[]> {
+  if (fonte.tipo !== 'postgres') return [];
+  const sql = (fonte as FontePostgresRaioX).sql;
+  const rs = await sql<{ slug: ModalidadeSlug; numero: number; data: string | null; valor: string | null; acumulado: boolean }[]>`
+    select distinct on (m.slug) m.slug, c.numero, r.bruto ->> 'dataProximoConcurso' as data, r.bruto ->> 'valorEstimadoProximoConcurso' as valor, r.acumulado
+    from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
+    order by m.slug, r.data_apuracao desc, c.numero desc`.catch(() => []);
+  return rs
+    .map((r) => {
+      const d = r.data && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(r.data);
+      return { modalidade: r.slug, concurso: r.numero + 1, dia: d ? `${d[3]}-${d[2]}-${d[1]}` : null, valor: Number(r.valor) || 0, acumulou: r.acumulado === true };
+    })
+    .filter((x) => x.valor > 0)
+    .sort((a, b) => b.valor - a.valor);
+}
+
 export async function painelInicio(fonte: FonteDadosRaioX) {
   const agora = fonte.agora();
   const loja = await fonte.minhaLoterica();
@@ -127,7 +157,10 @@ export async function painelInicio(fonte: FonteDadosRaioX) {
     loja ? sitesConhecidos(fonte).catch(() => []) : Promise.resolve([] as ConfigSite[]),
   ]);
   const site = loja ? (sites.find((s) => s.loterica.codigoCaixa === loja.codigoCaixa) ?? null) : null;
+  const [premios, metricas] = await Promise.all([proximosPremios(fonte).catch(() => [] as ProximoPremio[]), site ? metricasDoSiteNoPeriodo(fonte, site, 7).catch(() => null) : Promise.resolve(null)]);
   return {
+    premios,
+    metricasSite: metricas ? { visitas: metricas.visitas, pessoas: metricas.pessoas, whatsapp: metricas.whatsapp, caixa: metricas.caixa } : null,
     agora,
     loja,
     hoje,

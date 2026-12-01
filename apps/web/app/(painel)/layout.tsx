@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AvisoDados } from '@/components/Aviso';
+import { FaixaEspecial } from '@/components/FaixaEspecial';
 import { CascaPainel } from '@/components/moldura/CascaPainel';
 import { Icone } from '@/components/moldura/icones';
 import { RegistrarSW } from '@/components/RegistrarSW';
@@ -39,6 +40,7 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
   const faixas = (
     <>
       <AvisoDados simulado={simulado} />
+      <FaixaEspecial agora={fonte.agora()} />
       {ctx?.plano && (ctx.plano.aviso || ctx.plano.motivo === 'teste') && ctx.telas.includes('plano') ? (
         <div className={`px-4 py-1.5 text-center text-xs ${ctx.plano.aviso ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200' : 'bg-sky-50 text-sky-900 dark:bg-sky-500/10 dark:text-sky-200'}`}>
           {ctx.plano.aviso ?? `Teste grátis com tudo liberado: faltam ${ctx.plano.diasRestantesTeste} ${ctx.plano.diasRestantesTeste === 1 ? 'dia' : 'dias'}.`}{' '}

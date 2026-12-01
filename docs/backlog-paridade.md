@@ -119,7 +119,7 @@ Paridade de detalhes:
 - [ ] Mídias: visual da Mega da Virada e faixa da marca configurável (frase, sem frase, sem faixa).
 - [?] Mídias: "use a sua arte como modelo" (copiar layout de uma imagem enviada): avaliar.
 - [ ] Bolões MKP em cards agrupados por concurso (além da tabela) e lucro do dia no topo.
-- [ ] Início: próximos prêmios com selo de acumulada, prêmio nos sorteios de hoje, visitas e cliques do site, faixa
+- [x] Início: próximos prêmios com selo de acumulada, prêmio nos sorteios de hoje, visitas e cliques do site, faixa
       do próximo especial em todas as telas.
 - [ ] Gestão: extrato, tarifação (tarifas do Financeiro MKP no DRE) e caixa central.
 - [ ] Simulador: salvar formato; Loteca: compartilhar no WhatsApp, copiar e imprimir.

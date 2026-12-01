@@ -41,6 +41,17 @@ suite('web lendo do Postgres', () => {
     await sql?.end();
   });
 
+  it('Início: próximos prêmios pelo último resultado de cada loteria (valor, data e acumulou)', async () => {
+    const { proximosPremios } = await import('../lib/inicio');
+    const [c] = await sql<{ id: string; numero: number }[]>`select c.id, c.numero from concursos c join modalidades m on m.id = c.modalidade_id where m.slug = 'mega-sena' order by c.numero desc limit 1`;
+    await sql`insert into resultados (concurso_id, data_apuracao, dezenas, acumulado, origem, bruto)
+      values (${c!.id}, '2026-11-20', ${[1, 2, 3, 4, 5, 6]}, true, 'seed', ${JSON.stringify({ dataProximoConcurso: '22/11/2026', valorEstimadoProximoConcurso: 45000000 })}::text::jsonb)
+      on conflict (concurso_id) do update set acumulado = true, bruto = excluded.bruto, data_apuracao = excluded.data_apuracao`;
+    const p = await proximosPremios(pg);
+    const mega = p.find((x) => x.modalidade === 'mega-sena')!;
+    expect(mega).toMatchObject({ concurso: c!.numero + 1, dia: '2026-11-22', valor: 45000000, acumulou: true });
+  });
+
   it('leituras do coletor: última leitura sem erro (o job de abertura não conta) e a lista para o Status', async () => {
     expect(await pg.ultimaLeitura()).toEqual({ coletor: true, em: null });
     await sql`insert into coletas (tipo, modo, modalidade, iniciou_em, terminou_em) values

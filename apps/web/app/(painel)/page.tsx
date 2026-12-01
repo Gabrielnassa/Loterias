@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { diaSP } from '@radar/core';
 import { BuscaLoterica } from '@/components/BuscaLoterica';
 import { Contagem } from '@/components/Contagem';
 import { Kpi } from '@/components/Kpi';
@@ -40,6 +41,7 @@ export default async function Inicio() {
   const recentes = [...aberturas].sort((a, b) => b.t0.getTime() - a.t0.getTime()).slice(0, 6);
   const h = p.hoje;
   const nome = ctx?.usuario.nome.split(' ')[0];
+  const diaHoje = diaSP(p.agora);
 
   return (
     <div className="space-y-6">
@@ -83,14 +85,6 @@ export default async function Inicio() {
           </div>
         </div>
       </header>
-      {p.especial ? (
-        <Link href={p.especial.href} className="group flex items-center justify-between gap-3 rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 transition-colors hover:border-amber-300 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
-          <span>
-            <strong className="font-semibold">{p.especial.nome}</strong> em {p.especial.dias === 0 ? 'hoje' : `${p.especial.dias} ${p.especial.dias === 1 ? 'dia' : 'dias'}`} (31/12): filas, prêmio e contagem regressiva
-          </span>
-          <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
-        </Link>
-      ) : null}
 
       {/* a sua lotérica hoje */}
       {h ? (
@@ -213,6 +207,32 @@ export default async function Inicio() {
         </section>
       </div>
 
+      {p.premios.length ? (
+        <section className="cartao">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="font-semibold">Próximos prêmios</h2>
+            <Link href="/calendario" className="link text-sm">
+              Calendário
+            </Link>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {p.premios.slice(0, 8).map((x) => (
+              <li key={x.modalidade} className="rounded-lg border border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="font-medium">
+                    {NOME_MODALIDADE[x.modalidade]} <span className="text-zinc-500">{x.concurso}</span>
+                  </span>
+                  {x.acumulou ? <span className="selo border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">acumulou</span> : null}
+                </div>
+                <div className="mt-1 text-lg font-semibold leading-tight">{fmtMoeda(x.valor)}</div>
+                <div className="text-[12px] text-zinc-500">{x.dia ? `sorteio ${x.dia.split('-').reverse().join('/')}` : 'data a confirmar'}</div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-zinc-500">Estimativa divulgada pela CAIXA no resultado anterior de cada loteria.</p>
+        </section>
+      ) : null}
+
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <section className="cartao">
           <div className="mb-3 flex items-baseline justify-between gap-2">
@@ -229,7 +249,11 @@ export default async function Inicio() {
                     {NOME_MODALIDADE[s.modalidade]}
                     {s.especial ? <span className="selo ml-1.5 border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">{s.especial}</span> : null}
                   </span>
-                  <span className="tabular text-xs text-zinc-500">
+                  <span className="tabular text-right text-xs text-zinc-500">
+                    {(() => {
+                      const pr = p.premios.find((x) => x.modalidade === s.modalidade && x.dia === diaHoje);
+                      return pr ? <span className="mr-2 font-medium text-zinc-900 dark:text-zinc-100">{fmtMoeda(pr.valor)}</span> : null;
+                    })()}
                     sorteio {fmtHora(s.sorteioEm).slice(0, 5)} · abre {fmtHora(s.aberturaEm).slice(0, 5)}
                   </span>
                 </li>
@@ -249,6 +273,22 @@ export default async function Inicio() {
                 {p.site.feitos === p.site.itens.length ? 'Ver' : 'Completar'}
               </Link>
             </div>
+            {p.metricasSite ? (
+              <div className="mb-3 grid grid-cols-3 gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-center dark:bg-zinc-800/50">
+                <div>
+                  <div className="text-lg font-semibold leading-tight">{fmtInt(p.metricasSite.visitas)}</div>
+                  <div className="text-[11.5px] text-zinc-500">visitas (7 dias)</div>
+                </div>
+                <div>
+                  <div className="text-lg font-semibold leading-tight">{fmtInt(p.metricasSite.pessoas)}</div>
+                  <div className="text-[11.5px] text-zinc-500">pessoas</div>
+                </div>
+                <div>
+                  <div className="text-lg font-semibold leading-tight">{fmtInt(p.metricasSite.whatsapp + p.metricasSite.caixa)}</div>
+                  <div className="text-[11.5px] text-zinc-500">cliques para comprar</div>
+                </div>
+              </div>
+            ) : null}
             <p className="mb-2 text-xs text-zinc-500">
               {p.site.feitos} de {p.site.itens.length} itens preenchidos
               {p.site.site ? (
