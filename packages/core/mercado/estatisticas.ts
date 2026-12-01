@@ -261,23 +261,34 @@ export function fichaLoterica(codigo: string, todos: readonly BolaoHistorico[], 
   };
 }
 
-export type CriterioTop = 'valor' | 'boloes' | 'vendido';
+export type CriterioTop = 'valor' | 'boloes' | 'vendido' | 'aberto' | 'receita' | 'lucro';
+export const CRITERIOS_TOP: readonly CriterioTop[] = ['valor', 'vendido', 'boloes', 'aberto', 'receita', 'lucro'];
+export const ehCriterioTop = (x: unknown): x is CriterioTop => typeof x === 'string' && (CRITERIOS_TOP as readonly string[]).includes(x);
 
-/** Top N lotéricas do período (Estatísticas › Lotéricas). */
+/**
+ * Top N lotéricas do período (Estatísticas › Lotéricas). Critérios: valor colocado, vendido (valor base),
+ * nº de bolões, em aberto (R$ ainda à venda nos concursos não encerrados), receita (tarifa sobre o que vendeu)
+ * e lucro MKP (tarifa − sobra + comissão, só concursos encerrados). De terceiros tudo conta como internet:
+ * o balcão não aparece na vitrine, então não há "lucro total" com impressos.
+ */
 export function topLotericas(todos: readonly BolaoHistorico[], o: { de: string; ate: string; criterio?: CriterioTop; limite?: number; filtro?: { uf?: string; cidade?: string } }) {
-  const g = new Map<string, { loterica: LotericaRef; boloes: number; valor: number; vendido: number }>();
+  const g = new Map<string, { loterica: LotericaRef; boloes: number; valor: number; vendido: number; aberto: number; receita: number; lucro: number }>();
   for (const b of todos) {
     const d = diaSP(b.entrouEm);
     if (d < o.de || d > o.ate || !naRegiao(b.loterica, o.filtro)) continue;
-    const a = g.get(b.loterica.codigoCaixa) ?? { loterica: b.loterica, boloes: 0, valor: 0, vendido: 0 };
+    const a = g.get(b.loterica.codigoCaixa) ?? { loterica: b.loterica, boloes: 0, valor: 0, vendido: 0, aberto: 0, receita: 0, lucro: 0 };
+    const f = financeiro(b);
     a.boloes++;
     a.valor += valorTotal(b);
     a.vendido += (b.cotasTotal - b.disponiveis) * b.valorCotaBase;
+    if (!b.encerrado) a.aberto += b.disponiveis * b.valorCotaBase;
+    a.receita += f.tarifa;
+    if (b.encerrado) a.lucro += f.lucro;
     g.set(b.loterica.codigoCaixa, a);
   }
   const chave = o.criterio ?? 'valor';
   return [...g.values()]
-    .map((x) => ({ ...x, valor: centavos(x.valor), vendido: centavos(x.vendido) }))
+    .map((x) => ({ ...x, valor: centavos(x.valor), vendido: centavos(x.vendido), aberto: centavos(x.aberto), receita: centavos(x.receita), lucro: centavos(x.lucro) }))
     .sort((a, b) => b[chave] - a[chave] || a.loterica.nome.localeCompare(b.loterica.nome))
     .slice(0, o.limite ?? 10);
 }
@@ -361,4 +372,37 @@ export function rankingNoConcurso(boloes: readonly Pick<BolaoHistorico, 'loteric
     uf: posicao(mesmaUf),
     brasil: posicao(todos),
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ficha: sobras dia a dia
+
+export interface DiaSobra {
+  /** Dia em que os bolões entraram (SP). */
+  dia: string;
+  encerrados: number;
+  /** R$ (valor base) que sobrou nos bolões encerrados que entraram no dia. */
+  sobra: number;
+  boloesComSobra: number;
+  boloesNoPrejuizo: number;
+  lucro: number;
+}
+
+/** Sobras e bolões no prejuízo de uma lotérica, dia a dia (só concursos encerrados; de terceiros, tudo internet). */
+export function sobrasDiaADia(boloes: readonly BolaoHistorico[], de: string, ate: string): DiaSobra[] {
+  const porDia = new Map<string, DiaSobra>();
+  for (const b of boloes) {
+    if (!b.encerrado) continue;
+    const dia = diaSP(b.entrouEm);
+    if (dia < de || dia > ate) continue;
+    const d = porDia.get(dia) ?? { dia, encerrados: 0, sobra: 0, boloesComSobra: 0, boloesNoPrejuizo: 0, lucro: 0 };
+    const f = financeiro(b);
+    d.encerrados++;
+    d.sobra += b.disponiveis * b.valorCotaBase;
+    if (b.disponiveis > 0) d.boloesComSobra++;
+    if (f.lucro < 0) d.boloesNoPrejuizo++;
+    d.lucro += f.lucro;
+    porDia.set(dia, d);
+  }
+  return [...porDia.values()].map((d) => ({ ...d, sobra: centavos(d.sobra), lucro: centavos(d.lucro) })).sort((a, b) => (a.dia < b.dia ? -1 : 1));
 }

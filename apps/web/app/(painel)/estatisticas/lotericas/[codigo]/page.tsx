@@ -84,6 +84,39 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           <p className="text-xs text-zinc-500">*Lucro estimado só dos concursos encerrados (terceiros: o balcão não aparece na vitrine).</p>
         </section>
       </div>
+      <section className="cartao space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Sobras dia a dia</h2>
+          <span className="text-sm text-zinc-500">
+            {fmtMoeda(f.sobras.reduce((s, d) => s + d.sobra, 0))} de sobra · {f.sobras.reduce((s, d) => s + d.boloesNoPrejuizo, 0)} bolões no prejuízo de {f.sobras.reduce((s, d) => s + d.encerrados, 0)} encerrados
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[11.5px]">
+          {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d) => (
+            <div key={d} className="text-zinc-500">
+              {d}
+            </div>
+          ))}
+          {f.calendarioSobras.flat().map((c) => {
+            const info = f.sobras.find((x) => x.dia === c.dia);
+            const max = Math.max(1, ...f.sobras.map((x) => x.sobra));
+            const forca = info ? Math.min(1, info.sobra / max) : 0;
+            return (
+              <div
+                key={c.dia}
+                title={info ? `${c.dia.split('-').reverse().join('/')}: ${fmtMoeda(info.sobra)} de sobra, ${info.boloesNoPrejuizo} de ${info.encerrados} bolões no prejuízo` : undefined}
+                className={`rounded-md border px-1 py-1.5 ${c.fora ? 'border-transparent text-zinc-300 dark:text-zinc-700' : 'border-zinc-200 dark:border-zinc-800'}`}
+                style={info && info.sobra > 0 ? { background: `color-mix(in oklab, rgb(225 29 72) ${Math.round(8 + forca * 30)}%, transparent)` } : undefined}
+              >
+                <div className="text-zinc-500">{c.dia.slice(8)}</div>
+                <div className="font-medium">{info ? (info.sobra > 0 ? fmtMoeda(info.sobra).replace(',00', '') : 'zerou') : '—'}</div>
+                {info?.boloesNoPrejuizo ? <div className="text-[10.5px] text-rose-700 dark:text-rose-300">{info.boloesNoPrejuizo} no prejuízo</div> : null}
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-xs text-zinc-500">Pelo dia em que os bolões entraram, só concursos encerrados. Sobra em R$ (valor base); prejuízo = tarifa + comissão menor que a sobra. Estimativa pelas leituras.</p>
+      </section>
       {f.especiais.length ? (
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Nos concursos especiais</h2>

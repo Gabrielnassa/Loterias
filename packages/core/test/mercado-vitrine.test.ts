@@ -180,3 +180,21 @@ describe('estatísticas com o histórico simulado', () => {
     expect(total.lotericasNoCiclo).toBe(4); // a, b, c, d
   });
 });
+
+describe('sobras dia a dia na ficha', () => {
+  const L = { codigoCaixa: '1', nome: 'X', cidade: 'C', uf: 'SP' };
+  const b = (dia: number, cotas: number, disp: number, encerrado = true) => ({
+    id: `${dia}-${cotas}-${disp}`, loterica: L, modalidade: 'mega-sena' as const, concurso: 1, jogos: 1, dezenas: 7, cotasTotal: cotas, valorCotaBase: 10,
+    entrouEm: new Date(Date.UTC(2026, 10, dia, 15)), esgotouEm: disp === 0 ? new Date(Date.UTC(2026, 10, dia, 20)) : null, disponiveis: disp, encerrado,
+  });
+  it('agrupa pelo dia de entrada, só encerrados, com sobra em R$ e bolões no prejuízo', async () => {
+    const { sobrasDiaADia } = await import('../mercado/estatisticas');
+    const d = sobrasDiaADia([b(10, 10, 0), b(10, 10, 6), b(11, 10, 10), b(12, 10, 5, false), b(1, 10, 3)], '2026-11-05', '2026-11-30');
+    expect(d.map((x) => x.dia)).toEqual(['2026-11-10', '2026-11-11']);
+    expect(d[0]!.sobra).toBe(60);
+    expect(d[0]!.boloesComSobra).toBe(1);
+    expect(d[0]!.boloesNoPrejuizo).toBe(1);
+    expect(d[1]!.boloesNoPrejuizo).toBe(1);
+    expect(d[1]!.lucro).toBeLessThan(0);
+  });
+});

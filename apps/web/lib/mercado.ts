@@ -36,6 +36,8 @@ import {
   evolucaoMensal,
   rankingNoConcurso,
   evolucaoDaPrevisao,
+  sobrasDiaADia,
+  calendarioFinanceiro,
   type PontoPrevisao,
   type Previsao,
 } from '@radar/core';
@@ -433,7 +435,10 @@ export async function fichaDaLoterica(fonte: FonteDadosRaioX, codigo: string, o:
     const ranking = rankingNoConcurso(boloes.filter((b) => b.entrouEm <= ate.getTime()), codigo);
     if (ranking) especiais.push({ concurso: c, ranking });
   }
-  return { ...ficha, evolucao, especiais };
+  // sobras dia a dia no período (bolões encerrados da loja), no calendário seg..dom
+  const sobras = sobrasDiaADia(todos.filter((b) => b.loterica.codigoCaixa === ficha.loterica.codigoCaixa), p.de, p.ate);
+  const calendarioSobras = calendarioFinanceiro(sobras.map((d) => ({ dia: d.dia, lucro: d.sobra, cotasVendidas: 0 })), p.de, p.ate);
+  return { ...ficha, evolucao, especiais, sobras, calendarioSobras };
 }
 
 /** Mega da Virada: retrato, filas e evolução do concurso especial. */

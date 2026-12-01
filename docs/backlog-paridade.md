@@ -109,7 +109,8 @@ Alto valor:
 Paridade de detalhes:
 - [x] Estatísticas: lotéricas "no ciclo" (com bolão no concurso aberto), prêmio e contagem por concurso; retirados x
       esgotados só se a fonte distinguir (hoje sumir = esgotar, inferido; avisado na tela).
-- [ ] Top 10 por faturamento (R$ vendido), lucro MKP e lucro total; calendário de sobras dia a dia na ficha.
+- [x] Top 10 por R$ em aberto, receita (tarifa) e lucro MKP, além de inserido/vendido/bolões; "lucro total" com
+      impressos não dá para terceiros (o balcão não aparece na vitrine). Calendário de sobras dia a dia na ficha.
 - [ ] Monitoramento: intervalo de atualização e pausa, "ver só a minha UF" no card, comparação com o concurso
       anterior, gráfico único com linhas que ligam e desligam.
 - [ ] Posição na abertura: filtro por loteria e calendário da página Brasil por loteria.
