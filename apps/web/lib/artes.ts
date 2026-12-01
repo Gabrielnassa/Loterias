@@ -12,8 +12,8 @@ import { NOME_MODALIDADE } from './formato';
  * Fonte IBM Plex Sans (a mesma do painel). Tipos: resultado, bolões disponíveis, premiado, "Saiu aqui!",
  * adesivo com QR, story de um bolão, bolão de balcão (3 estilos), "corre amanhã" e sorteios da semana.
  */
-export type TipoArte = 'resultado' | 'boloes' | 'premiado' | 'saiu-aqui' | 'adesivo' | 'story' | 'balcao' | 'amanha' | 'semana';
-export const TIPOS_ARTE: TipoArte[] = ['resultado', 'boloes', 'premiado', 'saiu-aqui', 'adesivo', 'story', 'balcao', 'amanha', 'semana'];
+export type TipoArte = 'resultado' | 'boloes' | 'premiado' | 'saiu-aqui' | 'adesivo' | 'story' | 'balcao' | 'amanha' | 'semana' | 'virada';
+export const TIPOS_ARTE: TipoArte[] = ['resultado', 'boloes', 'premiado', 'saiu-aqui', 'adesivo', 'story', 'balcao', 'amanha', 'semana', 'virada'];
 /** Story (1080 x 1920); as outras são quadradas (1080 x 1080). */
 export const ALTURA_ARTE: Partial<Record<TipoArte, number>> = { story: 1920 };
 
@@ -25,7 +25,14 @@ export interface Marca {
   cidadeUf?: string | null;
   /** Logo da lotérica como data URI (PNG ou JPEG), no rodapé ao lado do nome. */
   logo?: string | null;
+  /** Faixa da marca no rodapé: completa (nome, contatos), só o nome, ou sem faixa (fica só o 18+ no canto). */
+  faixa?: FaixaMarca;
+  /** Frase curta da loja no rodapé (ex.: "A sorte mora aqui"). */
+  frase?: string | null;
 }
+
+export type FaixaMarca = 'completa' | 'nome' | 'nenhuma';
+export const FAIXAS_MARCA: readonly FaixaMarca[] = ['completa', 'nome', 'nenhuma'];
 
 export interface DadosResultado {
   modalidade: ModalidadeSlug;
@@ -107,7 +114,8 @@ const corSobreTinta = (cor: string) => (contraste(cor, T.tinta) >= 3 ? cor : '#f
 const contatos = (marca: Marca) => [marca.whatsapp ? `WhatsApp ${fone(marca.whatsapp)}` : null, marca.instagram ? `@${marca.instagram}` : null, marca.endereco ?? marca.cidadeUf ?? null].filter(Boolean).join('   ·   ');
 
 /** Rodapé com a assinatura da lotérica: escuro na arte clara e claro na arte escura. */
-function rodape(marca: Marca, escuro: boolean): No {
+function rodape(marca: Marca, escuro: boolean): No | null {
+  if (marca.faixa === 'nenhuma') return null;
   const fundo = escuro ? T.cartao : T.tinta;
   const texto = escuro ? T.tinta : '#ffffff';
   const suave = escuro ? T.suave : 'rgba(255,255,255,0.7)';
@@ -117,7 +125,13 @@ function rodape(marca: Marca, escuro: boolean): No {
     marca.logo
       ? h('div', { width: 104, height: 104, borderRadius: 20, backgroundColor: '#ffffff', border: escuro ? `2px solid ${T.linha}` : 'none', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, { type: 'img', props: { src: marca.logo, width: 88, height: 88, style: { objectFit: 'contain' } } })
       : null,
-    h('div', { flexDirection: 'column', flex: 1 }, h('div', { fontSize: 40, fontWeight: 700, letterSpacing: -0.5 }, marca.nome), h('div', { fontSize: 25, marginTop: 6, color: suave, flexWrap: 'wrap' }, contatos(marca))),
+    h(
+      'div',
+      { flexDirection: 'column', flex: 1 },
+      h('div', { fontSize: 40, fontWeight: 700, letterSpacing: -0.5 }, marca.nome),
+      marca.frase ? h('div', { fontSize: 25, marginTop: 4, fontWeight: 600, color: escuro ? T.marca : '#e8b44c' }, marca.frase) : null,
+      marca.faixa === 'nome' ? null : h('div', { fontSize: 25, marginTop: 6, color: suave, flexWrap: 'wrap' }, contatos(marca)),
+    ),
     h('div', { flexShrink: 0, border: `2px solid ${escuro ? T.linha : 'rgba(255,255,255,0.45)'}`, borderRadius: 999, padding: '6px 16px', fontSize: 24, fontWeight: 600, color: suave }, '18+'),
   );
 }
@@ -148,8 +162,11 @@ function moldura(cor: string, rotulo: string, titulo: string, subtitulo: string,
       h('div', { fontSize: o.compacto ? 64 : 88, fontWeight: 700, marginTop: o.compacto ? 12 : 18, lineHeight: 1.02, letterSpacing: o.compacto ? -1.5 : -2.5 }, titulo),
       h('div', { fontSize: o.compacto ? 30 : 34, marginTop: o.compacto ? 8 : 14, color: suave }, subtitulo),
     ),
-    h('div', { flex: 1, flexDirection: 'column', justifyContent: 'center', padding: '0 80px' }, corpo),
+    h('div', { flex: 1, flexDirection: 'column', justifyContent: 'center', padding: marca.faixa === 'nenhuma' ? '0 80px 72px 80px' : '0 80px' }, corpo),
     rodape(marca, escuro),
+    marca.faixa === 'nenhuma'
+      ? h('div', { position: 'absolute', right: 40, bottom: 36, border: `2px solid ${escuro ? 'rgba(255,255,255,0.45)' : T.linha}`, borderRadius: 999, padding: '6px 16px', fontSize: 24, fontWeight: 600, color: suave }, '18+')
+      : null,
   );
 }
 
@@ -482,4 +499,29 @@ export function arteSemana(d: DadosSemana, marca: Marca): No {
     ),
   );
   return moldura(T.marca, 'Calendário', 'Sorteios da semana', d.periodo, h('div', { flexDirection: 'column' }, ...linhas), marca, { compacto: true });
+}
+
+export interface DadosVirada {
+  /** Dias até 31/12 (0 = hoje). */
+  dias: number;
+  ano: number;
+  premioEstimado: number | null;
+  /** A menor cota com tarifa entre os bolões da Virada à venda na loja (opcional). */
+  cotaDesde: number | null;
+}
+
+/** Visual especial da Mega da Virada: fundo de tinta com ocre, contagem dos dias e o prêmio estimado. */
+export function arteVirada(d: DadosVirada, marca: Marca): No {
+  const ouro = '#e8b44c';
+  const corpo = h(
+    'div',
+    { flexDirection: 'column', alignItems: 'center', textAlign: 'center' },
+    h('div', { fontSize: 40, fontWeight: 600, color: 'rgba(255,255,255,0.75)' }, d.dias === 0 ? 'É hoje, às 20h' : 'Faltam'),
+    d.dias === 0 ? null : h('div', { fontSize: 230, fontWeight: 700, lineHeight: 1, letterSpacing: -8, color: ouro }, String(d.dias)),
+    d.dias === 0 ? null : h('div', { fontSize: 44, fontWeight: 600, marginTop: 4 }, d.dias === 1 ? 'dia para a Virada' : 'dias para a Virada'),
+    d.premioEstimado ? h('div', { fontSize: 32, marginTop: 34, color: 'rgba(255,255,255,0.75)' }, 'Prêmio estimado') : null,
+    d.premioEstimado ? h('div', { fontSize: 76, fontWeight: 700, letterSpacing: -2, color: ouro }, brl(d.premioEstimado)) : null,
+    h('div', { fontSize: 34, fontWeight: 600, marginTop: d.premioEstimado ? 26 : 40 }, d.cotaDesde ? `Cotas de bolão a partir de ${brl(d.cotaDesde)}` : 'Garanta a sua cota de bolão'),
+  );
+  return moldura(ouro, `Mega da Virada ${d.ano}`, 'A maior do ano', 'Sorteio em 31/12 às 20h', corpo, marca, { escuro: true });
 }

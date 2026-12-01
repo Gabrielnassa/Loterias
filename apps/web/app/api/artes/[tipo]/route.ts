@@ -20,7 +20,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ tipo: string }>
   try {
     const p = (k: string) => s.get(k);
     const { no, demonstracao } = await dadosDaArte(fonteDeDados(), tipo as TipoArte, {
-      loja: p('loja'), modalidade: p('modalidade'), bolao: p('bolao'), data: p('data'), estilo: p('estilo'), concurso: p('concurso'), jogos: p('jogos'), numeros: p('numeros'), cotas: p('cotas'), sorteio: p('sorteio'),
+      loja: p('loja'), modalidade: p('modalidade'), bolao: p('bolao'), data: p('data'), estilo: p('estilo'), concurso: p('concurso'), jogos: p('jogos'), numeros: p('numeros'), cotas: p('cotas'), sorteio: p('sorteio'), faixa: p('faixa'), frase: p('frase'),
     });
     const tamanho = Math.min(2160, Math.max(270, Number(s.get('tamanho')) || 1080));
     const png = await renderizarPng(no, tamanho);

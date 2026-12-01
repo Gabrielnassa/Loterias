@@ -92,8 +92,17 @@ describe('artes com Satori', () => {
       expect(JSON.stringify(no)).toContain('Lotérica Trevo de Ouro');
       expect(tamanhoPng(await renderizarPng(no))).toEqual(tipo === 'story' ? [1080, 1920] : [1080, 1080]);
       // sem banco: dados de demonstração (bolões e story vêm da vitrine simulada; balcão e "corre amanhã" do que foi digitado/calendário)
-      if (!['boloes', 'story', 'balcao', 'amanha', 'semana'].includes(tipo)) expect(demonstracao).toBe(true);
+      if (!['boloes', 'story', 'balcao', 'amanha', 'semana', 'virada'].includes(tipo)) expect(demonstracao).toBe(true);
     }
+  });
+  it('rodapé configurável: só o nome com a frase, ou sem faixa (fica o 18+)', async () => {
+    const nome = JSON.stringify((await dadosDaArte(fonte, 'resultado', { faixa: 'nome', frase: '  A sorte   mora aqui ' })).no);
+    expect(nome).toContain('A sorte mora aqui');
+    expect(nome).toContain('Lotérica Trevo de Ouro');
+    const sem = (await dadosDaArte(fonte, 'resultado', { faixa: 'nenhuma' })).no;
+    expect(JSON.stringify(sem)).not.toContain('Lotérica Trevo de Ouro');
+    expect(JSON.stringify(sem)).toContain('18+');
+    expect(tamanhoPng(await renderizarPng(sem))).toEqual([1080, 1080]);
   });
   it('balcão: cota pelo simulador (com tarifa) e recusa bolão fora das regras', async () => {
     const r = await getArte(req('/api/artes/balcao?modalidade=lotofacil&concurso=3790&jogos=1&numeros=16&cotas=10&estilo=cartaz&tamanho=540'), ctx({ tipo: 'balcao' }));

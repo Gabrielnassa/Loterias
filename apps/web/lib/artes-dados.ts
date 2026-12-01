@@ -1,6 +1,6 @@
 import { diaSP, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
-import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, ESTILOS_BALCAO, type EstiloBalcao, type Marca, type TipoArte } from './artes';
+import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, arteVirada, ESTILOS_BALCAO, FAIXAS_MARCA, type EstiloBalcao, type FaixaMarca, type Marca, type TipoArte } from './artes';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { referenciasConcursos } from './calendario';
@@ -45,6 +45,10 @@ export interface OpcoesArte {
   cotas?: string | null;
   /** datetime-local (horário de SP). */
   sorteio?: string | null;
+  /** Rodapé: completa, nome ou nenhuma (padrão completa). */
+  faixa?: string | null;
+  /** Frase curta da loja no rodapé. */
+  frase?: string | null;
 }
 
 const diaSemanaCurto = (d: Date) => fmtDataLonga(d).replace(/\s*de\s*\d{4}$/, '');
@@ -57,8 +61,22 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
   // logo da loja (o Satori desenha PNG e JPEG; WebP fica só no site)
   const arquivoLogo = site?.logoEm ? await logoDoSite(fonte, site.slug).catch(() => null) : null;
   const logo = arquivoLogo && arquivoLogo.tipo !== 'image/webp' ? `data:${arquivoLogo.tipo};base64,${Buffer.from(arquivoLogo.bytes).toString('base64')}` : null;
-  const marca: Marca = { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}`, logo };
+  const marca: Marca = { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}`, logo, faixa: (FAIXAS_MARCA as readonly string[]).includes(o.faixa ?? '') ? (o.faixa as FaixaMarca) : 'completa', frase: o.frase?.replace(/\s+/g, ' ').trim().slice(0, 60) || null };
   const sql = fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null;
+  if (tipo === 'virada') {
+    const hoje = diaSP(fonte.agora());
+    const ano = Number(hoje.slice(0, 4));
+    const dias = Math.max(0, Math.round((Date.parse(`${ano}-12-31T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86_400_000));
+    let premio: number | null = null;
+    if (sql) {
+      const [r] = await sql<{ p: string | null }[]>`select c.premio_estimado::text as p from concursos c join modalidades m on m.id = c.modalidade_id
+        where m.slug = 'mega-sena' and c.especial and c.sorteio_em >= ${`${ano}-12-31`}::date order by c.sorteio_em limit 1`.catch(() => []);
+      premio = r?.p ? Number(r.p) || null : null;
+    }
+    const daVirada = site ? (await boloesDoSite(fonte, site).catch(() => [])).filter((b) => b.modalidade === 'mega-sena' && b.sorteioEm && diaSP(new Date(b.sorteioEm)).endsWith('-12-31')) : [];
+    const cotaDesde = daVirada.length ? Math.min(...daVirada.map((b) => b.valorCota)) : null;
+    return { demonstracao: false, no: arteVirada({ dias, ano, premioEstimado: premio, cotaDesde }, marca) };
+  }
   if (tipo === 'resultado') {
     const mod: ModalidadeSlug = o.modalidade && ehModalidade(o.modalidade) ? o.modalidade : 'mega-sena';
     if (sql) {

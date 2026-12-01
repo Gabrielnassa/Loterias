@@ -51,7 +51,9 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
     throw e;
   }
-  const base = `loja=${loja.codigoCaixa}`;
+  const faixa = sp.faixa === 'nome' || sp.faixa === 'nenhuma' ? sp.faixa : 'completa';
+  const frase = (sp.frase ?? '').slice(0, 60);
+  const base = `loja=${loja.codigoCaixa}${faixa !== 'completa' ? `&faixa=${faixa}` : ''}${frase ? `&frase=${encodeURIComponent(frase)}` : ''}`;
   const q = (tipo: string, extra = '') => `/api/artes/${tipo}?${base}${extra}`;
   // resultados: os últimos 7 dias com sorteio (pelo calendário), um de cada loteria sorteada no dia escolhido
   const hoje = diaSP(fonte.agora());
@@ -83,6 +85,34 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
           Imprimir etiquetas
         </a>
       </div>
+
+      <form method="get" className="cartao flex flex-wrap items-end gap-3">
+        {manter(['faixa', 'frase'])}
+        <label className="flex flex-col gap-1">
+          <span className="rotulo">Rodapé das artes</span>
+          <select name="faixa" defaultValue={faixa} className="campo">
+            <option value="completa">Nome, contatos e frase</option>
+            <option value="nome">Só o nome (e a frase)</option>
+            <option value="nenhuma">Sem faixa (fica o 18+)</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="rotulo">Frase da loja (opcional)</span>
+          <input name="frase" defaultValue={frase} maxLength={60} placeholder="A sorte mora aqui" className="campo w-64" />
+        </label>
+        <button className="botao" type="submit">
+          Aplicar nas artes
+        </button>
+      </form>
+
+      {Number(fonte.agora().toISOString().slice(5, 7)) >= 11 ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Mega da Virada</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Arte url={q('virada')} titulo="Contagem para a Virada" desc="Dias que faltam, prêmio estimado (com o banco) e a menor cota dos seus bolões da Virada" nome="mega-da-virada" />
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Resultados do dia</h2>
