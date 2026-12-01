@@ -291,3 +291,18 @@ Monitoramento.
 Fica para o Gabriel decidir ([?] no backlog): ligar a coleta real (sessão da conta dedicada + gravar uma abertura),
 Asaas de produção, SMTP, VAPID e teste de push no celular, titularidade, preços, prazo oficial de cadastro do bolão,
 vídeos/OCR, "arte a partir de modelo" e chat de suporte.
+
+## Sessão 13 (01/12/2026) — uso próprio no computador
+
+O Gabriel quer o Radar só para a própria lotérica, não para vender a outras ("uso próprio e não para postar para um
+público") e achou o VPS caro. Feito o kit `deploy/computador` (LEIAME.md dentro):
+- `docker-compose.yaml` sem Caddy (painel em 127.0.0.1:3000), contas ligadas, planos livres, backup em `./backups`;
+- `Radar.bat` (menu) + `radar.ps1` e `radar.sh`: iniciar (cria `.env` com senha aleatória), link de acesso (do log),
+  sessão da CAIXA por noVNC (http://localhost:6080; a pessoa responde idade/login; depois `caixa-navegador` com conta
+  dedicada ou `caixa-links` com os códigos), atualizar, backup, restaurar, estado, parar;
+- testado aqui com as imagens construídas localmente (o GHCR não baixa nesta rede): subida do zero, seed, cadastro +
+  link + login, backup, restauração, noVNC respondendo e a tela virtual; `radar.ps1` no PowerShell 7 com Docker real
+  e com docker simulado; CI `teste-computador` sobe o kit a cada push; `radar-no-computador.zip` na release "pacotes".
+
+Próximo: o Gabriel instalar o Docker Desktop, baixar o zip, rodar o `Radar.bat` e contar o que apareceu (primeiro
+teste num Windows de verdade). Depois, opção 3 para os dados reais com a conta dedicada.

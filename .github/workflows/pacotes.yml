@@ -1,6 +1,7 @@
 # Pacotes para hospedagem comum, publicados como release "pacotes" do GitHub (sempre a versão mais nova):
 # - radar-loterico-demo.zip: demonstração estática para a RAIZ de um subdomínio (ex.: demo.nassatech.com.br);
-# - radar-loterico.zip: o plugin WordPress.
+# - radar-loterico.zip: o plugin WordPress;
+# - radar-no-computador.zip: o kit para rodar o Radar no próprio computador (deploy/computador).
 # Para gerar a demonstração para uma subpasta, rode à mão (Actions › Pacotes › Run workflow) e informe o caminho.
 name: Pacotes (demo estática e plugin WordPress)
 
@@ -10,6 +11,7 @@ on:
       - 'apps/**'
       - 'packages/**'
       - 'integracoes/**'
+      - 'deploy/computador/**'
       - '.github/workflows/pacotes.yml'
   workflow_dispatch:
     inputs:
@@ -44,11 +46,18 @@ jobs:
           DEMO_BASE_PATH: ${{ github.event.inputs.caminho || '' }}
       - name: Plugin WordPress (.zip)
         run: bash integracoes/wordpress/empacotar.sh
+      - name: Kit para o computador (.zip)
+        run: |
+          mkdir -p /tmp/kit/radar
+          cp -r deploy/computador/. /tmp/kit/radar/
+          rm -rf /tmp/kit/radar/.env /tmp/kit/radar/backups /tmp/kit/radar/.gitignore /tmp/kit/radar/.gitattributes
+          (cd /tmp/kit && zip -rq "$GITHUB_WORKSPACE/radar-no-computador.zip" radar)
+          unzip -l radar-no-computador.zip
       - name: Publicar a release "pacotes"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete pacotes --yes --cleanup-tag 2>/dev/null || true
-          gh release create pacotes apps/demo/pacotes/*.zip integracoes/wordpress/radar-loterico.zip \
+          gh release create pacotes apps/demo/pacotes/*.zip integracoes/wordpress/radar-loterico.zip radar-no-computador.zip \
             --target "$GITHUB_SHA" --title "Pacotes para hospedagem comum" --latest=false \
-            --notes "Gerado a partir de ${GITHUB_SHA::7}. radar-loterico-demo*.zip: demonstração estática (dados simulados) para subir no public_html (instruções no LEIAME.txt dentro do zip). radar-loterico.zip: plugin WordPress (Plugins › Adicionar novo › Enviar plugin)."
+            --notes "Gerado a partir de ${GITHUB_SHA::7}. radar-loterico-demo*.zip: demonstração estática (dados simulados) para subir no public_html (instruções no LEIAME.txt dentro do zip). radar-loterico.zip: plugin WordPress (Plugins › Adicionar novo › Enviar plugin). radar-no-computador.zip: o Radar no seu computador, uso próprio (extraia e dê dois cliques em Radar.bat; LEIAME.md dentro)."

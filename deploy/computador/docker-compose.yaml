@@ -1,0 +1,190 @@
+# Radar Lotérico no SEU computador (uso próprio, sem hospedagem paga). Mesmas imagens prontas do GitHub
+# (ghcr.io) que o VPS usa, sem Caddy nem domínio: o painel abre só neste computador, em http://localhost:3000.
+# Não rode este arquivo direto: use radar.bat (Windows) ou radar.sh (Linux/Mac), que criam o .env com a senha
+# do banco na 1ª vez. Passo a passo em LEIAME.md.
+#
+# Serviços: postgres e redis (volumes do Docker); migrate (migrações, chaves do Web Push e dados de
+# demonstração; roda e sai); worker (coletor); web (painel); backup (pg_dump diário na pasta ./backups).
+name: radar
+
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+x-banco: &banco
+  TZ: UTC
+  DATABASE_URL: postgres://radar:${POSTGRES_PASSWORD:?rode radar.bat (Windows) ou radar.sh (Linux/Mac) para criar o .env}@postgres:5432/radar
+  # FONTE vai também para a web: com fonte de teste o painel mostra o aviso "dados simulados"
+  FONTE: ${FONTE:-simulada}
+  # endereço usado nos links de acesso (aparecem no log; o radar.bat abre o último) e no QR do site
+  RADAR_SITE_URL: ${RADAR_SITE_URL:-http://localhost:3000}
+  VAPID_PUBLIC_KEY: ''
+  VAPID_PRIVATE_KEY: ''
+  VAPID_ASSUNTO: ''
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    <<: *logs
+    environment:
+      POSTGRES_USER: radar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?rode radar.bat ou radar.sh}
+      POSTGRES_DB: radar
+      TZ: UTC
+    # sem "ports": o banco só é visto pelos outros serviços daqui, nunca pela rede
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 256mb
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U radar -d radar']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    <<: *logs
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: ${RADAR_IMAGENS:-ghcr.io/gabrielnassa}/radar-migrate:${RADAR_VERSAO:-latest}
+    pull_policy: ${RADAR_PULL:-missing}
+    restart: 'no'
+    <<: *logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *banco
+      # true = grava UMA vez o histórico SIMULADO para conhecer as telas; com FONTE=caixa-* ele é apagado sozinho
+      SEED_DEMO: ${SEED_DEMO:-true}
+
+  worker:
+    image: ${RADAR_IMAGENS:-ghcr.io/gabrielnassa}/radar-worker:${RADAR_VERSAO:-latest}
+    pull_policy: ${RADAR_PULL:-missing}
+    restart: unless-stopped
+    <<: *logs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *banco
+      REDIS_URL: redis://redis:6379
+      FILA: bullmq
+      REPOSITORIO: postgres
+      MIGRAR_NA_PARTIDA: 'false'
+      NTP_SERVIDOR: ${NTP_SERVIDOR:-a.ntp.br}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ALERTAS: 'true'
+      RESULTADOS_CAIXA: ${RESULTADOS_CAIXA:-true}
+      # sessão da conta DEDICADA da CAIXA, preparada por uma pessoa com "radar.bat sessao"
+      CAIXA_SESSAO: /sessao/estado.json
+      CAIXA_CONTA_DEDICADA: ${CAIXA_CONTA_DEDICADA:-false}
+      CAIXA_INTERVALO_MS: ${CAIXA_INTERVALO_MS:-3000}
+      CAIXA_MODALIDADES: ${CAIXA_MODALIDADES:-mega-sena,lotofacil,quina}
+      CAIXA_ESCOPOS: ${CAIXA_ESCOPOS:-cidade}
+      CAIXA_LOTERICAS: ${CAIXA_LOTERICAS:-}
+      VITRINE_ORDEM: ${VITRINE_ORDEM:-fila-chegada}
+    volumes:
+      - sessao_caixa:/sessao
+      - observacoes:/app/apps/worker/observacoes
+    shm_size: 512mb
+    healthcheck:
+      test: ['CMD-SHELL', 'find /tmp/radar-worker-vivo -mmin -2 | grep -q .']
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  web:
+    image: ${RADAR_IMAGENS:-ghcr.io/gabrielnassa}/radar-web:${RADAR_VERSAO:-latest}
+    pull_policy: ${RADAR_PULL:-missing}
+    restart: unless-stopped
+    <<: *logs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # só este computador abre o painel (127.0.0.1); no celular, use o Tailscale (LEIAME.md)
+    ports:
+      - '127.0.0.1:${RADAR_PORTA:-3000}:3000'
+    environment:
+      <<: *banco
+      RADAR_FONTE_WEB: postgres
+      # com login: notificações, monitoradas e gestão da loja precisam de uma conta (criada em /cadastro)
+      RADAR_AUTH: ${RADAR_AUTH:-postgres}
+      RADAR_PLANOS: livre
+      RADAR_FRANQUIA_LIMITE: ${RADAR_FRANQUIA_LIMITE:-8000}
+      # sem e-mail configurado o link de acesso vai para o log; "radar.bat link" abre o último
+      RADAR_EMAIL: ${RADAR_EMAIL:-console}
+      SMTP_URL: ${SMTP_URL:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      ASAAS_AMBIENTE: sandbox
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  backup:
+    # pg_dump diário na pasta ./backups, ao lado deste arquivo (copie para um pen drive ou para a nuvem)
+    image: postgres:16-alpine
+    restart: unless-stopped
+    <<: *logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: radar
+      PGDATABASE: radar
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_HORA_UTC: ${BACKUP_HORA_UTC:-15:00}
+      BACKUP_DIAS: ${BACKUP_DIAS:-14}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -u
+        fazer() {
+          arq="/backups/radar-$$(date -u +%Y%m%d-%H%M%S).dump"
+          if pg_dump -Fc -f "$$arq.parcial"; then
+            mv "$$arq.parcial" "$$arq"
+            echo "backup gravado: $$arq ($$(du -h "$$arq" | cut -f1))"
+          else
+            rm -f "$$arq.parcial"
+            echo "backup FALHOU" >&2
+          fi
+          find /backups -name 'radar-*.dump' -mtime +"$$((BACKUP_DIAS - 1))" -delete
+          date -u +%F > /backups/.ultimo
+        }
+        echo "backup diário às $$BACKUP_HORA_UTC UTC, guardando $$BACKUP_DIAS dias"
+        # computador desligado na hora marcada: faz assim que ligar, se o último tiver mais de 20 h
+        if [ -z "$$(find /backups -name 'radar-*.dump' -mmin -1200 2>/dev/null)" ]; then sleep 60; fazer; fi
+        while :; do
+          if [ "$$(date -u +%H:%M)" = "$$BACKUP_HORA_UTC" ] && [ "$$(cat /backups/.ultimo 2>/dev/null)" != "$$(date -u +%F)" ]; then fazer; fi
+          sleep 20
+        done
+
+volumes:
+  pgdata:
+  redisdata:
+  sessao_caixa:
+  observacoes:

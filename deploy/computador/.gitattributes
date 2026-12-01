@@ -1,0 +1,4 @@
+# o Windows precisa de CRLF no .bat; o .ps1 vai com BOM (PowerShell 5.1 lê acentos); os .sh com LF
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf

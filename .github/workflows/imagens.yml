@@ -116,3 +116,56 @@ jobs:
             docker compose -f docker-compose.yaml ps --status running --services | grep -qx "$s" || { echo "$s não está rodando" >&2; exit 1; }
           done
           echo "migrate terminou com 0 e os 6 serviços estão rodando"
+
+  teste-computador:
+    # sobe o kit de uso próprio (deploy/computador) pelo próprio radar.sh, como no computador da pessoa
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      RADAR_VERSAO: ${{ github.sha }}
+      RADAR_SEM_NAVEGADOR: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Imagens deste repositório (dono em minúsculas)
+        run: echo "RADAR_IMAGENS=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - name: Fim de linha e BOM dos arquivos do Windows
+        working-directory: deploy/computador
+        run: |
+          file Radar.bat radar.ps1 radar.sh sessao-navegador.sh
+          file Radar.bat | grep -q CRLF
+          head -c 3 radar.ps1 | od -An -tx1 | grep -q 'ef bb bf'
+          if file radar.sh sessao-navegador.sh | grep -q CRLF; then echo 'os .sh precisam de LF' >&2; exit 1; fi
+      - name: Sintaxe do radar.ps1 (PowerShell)
+        run: |
+          pwsh -NoProfile -Command '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile("deploy/computador/radar.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e | ForEach-Object { Write-Error $_ }; exit 1 }; "radar.ps1: sintaxe ok"'
+      - name: radar.sh (cria o .env, sobe e espera o painel)
+        run: bash deploy/computador/radar.sh
+      - name: Cadastro, link de acesso (radar.sh e radar.ps1), backup
+        working-directory: deploy/computador
+        run: |
+          curl -sf -o /dev/null -H "Origin: http://localhost:3000" --data-urlencode "nome=Teste" \
+            --data-urlencode "email=teste@exemplo.com.br" --data-urlencode "empresa=Teste" \
+            --data-urlencode "lojas=1234=Loja Teste" http://localhost:3000/api/auth/cadastro || true
+          sleep 2
+          link=$(./radar.sh link | tail -1)
+          pwsh -NoProfile -File radar.ps1 link | tail -1 | grep -qF "$link"
+          curl -s -c cj.txt -o /dev/null "$link"
+          curl -sf -b cj.txt http://localhost:3000/ | grep -q "Dados simulados" && echo "login pelo link + aviso de dados simulados: OK"
+          ./radar.sh backup
+          ls -la backups
+      - name: Estado dos serviços
+        if: always()
+        working-directory: deploy/computador
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color migrate web worker | tail -120
+          test "$(docker compose ps -a migrate --format '{{.ExitCode}}')" = "0"
+          for s in postgres redis web worker backup; do
+            docker compose ps --status running --services | grep -qx "$s" || { echo "$s não está rodando" >&2; exit 1; }
+          done
+          echo "migrate terminou com 0 e os 5 serviços estão rodando"

@@ -11,6 +11,9 @@ coletor com navegador ligado 24 h). O desenho é:
 - **WordPress** (o site que já existe) como porta de entrada, com o plugin `integracoes/wordpress/radar-loterico.zip`;
 - **Demonstração estática** (opcional) num subdomínio comum, com o zip da release "pacotes".
 
+> **Só para a sua lotérica, sem pagar hospedagem?** Use o kit `deploy/computador` (`radar-no-computador.zip` na
+> release "pacotes"): o mesmo sistema no seu computador, ligado o tempo todo, sem domínio nem site público.
+
 Siga na ordem. O que é clique ou contrato está marcado com ☐.
 
 ## 1. Contratar e preparar (uma vez)
