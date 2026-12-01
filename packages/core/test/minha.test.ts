@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { breakEvenPorConcurso, financeiroDoBolao, resumoFinanceiro, type BolaoMinha } from '../minha/financeiro-mkp';
-import { posicaoNaAbertura } from '../minha/posicao';
+import { paginaBrasilPorLoteria, posicaoNaAbertura } from '../minha/posicao';
 import { gerarHistoricoSimulado } from '../simulacao';
 import { horarioSP } from '../tempo/fuso';
 
@@ -58,5 +58,24 @@ describe('Posição na abertura (7/30/90 dias)', () => {
     expect(p.resumo.rapidas + p.resumo.medias + p.resumo.lentas).toBe(p.calendario.filter((c) => c.participou).length);
     for (const c of p.calendario.filter((x) => x.participou)) expect(c.paginaUf).toBe(Math.ceil(c.posUf! / 30));
     expect(p.resumo.paginaMediaUfOutras).not.toBeNull();
+  });
+
+  it('filtro por loteria: só as aberturas daquela loteria', () => {
+    const todas = posicaoNaAbertura(minha, h.aberturas, h.participacoes, mapa, { dias: 30, ate });
+    const mega = posicaoNaAbertura(minha, h.aberturas, h.participacoes, mapa, { dias: 30, ate, modalidade: 'mega-sena' });
+    expect(mega.resumo.aberturas).toBeLessThan(todas.resumo.aberturas);
+    expect(mega.resumo.aberturas).toBeGreaterThan(0);
+    const porLoteria = [...new Set(h.aberturas.map((a) => a.modalidade))].map((m) => posicaoNaAbertura(minha, h.aberturas, h.participacoes, mapa, { dias: 30, ate, modalidade: m }).resumo.aberturas);
+    expect(porLoteria.reduce((s, n) => s + n, 0)).toBe(todas.resumo.aberturas);
+  });
+
+  it('calendário da página Brasil por loteria: uma linha por loteria, um dia por dia', () => {
+    const linhas = paginaBrasilPorLoteria(minha, h.aberturas, h.participacoes, { dias: 14, ate });
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const l of linhas) {
+      expect(l.dias).toHaveLength(14);
+      for (const d of l.dias) if (d.paginaBrasil !== null) expect(d.houveAbertura).toBe(true);
+    }
+    expect(linhas.some((l) => l.dias.some((d) => d.paginaBrasil !== null))).toBe(true);
   });
 });

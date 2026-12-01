@@ -14,6 +14,7 @@ import {
   calendarioFinanceiro,
   destaquesFinanceiro,
   franquiaDisponivel,
+  paginaBrasilPorLoteria,
   franquiaUsada,
   inicioDoDiaSP,
   modalidadeConferivel,
@@ -340,7 +341,7 @@ export async function conferenciaMkp(fonte: FonteDadosRaioX, o: { dias?: number;
 }
 
 /** Posição na abertura (7/30/90 dias): funciona com o banco ou com a simulação. */
-export async function posicaoMinha(fonte: FonteDadosRaioX, o: { dias?: number; loja?: string | null } = {}) {
+export async function posicaoMinha(fonte: FonteDadosRaioX, o: { dias?: number; loja?: string | null; modalidade?: ModalidadeSlug | null } = {}) {
   const loterica = await minhaLoterica(fonte, o.loja);
   const [aberturas, participacoes, lotericas] = await Promise.all([fonte.aberturas(), fonte.participacoes(), fonte.lotericas()]);
   const dias = o.dias === 7 || o.dias === 90 ? o.dias : 30;
@@ -349,7 +350,10 @@ export async function posicaoMinha(fonte: FonteDadosRaioX, o: { dias?: number; l
   const franquiaLimite = loterica.franquiaLimite ?? Number(process.env.RADAR_FRANQUIA_LIMITE ?? 8000);
   return {
     loterica,
-    ...posicaoNaAbertura(loterica, aberturas, participacoes, mapa, { dias, ate: agora }),
+    ...posicaoNaAbertura(loterica, aberturas, participacoes, mapa, { dias, ate: agora, modalidade: o.modalidade ?? null }),
+    modalidade: o.modalidade ?? null,
+    modalidades: [...new Set(aberturas.map((a) => a.modalidade))],
+    paginaBrasil: paginaBrasilPorLoteria(loterica, o.modalidade ? aberturas.filter((a) => a.modalidade === o.modalidade) : aberturas, participacoes, { dias: Math.min(dias, 30), ate: agora }),
     concorrencia: concorrenciaPorDiaSemana(aberturas, participacoes, mapa, loterica.uf, agora),
     planejamento: planejamentoAbertura({ loterica, aberturas, participacoes, lotericas: mapa, ate: agora, franquiaLimite }),
     franquiaLimite,

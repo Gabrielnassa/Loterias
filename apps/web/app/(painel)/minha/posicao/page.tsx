@@ -5,7 +5,7 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { Contagem } from '@/components/Contagem';
 import { DIAS_SEMANA, fmtAtraso, fmtDataCurta, fmtHora, fmtMoeda, fmtPct } from '@/lib/formato';
-import { isodowDoDia, diaSP } from '@radar/core';
+import { ehModalidade, isodowDoDia, diaSP } from '@radar/core';
 import { MinhaIndisponivel, posicaoMinha } from '@/lib/minha';
 import { planoDaAberturaPorPagina } from '@/lib/plano-abertura';
 import { NOME_MODALIDADE } from '@/lib/formato';
@@ -29,7 +29,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
   let d;
   let plano;
   try {
-    d = await posicaoMinha(fonteDeDados(), { dias, loja: sp.loja ?? null });
+    d = await posicaoMinha(fonteDeDados(), { dias, loja: sp.loja ?? null, modalidade: sp.loteria && ehModalidade(sp.loteria) ? sp.loteria : null });
     plano = await planoDaAberturaPorPagina(fonteDeDados(), { loja: sp.loja ?? null, franquia: sp.franquia ? Number(sp.franquia) : null, escopo: sp.escopo === 'brasil' ? 'brasil' : 'uf' });
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
@@ -46,6 +46,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         <FormFiltros>
           <input type="hidden" name="loja" value={d.loterica.codigoCaixa} />
           <Seletor nome="dias" rotulo="Período" valor={String(d.dias)} opcoes={[['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias']]} />
+          <Seletor nome="loteria" rotulo="Loteria" valor={d.modalidade ?? ''} opcoes={[['', 'Todas'], ...d.modalidades.map((m) => [m, NOME_MODALIDADE[m]] as [string, string])]} />
         </FormFiltros>
       </section>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -131,6 +132,47 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         </section>
       </div>
 
+      {d.paginaBrasil.length ? (
+        <section className="cartao space-y-3">
+          <h2 className="font-semibold">Página Brasil na abertura, por loteria</h2>
+          <div className="overflow-x-auto">
+            <table className="tabela tabular text-xs">
+              <thead>
+                <tr>
+                  <th>Loteria</th>
+                  {d.paginaBrasil[0]!.dias.map((x) => (
+                    <th key={x.dia} className="px-1 text-center">
+                      {x.dia.slice(8)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.paginaBrasil.map((l) => (
+                  <tr key={l.modalidade}>
+                    <td className="whitespace-nowrap">{NOME_MODALIDADE[l.modalidade]}</td>
+                    {l.dias.map((x) => (
+                      <td key={x.dia} className="px-0.5 py-1 text-center">
+                        {x.paginaBrasil !== null ? (
+                          <span title={`${x.dia.split('-').reverse().join('/')}: pág. ${x.paginaBrasil} no Brasil`} className={`inline-block min-w-7 rounded px-1 py-0.5 ${x.paginaBrasil <= 2 ? 'faixa-pag1' : x.paginaBrasil <= 9 ? 'faixa-pag2-3' : 'faixa-pag4+'}`}>
+                            {x.paginaBrasil}
+                          </span>
+                        ) : x.houveAbertura ? (
+                          <span title="houve abertura e a loja não entrou na 1ª meia hora" className="text-zinc-400">·</span>
+                        ) : (
+                          <span className="text-zinc-200 dark:text-zinc-800">—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-zinc-500">Página da vitrine Brasil em que entrou o seu 1º bolão de cada loteria (últimos {Math.min(d.dias, 30)} dias). Verde = págs. 1–2, amarelo = 3–9, vermelho = 10 ou depois; ponto = houve abertura e você não entrou.</p>
+        </section>
+      ) : null}
+
       <section className="cartao space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -143,6 +185,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
           <FormFiltros>
             <input type="hidden" name="loja" value={d.loterica.codigoCaixa} />
             <input type="hidden" name="dias" value={String(d.dias)} />
+            {d.modalidade ? <input type="hidden" name="loteria" value={d.modalidade} /> : null}
             <label className="flex flex-col gap-1">
               <span className="rotulo">Franquia livre (R$)</span>
               <input type="number" name="franquia" min={0} step={50} defaultValue={Math.round(plano.franquiaLivre)} className="campo w-32" />

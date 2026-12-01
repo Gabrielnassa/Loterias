@@ -1,3 +1,4 @@
+import type { ModalidadeSlug } from '../dominio/modalidades';
 import { velocidadeNaAbertura, type Velocidade } from '../conferencia/premios';
 import type { LotericaRef } from '../dominio/tipos';
 import type { AberturaInfo, ParticipacaoInfo } from '../raio-x/semanal';
@@ -47,13 +48,14 @@ export function posicaoNaAbertura(
   aberturas: readonly AberturaInfo[],
   participacoes: readonly ParticipacaoInfo[],
   lotericas: ReadonlyMap<string, LotericaRef>,
-  o: { dias: number; ate: Date },
+  o: { dias: number; ate: Date; modalidade?: ModalidadeSlug | null },
 ): PosicaoNaAbertura {
   const ateDia = diaSP(o.ate);
   const deDia = somarDias(ateDia, -(o.dias - 1));
   const noPeriodo = new Map<string, AberturaInfo>();
   for (const a of aberturas) {
     const d = diaSP(a.t0);
+    if (o.modalidade && a.modalidade !== o.modalidade) continue;
     if (d >= deDia && d <= ateDia && a.t0.getTime() <= o.ate.getTime()) noPeriodo.set(a.id, a);
   }
   const minhas: { p: ParticipacaoInfo; a: AberturaInfo }[] = [];
@@ -119,4 +121,38 @@ export function posicaoNaAbertura(
     porDiaSemana,
     calendario,
   };
+}
+
+export interface LinhaPaginaBrasil {
+  modalidade: ModalidadeSlug;
+  dias: { dia: string; houveAbertura: boolean; paginaBrasil: number | null; atrasoS: number | null }[];
+}
+
+/**
+ * Calendário "página Brasil na abertura" por loteria: em cada dia do período, a página (vitrine Brasil) em que
+ * entrou o 1º bolão da loja naquela loteria; null = houve abertura e a loja não entrou na 1ª meia hora.
+ */
+export function paginaBrasilPorLoteria(
+  loterica: LotericaRef,
+  aberturas: readonly AberturaInfo[],
+  participacoes: readonly ParticipacaoInfo[],
+  o: { dias: number; ate: Date },
+): LinhaPaginaBrasil[] {
+  const ateDia = diaSP(o.ate);
+  const deDia = somarDias(ateDia, -(o.dias - 1));
+  const doPeriodo = aberturas.filter((a) => {
+    const d = diaSP(a.t0);
+    return d >= deDia && d <= ateDia && a.t0.getTime() <= o.ate.getTime();
+  });
+  const minhas = new Map(participacoes.filter((p) => p.lotericaCodigo === loterica.codigoCaixa).map((p) => [p.aberturaId, p]));
+  const modalidades = [...new Set(doPeriodo.map((a) => a.modalidade))];
+  return modalidades.map((m) => {
+    const dias: LinhaPaginaBrasil['dias'] = [];
+    for (let d = deDia; d <= ateDia; d = somarDias(d, 1)) {
+      const doDia = doPeriodo.filter((a) => a.modalidade === m && diaSP(a.t0) === d);
+      const ps = doDia.map((a) => minhas.get(a.id)).filter((p): p is ParticipacaoInfo => Boolean(p)).sort((x, y) => x.posBrasil - y.posBrasil);
+      dias.push({ dia: d, houveAbertura: doDia.length > 0, paginaBrasil: ps[0] ? pagina(ps[0].posBrasil) : null, atrasoS: ps[0]?.atrasoS ?? null });
+    }
+    return { modalidade: m, dias };
+  });
 }
