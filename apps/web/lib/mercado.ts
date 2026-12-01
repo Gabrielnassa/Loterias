@@ -38,6 +38,7 @@ import {
   evolucaoDaPrevisao,
   sobrasDiaADia,
   calendarioFinanceiro,
+  compararComAnterior,
   type PontoPrevisao,
   type Previsao,
 } from '@radar/core';
@@ -317,6 +318,34 @@ export type Aba = 'minuto' | 'hora' | 'paginas' | 'valor';
 export const lerAba = (v: string | null | undefined): Aba => (v === 'hora' || v === 'paginas' || v === 'valor' ? v : 'minuto');
 
 /** Monitoramento MKP: um cartão por concurso à venda em `em` (agora ou o "Retrato"). */
+// o concurso anterior resumido na mesma altura da janela: 10 min de cache (a altura muda devagar)
+const ANTERIOR = new Map<string, { em: number; v: { numero: number; estado: ResumoConcurso['estado'] } | null }>();
+
+/** O concurso à venda x o anterior da mesma loteria na mesma fração da janela (na região do filtro). */
+async function comparacaoComAnterior(fonte: FonteDadosRaioX, c: ConcursoMercado, boloes: readonly BolaoMercado[], em: Date, filtro?: FiltroRegiao) {
+  if (!c.fechaEm) return null;
+  const m = fonteMercado(fonte);
+  const fracao = Math.round(((em.getTime() - c.abreEm.getTime()) / (c.fechaEm.getTime() - c.abreEm.getTime())) * 100) / 100;
+  if (fracao <= 0 || fracao >= 1) return null;
+  const naRegiao = (bs: readonly BolaoMercado[]) => (filtro?.uf ? bs.filter((b) => b.loterica.uf === filtro.uf) : bs);
+  const chave = `${fonte.tipo}|${c.chave}|${fracao}|${filtro?.uf ?? ''}`;
+  let ant = ANTERIOR.get(chave);
+  if (!ant || Date.now() - ant.em > 10 * 60_000) {
+    const a = (await m.concursosAnteriores(c.modalidade, c.abreEm, 1))[0];
+    let v: { numero: number; estado: ResumoConcurso['estado'] } | null = null;
+    if (a?.fechaEm) {
+      const bs = await m.boloes(a.chave, a.fechaEm);
+      v = { numero: a.concurso, estado: resumirConcurso({ chave: a.chave, abreEm: a.abreEm.getTime(), fechaEm: a.fechaEm.getTime(), boloes: naRegiao(bs) }, fracao).estado };
+    }
+    ant = { em: Date.now(), v };
+    if (ANTERIOR.size > 200) ANTERIOR.clear();
+    ANTERIOR.set(chave, ant);
+  }
+  if (!ant.v) return null;
+  const atual = resumirConcurso({ chave: c.chave, abreEm: c.abreEm.getTime(), fechaEm: c.fechaEm.getTime(), boloes: naRegiao(boloes) }, fracao, { agora: em.getTime() }).estado;
+  return compararComAnterior(atual, ant.v.estado, ant.v.numero);
+}
+
 export async function monitoramento(fonte: FonteDadosRaioX, o: { em?: Date | null; filtro?: FiltroRegiao } = {}) {
   const m = fonteMercado(fonte);
   const agora = m.agora();
@@ -328,11 +357,13 @@ export async function monitoramento(fonte: FonteDadosRaioX, o: { em?: Date | nul
       // concurso que já fechou: mostra o último retrato antes do fechamento
       const encerrado = c.fechaEm !== null && c.fechaEm.getTime() <= em.getTime();
       const instante = encerrado ? c.fechaEm!.getTime() - 1 : em.getTime();
+      const comparacao = encerrado ? null : await comparacaoComAnterior(fonte, c, boloes, em, o.filtro).catch(() => null);
       return {
         concurso: c,
         encerrado,
         retrato: retratoMercado(boloes, instante, { ...(o.filtro ? { filtro: o.filtro } : {}), fechaEm: c.fechaEm }),
         ufs: [...new Set(boloes.map((b) => b.loterica.uf))].sort(),
+        comparacao,
       };
     }),
   );

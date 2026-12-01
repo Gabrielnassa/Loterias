@@ -111,8 +111,8 @@ Paridade de detalhes:
       esgotados só se a fonte distinguir (hoje sumir = esgotar, inferido; avisado na tela).
 - [x] Top 10 por R$ em aberto, receita (tarifa) e lucro MKP, além de inserido/vendido/bolões; "lucro total" com
       impressos não dá para terceiros (o balcão não aparece na vitrine). Calendário de sobras dia a dia na ficha.
-- [ ] Monitoramento: intervalo de atualização e pausa, "ver só a minha UF" no card, comparação com o concurso
-      anterior, gráfico único com linhas que ligam e desligam.
+- [x] Monitoramento: intervalo de atualização (30 s, 1 min, 5 min) e pausa, "ver só a minha UF", comparação com o
+      concurso anterior na mesma altura da janela, gráfico único hora a hora com linhas que ligam e desligam.
 - [ ] Posição na abertura: filtro por loteria e calendário da página Brasil por loteria.
 - [ ] Site: escolher qual prêmio destacar (automático, 3 maiores, 7 últimos), foto da fachada, fundo animado próprio
       (nada copiado; logo "no padrão CAIXA" não: é a marca de outra empresa).

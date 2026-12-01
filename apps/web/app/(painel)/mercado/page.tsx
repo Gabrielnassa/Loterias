@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Abas } from '@/components/Abas';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
+import { GraficoComLinhas } from '@/components/GraficoComLinhas';
+import { minhaLoterica } from '@/lib/minha';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Grafico } from '@/components/Grafico';
 import { Kpi } from '@/components/Kpi';
@@ -32,7 +34,8 @@ export default async function Monitoramento({ searchParams }: Props) {
   const fonte = fonteDeDados();
   const filtro = lerFiltro({ uf: sp.uf ?? null });
   const em = lerInstante(sp.em);
-  const m = await monitoramento(fonte, { em, filtro });
+  const [m, loja] = await Promise.all([monitoramento(fonte, { em, filtro }), minhaLoterica(fonte, null).catch(() => null)]);
+  const minhaUf = loja?.uf || null;
   const sel = m.cartoes.find((c) => c.concurso.chave === sp.concurso) ?? m.cartoes[0];
   const aba = lerAba(sp.aba);
   const det = sel ? await abasDoConcurso(fonte, sel.concurso.chave, { em: m.em, aba, filtro }) : null;
@@ -49,7 +52,20 @@ export default async function Monitoramento({ searchParams }: Props) {
             {m.retrato ? `Retrato de ${fmtDataLonga(m.em)} às ${hm(m.em)}` : `Ao vivo · ${fmtDataLonga(m.em)} ${fmtHora(m.em)}`} · {sp.uf || 'Brasil'}
           </p>
         </div>
-        {m.retrato ? <Link className="botao" href={`/mercado${sp.uf ? `?uf=${sp.uf}` : ''}`}>Voltar ao vivo</Link> : <AtualizarSozinho segundos={60} />}
+        <div className="flex flex-wrap items-center gap-3">
+          {minhaUf ? (
+            sp.uf === minhaUf ? (
+              <Link className="botao" href={`/mercado?${new URLSearchParams({ ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) })}`}>
+                Ver o Brasil
+              </Link>
+            ) : (
+              <Link className="botao" href={`/mercado?${new URLSearchParams({ uf: minhaUf, ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) })}`}>
+                Ver só {minhaUf}
+              </Link>
+            )
+          ) : null}
+          {m.retrato ? <Link className="botao" href={`/mercado${sp.uf ? `?uf=${sp.uf}` : ''}`}>Voltar ao vivo</Link> : <AtualizarSozinho segundos={60} />}
+        </div>
       </div>
 
       <section className="cartao">
@@ -65,7 +81,7 @@ export default async function Monitoramento({ searchParams }: Props) {
 
       {m.cartoes.length === 0 ? <p className="cartao text-sm text-zinc-500">Nenhum concurso à venda neste instante.</p> : null}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {m.cartoes.map(({ concurso: c, retrato: r, encerrado }) => (
+        {m.cartoes.map(({ concurso: c, retrato: r, encerrado, comparacao: cmp }) => (
           <Link
             key={c.chave}
             href={`/mercado?${new URLSearchParams({ ...params, concurso: c.chave })}`}
@@ -88,6 +104,16 @@ export default async function Monitoramento({ searchParams }: Props) {
               <div><dt className="rotulo">Ritmo</dt><dd>{r.ritmoPorMinuto.toLocaleString('pt-BR')} cotas/min</dd></div>
               <div><dt className="rotulo">Esgotados</dt><dd>{fmtPct(r.pctEsgotado, 1)}</dd></div>
             </dl>
+            {cmp && cmp.variacaoValor !== null ? (
+              <p className="border-t border-zinc-100 pt-2 text-[12.5px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                <span className={cmp.variacaoValor >= 0 ? 'font-medium text-emerald-700 dark:text-emerald-400' : 'font-medium text-rose-700 dark:text-rose-400'}>
+                  {cmp.variacaoValor >= 0 ? '+' : '−'}
+                  {fmtPct(Math.abs(cmp.variacaoValor))}
+                </span>{' '}
+                de R$ inserido que o {cmp.concursoAnterior.toLocaleString('pt-BR')} a esta altura · vendido {cmp.difPctVendido >= 0 ? '+' : '−'}
+                {Math.abs(Math.round(cmp.difPctVendido * 100))} p.p.
+              </p>
+            ) : null}
           </Link>
         ))}
       </div>
@@ -111,6 +137,23 @@ export default async function Monitoramento({ searchParams }: Props) {
             <Kpi rotulo="Bolão médio à venda" valor={sel.retrato.valorMedioBolao === null ? '—' : fmtMoeda(sel.retrato.valorMedioBolao)} />
           </div>
           {prev ? <PrevisaoFechamento d={prev} em={m.em} /> : null}
+          {det.porHora.length > 1 ? (
+            <GraficoComLinhas
+              titulo="Histórico do concurso, hora a hora (cotas)"
+              rotulos={det.porHora.map((p) => hm(p.t))}
+              desligadas={['mínimo para zerar (por hora)']}
+              series={[
+                { nome: 'à venda', valores: det.porHora.map((p) => p.cotas), cor: 'text-sky-600' },
+                { nome: 'vendidas na hora', valores: det.porHora.map((p) => p.cotasVendidas), cor: 'text-emerald-500' },
+                ...(prev && 'previsao' in prev && prev.previsao
+                  ? [
+                      { nome: 'sobra prevista no fechamento', valores: det.porHora.map(() => Math.round(prev.previsao!.cotasSobra.previsto)), cor: 'text-amber-500' },
+                      ...(prev.previsao.minimoParaZerar ? [{ nome: 'mínimo para zerar (por hora)', valores: det.porHora.map(() => Math.round(prev.previsao!.minimoParaZerar!.cotasPorHora)), cor: 'text-rose-500' }] : []),
+                    ]
+                  : []),
+              ]}
+            />
+          ) : null}
           <Abas abas={ABAS} ativa={aba} base="/mercado" params={params} />
           {aba === 'minuto' ? (
             <>

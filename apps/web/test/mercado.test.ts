@@ -182,6 +182,17 @@ describe('Vai zerar? com a evolução da previsão (simulada)', () => {
   });
 });
 
+describe('Monitoramento: comparação com o concurso anterior (simulada)', () => {
+  it('cada card aberto compara com o anterior da mesma loteria na mesma altura da janela', async () => {
+    const { monitoramento } = await import('../lib/mercado');
+    const tarde = new FonteSimuladaRaioX(() => horarioSP(2026, 11, 20, 16, 0), 60 * 60_000, { semanas: 3, nLotericas: 200 });
+    const m = await monitoramento(tarde);
+    const com = m.cartoes.filter((c) => c.comparacao);
+    expect(com.length).toBeGreaterThan(0);
+    for (const c of com) expect(c.comparacao!.concursoAnterior).toBeLessThan(c.concurso.concurso);
+  });
+});
+
 describe('Plano da abertura por faixa de página (simulada)', () => {
   it('junta o 1º bolão de cada lotérica e monta as 3 faixas com formato por loteria', async () => {
     const { planoDaAberturaPorPagina } = await import('../lib/plano-abertura');
