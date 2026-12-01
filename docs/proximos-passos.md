@@ -273,3 +273,21 @@ Todas as artes (resultado, bolões, premiado, "Saiu aqui!", adesivo, story, balc
 e semana) refeitas no visual do painel: papel claro, faixa fina e destaques na cor da loteria, rodapé escuro com a
 marca da lotérica e 18+, fonte IBM Plex Sans (.woff em `assets/fontes`, a Inter saiu). Cartaz do balcão = versão
 escura. A cor da loteria é escolhida por contraste (teste garante ≥ 3 em todas as 10 loterias).
+
+## Sessão 12 (01/12/2026) — itens da comparação completa (seção 8 do backlog)
+
+Feito, cada um com regra no core + teste: Sugestões para a franquia de HOJE com 3 bolões prontos por loteria
+("X de Y esgotaram"); plano da abertura por faixa de página (1–2, 3–9, 10+) na Posição na abertura; filtro por
+loteria e calendário da página Brasil; Vai zerar? com a evolução da previsão no dia; Estatísticas com lotéricas no
+ciclo, prêmio e contagem; Top 10 por em aberto, receita e lucro MKP; sobras dia a dia na ficha; Monitoramento com
+intervalo/pausa, "ver só a minha UF", comparação com o concurso anterior e gráfico com linhas liga/desliga; Início
+com próximos prêmios (acumulou), prêmio nos sorteios de hoje, visitas do site e a faixa da Mega da Virada em todas
+as telas; Bolões MKP com lucro de hoje e visão por concurso; Simulador com formatos salvos e Loteca com
+WhatsApp/copiar/imprimir; site com premiados em destaque, foto da fachada e fundos animados próprios (migração
+0023); Mídias com a arte da Virada e o rodapé configurável; curso em 5 módulos (20 aulas) com progresso; Gestão com
+extrato, caixa central e tarifação do MKP no DRE. Corrigidas datas cortadas ("01/1") no site, nas artes e no
+Monitoramento.
+
+Fica para o Gabriel decidir ([?] no backlog): ligar a coleta real (sessão da conta dedicada + gravar uma abertura),
+Asaas de produção, SMTP, VAPID e teste de push no celular, titularidade, preços, prazo oficial de cadastro do bolão,
+vídeos/OCR, "arte a partir de modelo" e chat de suporte.
