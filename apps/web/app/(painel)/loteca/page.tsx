@@ -1,3 +1,4 @@
+import { CompartilharTexto } from '@/components/CompartilharTexto';
 import { fmtInt, fmtMoeda, fmtPct } from '@/lib/formato';
 import { analisarLoteca, GRADE_EXEMPLO } from '@/lib/loteca';
 import { COMBINACOES_LOTECA } from '@radar/core';
@@ -38,6 +39,13 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
             Melhor marcação com {a.escolhida.duplos} duplos e {a.escolhida.triplos} triplos · {fmtInt(a.escolhida.apostas)} apostas · {fmtMoeda(a.escolhida.valor)}
           </h2>
           <p className="text-sm">14 acertos: <strong>{umEm(a.escolhida.chance14)}</strong> · 13 acertos: {umEm(a.escolhida.chance13)}</p>
+          <CompartilharTexto
+            texto={[
+              `Loteca: ${a.escolhida.duplos} duplos e ${a.escolhida.triplos} triplos (${fmtInt(a.escolhida.apostas)} apostas, ${fmtMoeda(a.escolhida.valor)})`,
+              ...a.jogos.map((j, i) => `${String(i + 1).padStart(2, '0')}. ${j.time1} x ${j.time2}: ${a.escolhida!.jogos[i]!.colunas.join(' ')}`),
+              'Aposte com responsabilidade. 18+',
+            ].join('\n')}
+          />
           <table className="tabela tabular">
             <thead><tr><th>#</th><th>Jogo</th><th className="text-right">1</th><th className="text-right">X</th><th className="text-right">2</th><th>Marcar</th><th className="text-right">Acerta</th></tr></thead>
             <tbody>

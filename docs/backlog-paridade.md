@@ -122,7 +122,8 @@ Paridade de detalhes:
 - [x] Início: próximos prêmios com selo de acumulada, prêmio nos sorteios de hoje, visitas e cliques do site, faixa
       do próximo especial em todas as telas.
 - [ ] Gestão: extrato, tarifação (tarifas do Financeiro MKP no DRE) e caixa central.
-- [ ] Simulador: salvar formato; Loteca: compartilhar no WhatsApp, copiar e imprimir.
+- [x] Simulador: salvar formato (no navegador, com nome, vira atalho); Loteca: compartilhar no WhatsApp, copiar e
+      imprimir a marcação.
 
 Suporte e retenção:
 - [ ] Curso com módulos e progresso (textos próprios, progresso no navegador).

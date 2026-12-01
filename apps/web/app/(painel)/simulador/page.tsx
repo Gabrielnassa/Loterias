@@ -1,5 +1,6 @@
 import { Kpi } from '@/components/Kpi';
 import { fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
+import { FormatosSalvos } from '@/components/FormatosSalvos';
 import { criarAleatorio, ehModalidade, LIMITES_BOLAO, premiosPorAcertos, simularBolao, sugerirJogos, type ModalidadeSlug } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,10 @@ export default async function Simulador({ searchParams }: { searchParams: Promis
         {comFranquia ? <label className="flex flex-col gap-1"><span className="rotulo">Limite (R$)</span><input name="limite" type="number" min={0} step={100} defaultValue={e.franquia ?? 8000} className="campo w-28" /></label> : null}
         <button className="botao botao-primario" type="submit">Simular</button>
       </form>
+      <FormatosSalvos
+        consulta={new URLSearchParams(Object.entries(sp).filter(([k, v]) => v !== undefined && k !== 'semente') as [string, string][]).toString() || `modalidade=${modalidade}`}
+        sugestao={`${NOME_MODALIDADE[modalidade]} ${modalidade === 'loteca' ? `${e.duplos}D-${e.triplos}T` : `${e.jogos}J-${e.numeros}N`}-${e.cotas}C`}
+      />
       {s.problemas.length ? (
         <ul className="cartao space-y-1 border-amber-300 text-sm text-amber-800 dark:border-amber-700 dark:text-amber-300">
           {s.problemas.map((p) => <li key={p}>⚠ {p}</li>)}
