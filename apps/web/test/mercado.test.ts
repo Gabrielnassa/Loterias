@@ -165,6 +165,22 @@ describe('Sugestões (simulada)', () => {
   });
 });
 
+describe('Plano da abertura por faixa de página (simulada)', () => {
+  it('junta o 1º bolão de cada lotérica e monta as 3 faixas com formato por loteria', async () => {
+    const { planoDaAberturaPorPagina } = await import('../lib/plano-abertura');
+    const d = await planoDaAberturaPorPagina(fonte, { franquia: 3000 });
+    expect(d.entradas).toBeGreaterThan(100);
+    expect(d.faixas.map((f) => f.faixa)).toEqual(['1-2', '3-9', '10+']);
+    const f1 = d.faixas[0]!;
+    expect(f1.itens.length).toBeGreaterThan(0);
+    expect(f1.atrasoMedianoS).not.toBeNull();
+    expect(f1.valorNoPlano).toBeLessThanOrEqual(3000);
+    // quem cai na pág. 1-2 entra antes de quem cai na 10+
+    const f10 = d.faixas[2]!;
+    if (f10.atrasoMedianoS !== null) expect(f1.atrasoMedianoS!).toBeLessThanOrEqual(f10.atrasoMedianoS);
+  });
+});
+
 describe('Simulador de posição e Cronômetro (simulada)', () => {
   it('página prevista para a hora de entrada, limite da pág. 1 e próxima abertura', async () => {
     const { simuladorDePosicao, cronometro, atrasoDaHora, horaDoAtraso } = await import('../lib/abertura-ferramentas');

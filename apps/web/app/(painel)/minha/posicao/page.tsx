@@ -7,6 +7,8 @@ import { Contagem } from '@/components/Contagem';
 import { DIAS_SEMANA, fmtAtraso, fmtDataCurta, fmtHora, fmtMoeda, fmtPct } from '@/lib/formato';
 import { isodowDoDia, diaSP } from '@radar/core';
 import { MinhaIndisponivel, posicaoMinha } from '@/lib/minha';
+import { planoDaAberturaPorPagina } from '@/lib/plano-abertura';
+import { NOME_MODALIDADE } from '@/lib/formato';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Posição na abertura' };
@@ -25,8 +27,10 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
   const sp = await searchParams;
   const dias = Number(sp.dias) || 30;
   let d;
+  let plano;
   try {
     d = await posicaoMinha(fonteDeDados(), { dias, loja: sp.loja ?? null });
+    plano = await planoDaAberturaPorPagina(fonteDeDados(), { loja: sp.loja ?? null, franquia: sp.franquia ? Number(sp.franquia) : null, escopo: sp.escopo === 'brasil' ? 'brasil' : 'uf' });
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
     throw e;
@@ -126,6 +130,70 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
           <p className="text-xs text-zinc-500">Comparado com a média dos dias: abaixo de 75% = baixa, até 100% = média, até 125% = alta, acima = muito alta.</p>
         </section>
       </div>
+
+      <section className="cartao space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Plano da abertura por faixa de página</h2>
+            <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
+              Para cair em cada faixa da vitrine ({plano.escopo === 'brasil' ? 'Brasil' : `UF ${d.loterica.uf}`}): a que horas costuma entrar o 1º bolão de quem cai ali e, por loteria, o formato que mais esgotou
+              nas aberturas dos últimos 45 dias ({plano.entradas.toLocaleString('pt-BR')} primeiros bolões de concursos encerrados). Um bolão por loteria: o 2º da loja já vai para a 2ª fila.
+            </p>
+          </div>
+          <FormFiltros>
+            <input type="hidden" name="loja" value={d.loterica.codigoCaixa} />
+            <input type="hidden" name="dias" value={String(d.dias)} />
+            <label className="flex flex-col gap-1">
+              <span className="rotulo">Franquia livre (R$)</span>
+              <input type="number" name="franquia" min={0} step={50} defaultValue={Math.round(plano.franquiaLivre)} className="campo w-32" />
+            </label>
+            <Seletor nome="escopo" rotulo="Página na" valor={plano.escopo} opcoes={[['uf', 'UF'], ['brasil', 'Brasil']]} />
+          </FormFiltros>
+        </div>
+        <div className="grid gap-3 lg:grid-cols-3">
+          {plano.faixas.map((f) => (
+            <div key={f.faixa} className="flex flex-col rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-semibold">{f.faixa === '10+' ? 'Pág. 10 ou depois' : `Págs. ${f.faixa.replace('-', ' a ')}`}</h3>
+                <span className={`selo ${f.faixa === '1-2' ? 'faixa-pag1' : f.faixa === '3-9' ? 'faixa-pag2-3' : 'faixa-pag4+'}`}>{f.faixa === '1-2' ? 'zona quente' : f.faixa === '3-9' ? 'visível' : 'pouca visibilidade'}</span>
+              </div>
+              <p className="mt-1 text-[13px] text-zinc-600 dark:text-zinc-400">
+                Quem cai aqui entra em média {f.atrasoMedianoS === null ? '—' : fmtAtraso(f.atrasoMedianoS)} depois do horário · base: {f.base === 'cidade' ? d.loterica.cidade : f.base === 'uf' ? d.loterica.uf : 'Brasil'} ({f.entradas})
+              </p>
+              {f.itens.length ? (
+                <table className="tabela mt-3 text-[13px]">
+                  <thead>
+                    <tr>
+                      <th>Loteria</th>
+                      <th>Formato</th>
+                      <th className="text-right">Cota</th>
+                      <th className="text-right">Esgotou</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {f.itens.map((it) => (
+                      <tr key={it.modalidade} className={it.cabe ? '' : 'text-zinc-400 dark:text-zinc-500'} title={it.cabe ? undefined : 'não cabe na franquia livre'}>
+                        <td className="whitespace-nowrap">{NOME_MODALIDADE[it.modalidade]}</td>
+                        <td className="codigo whitespace-nowrap text-xs">{it.formato}</td>
+                        <td className="text-right">{fmtMoeda(it.valorCota)}</td>
+                        <td className="text-right">
+                          {it.esgotaram}/{it.total}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="mt-3 text-sm text-zinc-500">Sem entradas nesta faixa no período.</p>
+              )}
+              <p className="mt-auto pt-3 text-[13px]">
+                No plano: <strong className="font-semibold">{fmtMoeda(f.valorNoPlano)}</strong> de {fmtMoeda(plano.franquiaLivre)} livres
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-zinc-500">Cota sem a tarifa. Em cinza, o que não cabe na franquia livre (quem mais esgota entra primeiro). Estimativa pelas leituras da vitrine, não garantia de página nem de venda.</p>
+      </section>
 
       <section className="cartao overflow-x-auto">
         <h2 className="mb-2 font-semibold">Por dia da semana</h2>

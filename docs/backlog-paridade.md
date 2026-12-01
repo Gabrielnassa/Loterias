@@ -97,9 +97,10 @@ Bloqueia o lançamento (depende do Gabriel; o código já está pronto para isso
 Alto valor:
 - [x] Sugestões para a franquia de HOJE (o que ainda cabe agora), além de amanhã, com 3 bolões prontos por loteria
       (barato, médio, alto) e "X de Y bolões assim esgotaram" (`core/sugestoes/prontos.ts`, "Sugerir dezenas" no cartão).
-- [ ] Plano da abertura por faixa de página (pág. 1–2, 3–9, 10+): formato e cota por loteria, franquia livre e
+- [x] Plano da abertura por faixa de página (pág. 1–2, 3–9, 10+): formato e cota por loteria, franquia livre e
       prêmio do próximo concurso editáveis, base = o que esgotou nas aberturas da cidade (senão UF/Brasil), 45 dias,
-      um bolão por loteria (o 1º de cada loja forma a 1ª fila).
+      um bolão por loteria (o 1º de cada loja forma a 1ª fila). Feito com franquia livre editável e escopo UF/Brasil;
+      o prêmio editável ficou de fora (não muda o formato que mais esgota).
 - [ ] Vai zerar?: como a previsão mudou ao longo do dia (série) e o prazo de cadastro no card.
 - [?] Vídeos do resultado e do "Saiu aqui!" e foto do bilhete (OCR): custo/benefício (já estava em avaliação).
 
