@@ -35,13 +35,24 @@ export interface LinhaPanorama {
   cotas: number;
   valorInserido: number;
   valorAVenda: number;
+  /** Lotéricas com bolão à venda agora. */
   lotericas: number;
+  /** Lotéricas que puseram ao menos um bolão no concurso (no ciclo), à venda ou não. */
+  lotericasNoCiclo: number;
   esgotados: number;
+  premioEstimado: number | null;
+  fechaEm: Date | null;
 }
 
-/** Panorama nacional (Estatísticas › Loterias): um retrato por concurso à venda + total. */
-export function panoramaNacional(itens: readonly { modalidade: ModalidadeSlug; concurso: number; retrato: RetratoMercado; lotericasCodigos?: readonly string[] }[]): LinhaPanorama[] {
-  const linhas: LinhaPanorama[] = itens.map(({ modalidade, concurso, retrato: r }) => ({
+/**
+ * Panorama nacional (Estatísticas › Loterias): um retrato por concurso à venda + total. `lotericasCodigos` =
+ * quem pôs bolão no concurso (no ciclo); `lotericasAgora` = quem tem bolão à venda agora (para o total sem
+ * contar a mesma loja duas vezes).
+ */
+export function panoramaNacional(
+  itens: readonly { modalidade: ModalidadeSlug; concurso: number; retrato: RetratoMercado; lotericasCodigos?: readonly string[]; lotericasAgora?: readonly string[]; premioEstimado?: number | null; fechaEm?: Date | null }[],
+): LinhaPanorama[] {
+  const linhas: LinhaPanorama[] = itens.map(({ modalidade, concurso, retrato: r, lotericasCodigos, premioEstimado, fechaEm }) => ({
     modalidade,
     concurso,
     boloes: r.boloes,
@@ -49,9 +60,13 @@ export function panoramaNacional(itens: readonly { modalidade: ModalidadeSlug; c
     valorInserido: r.valorInserido,
     valorAVenda: r.valor,
     lotericas: r.lotericas,
+    lotericasNoCiclo: lotericasCodigos ? lotericasCodigos.length : r.lotericas,
     esgotados: r.esgotados,
+    premioEstimado: premioEstimado ?? null,
+    fechaEm: fechaEm ?? null,
   }));
   const todas = new Set(itens.flatMap((i) => i.lotericasCodigos ?? []));
+  const agora = new Set(itens.flatMap((i) => i.lotericasAgora ?? []));
   linhas.push({
     modalidade: 'total',
     concurso: null,
@@ -60,8 +75,11 @@ export function panoramaNacional(itens: readonly { modalidade: ModalidadeSlug; c
     valorInserido: centavos(linhas.reduce((s, l) => s + l.valorInserido, 0)),
     valorAVenda: centavos(linhas.reduce((s, l) => s + l.valorAVenda, 0)),
     // a mesma lotérica pode estar em várias loterias: sem a lista, soma (limite superior)
-    lotericas: todas.size || linhas.reduce((s, l) => s + l.lotericas, 0),
+    lotericas: agora.size || linhas.reduce((s, l) => s + l.lotericas, 0),
+    lotericasNoCiclo: todas.size || linhas.reduce((s, l) => s + l.lotericasNoCiclo, 0),
     esgotados: linhas.reduce((s, l) => s + l.esgotados, 0),
+    premioEstimado: null,
+    fechaEm: null,
   });
   return linhas;
 }

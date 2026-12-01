@@ -107,8 +107,8 @@ Alto valor:
 - [?] Vídeos do resultado e do "Saiu aqui!" e foto do bilhete (OCR): custo/benefício (já estava em avaliação).
 
 Paridade de detalhes:
-- [ ] Estatísticas: lotéricas "no ciclo" (com bolão no concurso aberto), prêmio e contagem por concurso; retirados x
-      esgotados só se a fonte distinguir (hoje sumir = esgotar, inferido).
+- [x] Estatísticas: lotéricas "no ciclo" (com bolão no concurso aberto), prêmio e contagem por concurso; retirados x
+      esgotados só se a fonte distinguir (hoje sumir = esgotar, inferido; avisado na tela).
 - [ ] Top 10 por faturamento (R$ vendido), lucro MKP e lucro total; calendário de sobras dia a dia na ficha.
 - [ ] Monitoramento: intervalo de atualização e pausa, "ver só a minha UF" no card, comparação com o concurso
       anterior, gráfico único com linhas que ligam e desligam.

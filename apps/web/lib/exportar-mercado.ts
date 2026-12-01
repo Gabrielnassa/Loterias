@@ -39,8 +39,10 @@ export const COLUNAS_PANORAMA: Coluna<LinhaPanorama>[] = [
   { titulo: 'Cotas à venda', valor: (l) => l.cotas },
   { titulo: 'Total inserido (R$)', valor: (l) => l.valorInserido, formato: R },
   { titulo: 'Ainda à venda (R$)', valor: (l) => l.valorAVenda, formato: R },
-  { titulo: 'Lotéricas', valor: (l) => l.lotericas },
+  { titulo: 'Lotéricas com bolão agora', valor: (l) => l.lotericas },
+  { titulo: 'Lotéricas no ciclo', valor: (l) => l.lotericasNoCiclo },
   { titulo: 'Esgotados', valor: (l) => l.esgotados },
+  { titulo: 'Prêmio estimado (R$)', valor: (l) => l.premioEstimado, formato: R },
 ];
 
 /** JSON, CSV ou Excel conforme `formato`. */

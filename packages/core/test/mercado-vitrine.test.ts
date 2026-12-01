@@ -162,5 +162,21 @@ describe('estatísticas com o histórico simulado', () => {
     const total = p.at(-1)!;
     expect(total.modalidade).toBe('total');
     expect(total.boloes).toBe(itens.reduce((s, i) => s + i.retrato.boloes, 0));
+    // sem as listas: no ciclo = com bolão agora (limite inferior) e sem prêmio
+    expect(p[0]!.lotericasNoCiclo).toBe(p[0]!.lotericas);
+    expect(p[0]!.premioEstimado).toBeNull();
+  });
+  it('no ciclo conta quem pôs bolão no concurso; o total não repete a mesma lotérica', () => {
+    const r = retratoMercado([], agora);
+    const p = panoramaNacional([
+      { modalidade: 'mega-sena', concurso: 1, retrato: { ...r, lotericas: 1 }, lotericasCodigos: ['a', 'b', 'c'], lotericasAgora: ['a'], premioEstimado: 3_500_000, fechaEm: agora },
+      { modalidade: 'quina', concurso: 2, retrato: { ...r, lotericas: 2 }, lotericasCodigos: ['a', 'd'], lotericasAgora: ['a', 'd'] },
+    ]);
+    expect(p[0]!.lotericasNoCiclo).toBe(3);
+    expect(p[0]!.premioEstimado).toBe(3_500_000);
+    expect(p[0]!.fechaEm).toBe(agora);
+    const total = p.at(-1)!;
+    expect(total.lotericas).toBe(2); // a, d
+    expect(total.lotericasNoCiclo).toBe(4); // a, b, c, d
   });
 });

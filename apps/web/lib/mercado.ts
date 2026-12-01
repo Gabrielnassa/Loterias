@@ -376,8 +376,11 @@ export async function panoramaLoterias(fonte: FonteDadosRaioX, o: { filtro?: Fil
       const boloes = await m.boloes(c.chave, em);
       const filtro = o.filtro ? { filtro: o.filtro } : {};
       const retrato = retratoMercado(boloes, em, { fechaEm: c.fechaEm, ...filtro });
-      const lot = [...new Set(boloes.filter((b) => !o.filtro?.uf || b.loterica.uf === o.filtro.uf).map((b) => b.loterica.codigoCaixa))];
-      return { modalidade: c.modalidade, concurso: c.concurso, retrato, lotericasCodigos: lot };
+      const daRegiao = boloes.filter((b) => !o.filtro?.uf || b.loterica.uf === o.filtro.uf);
+      const lot = [...new Set(daRegiao.map((b) => b.loterica.codigoCaixa))];
+      const fecha = c.fechaEm ? c.fechaEm.getTime() : Number.POSITIVE_INFINITY;
+      const agoraLot = em.getTime() < fecha ? [...new Set(daRegiao.filter((b) => (disponiveisEm(b, em.getTime()) ?? 0) > 0).map((b) => b.loterica.codigoCaixa))] : [];
+      return { modalidade: c.modalidade, concurso: c.concurso, retrato, lotericasCodigos: lot, lotericasAgora: agoraLot, premioEstimado: c.premioEstimado ?? null, fechaEm: c.fechaEm };
     }),
   );
   return { em, linhas: panoramaNacional(itens) };
