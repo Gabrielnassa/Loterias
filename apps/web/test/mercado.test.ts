@@ -165,6 +165,23 @@ describe('Sugestões (simulada)', () => {
   });
 });
 
+describe('Vai zerar? com a evolução da previsão (simulada)', () => {
+  it('cada concurso à venda traz a previsão refeita em horários anteriores', async () => {
+    const { vaiZerar } = await import('../lib/mercado');
+    // à tarde a janela de vendas já percorreu boa parte (às 23:30 os concursos acabaram de abrir)
+    const tarde = new FonteSimuladaRaioX(() => horarioSP(2026, 11, 20, 16, 0), 60 * 60_000, { semanas: 3, nLotericas: 200 });
+    const r = await vaiZerar(tarde);
+    expect(r.itens.length).toBeGreaterThan(0);
+    const com = r.itens.filter((i) => i.evolucao && i.evolucao.pontos.length >= 2);
+    expect(com.length).toBeGreaterThan(0);
+    for (const i of com) {
+      const t = i.evolucao!.pontos.map((x) => x.em.getTime());
+      expect([...t].sort((a, b) => a - b)).toEqual(t);
+      expect(t.at(-1)).toBeLessThanOrEqual(r.agora.getTime());
+    }
+  });
+});
+
 describe('Plano da abertura por faixa de página (simulada)', () => {
   it('junta o 1º bolão de cada lotérica e monta as 3 faixas com formato por loteria', async () => {
     const { planoDaAberturaPorPagina } = await import('../lib/plano-abertura');

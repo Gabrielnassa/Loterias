@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { RecomendacaoAbrir, VereditoZerar } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
 import { Contagem } from '@/components/Contagem';
+import { Grafico } from '@/components/Grafico';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { vaiZerar } from '@/lib/mercado';
@@ -40,7 +41,7 @@ export default async function VaiZerar() {
 
       {r.itens.length ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h }) => {
+          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h, evolucao: ev }) => {
             const v = VEREDITO[a.veredito];
             return (
               <section key={c.chave} className="cartao space-y-3">
@@ -102,6 +103,28 @@ export default async function VaiZerar() {
                     <span className="block h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: `${Math.round(Math.min(1, fracao) * 100)}%` }} />
                   </span>
                 </div>
+
+                {ev && ev.pontos.length >= 2 ? (
+                  <details className="so-analista text-sm" open={ev.firme === false}>
+                    <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">
+                      Como a previsão mudou hoje{' '}
+                      {ev.firme === null ? null : <span className={`selo ml-1 ${ev.firme ? 'faixa-pag1' : 'faixa-pag2-3'}`}>{ev.firme ? 'firme' : 'ainda mudando'}</span>}
+                      {ev.ultimaMudanca !== null && ev.ultimaMudanca !== 0 ? <span className="ml-2 text-xs">última leitura: {ev.ultimaMudanca > 0 ? '+' : '−'}{fmtMoeda(Math.abs(ev.ultimaMudanca))} de sobra</span> : null}
+                    </summary>
+                    <div className="mt-2">
+                      <Grafico
+                        titulo="R$ que deve sobrar (previsto e faixa de 80%)"
+                        rotulos={ev.pontos.map((x) => fmtHora(x.em).slice(0, 5))}
+                        series={[
+                          { nome: 'previsto', valores: ev.pontos.map((x) => Math.round(x.valorSobra.previsto)), cor: 'text-sky-600' },
+                          { nome: 'máximo', valores: ev.pontos.map((x) => Math.round(x.valorSobra.max)), cor: 'text-zinc-400' },
+                          { nome: 'mínimo', valores: ev.pontos.map((x) => Math.round(x.valorSobra.min)), cor: 'text-zinc-300' },
+                        ]}
+                      />
+                      <p className="text-xs text-zinc-500">A mesma previsão refeita em horários anteriores de hoje. Firme = as 3 últimas ficaram a até 15% uma da outra.</p>
+                    </div>
+                  </details>
+                ) : null}
 
                 {p?.sobraPorFaixa.some((f) => f.pctSobra !== null) ? (
                   <details className="so-analista text-sm">

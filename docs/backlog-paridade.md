@@ -101,7 +101,9 @@ Alto valor:
       prêmio do próximo concurso editáveis, base = o que esgotou nas aberturas da cidade (senão UF/Brasil), 45 dias,
       um bolão por loteria (o 1º de cada loja forma a 1ª fila). Feito com franquia livre editável e escopo UF/Brasil;
       o prêmio editável ficou de fora (não muda o formato que mais esgota).
-- [ ] Vai zerar?: como a previsão mudou ao longo do dia (série) e o prazo de cadastro no card.
+- [x] Vai zerar?: como a previsão mudou ao longo do dia (série refeita em até 6 horários, "firme" ou "ainda mudando").
+- [?] Vai zerar?: prazo de cadastro do bolão no card: falta a regra oficial (o horário limite que a CAIXA usa por
+      modalidade); hoje o card mostra o fechamento das cotas com contagem.
 - [?] Vídeos do resultado e do "Saiu aqui!" e foto do bilhete (OCR): custo/benefício (já estava em avaliação).
 
 Paridade de detalhes:

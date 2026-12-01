@@ -35,6 +35,9 @@ import {
   formatosMaisUsados,
   evolucaoMensal,
   rankingNoConcurso,
+  evolucaoDaPrevisao,
+  type PontoPrevisao,
+  type Previsao,
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
@@ -616,6 +619,31 @@ export function historicoDeVenda(fonte: FonteDadosRaioX, modalidade: ModalidadeS
   }, 600_000);
 }
 
+// a série da previsão refaz a previsão em instantes passados: 10 min de cache por concurso e hora
+const EVOLUCAO = new Map<string, { em: number; v: PontoPrevisao[] }>();
+
+/** A previsão de sobra refeita em até 6 instantes desde 10% da janela até agora (mais o ponto atual). */
+async function evolucaoDoConcurso(fonte: FonteDadosRaioX, c: { chave: string; abreEm: Date; fechaEm: Date | null }, agora: Date, atual: Previsao | null) {
+  if (!c.fechaEm) return null;
+  const janela = c.fechaEm.getTime() - c.abreEm.getTime();
+  const inicio = c.abreEm.getTime() + 0.1 * janela;
+  const chave = `${fonte.tipo}|${c.chave}|${Math.floor(agora.getTime() / 3_600_000)}`;
+  let passados = EVOLUCAO.get(chave);
+  if (!passados || Date.now() - passados.em > 10 * 60_000) {
+    const pontos: PontoPrevisao[] = [];
+    const passo = (agora.getTime() - inicio) / 6;
+    for (let i = 0; passo > 15 * 60_000 && i < 6; i++) {
+      const em = new Date(inicio + i * passo);
+      const p = await previsaoDoConcurso(fonte, c.chave, { em }).catch(() => null);
+      if (p && 'previsao' in p && p.previsao) pontos.push({ em, valorSobra: p.previsao.valorSobra });
+    }
+    passados = { em: Date.now(), v: pontos };
+    if (EVOLUCAO.size > 200) EVOLUCAO.clear();
+    EVOLUCAO.set(chave, passados);
+  }
+  return evolucaoDaPrevisao([...passados.v, ...(atual ? [{ em: agora, valorSobra: atual.valorSobra }] : [])]);
+}
+
 export async function vaiZerar(fonte: FonteDadosRaioX) {
   const m = fonteMercado(fonte);
   const agora = m.agora();
@@ -626,7 +654,8 @@ export async function vaiZerar(fonte: FonteDadosRaioX) {
       if (!p || !('estado' in p) || !p.estado) return null;
       const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao });
       const historico = await historicoDeVenda(fonte, c.modalidade, agora).catch(() => null);
-      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico };
+      const evolucao = await evolucaoDoConcurso(fonte, c, agora, p.previsao).catch(() => null);
+      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico, evolucao };
     }),
   );
   return { agora, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };
