@@ -48,7 +48,7 @@ export interface OpcoesArte {
 }
 
 const diaSemanaCurto = (d: Date) => fmtDataLonga(d).replace(/\s*de\s*\d{4}$/, '');
-const quando = (d: Date) => `${fmtDataLonga(d).slice(0, 10)} às ${fmtHora(d).slice(0, 5).replace(':00', 'h')}`;
+const quando = (d: Date) => `${fmtDataLonga(d).slice(0, 11)} às ${fmtHora(d).slice(0, 5).replace(':00', 'h')}`;
 
 /** Monta a arte pedida para a lotérica do dono. `demonstracao` = dados de exemplo (sem banco ou sem prêmio). */
 export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: OpcoesArte = {}) {

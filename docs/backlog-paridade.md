@@ -114,8 +114,8 @@ Paridade de detalhes:
 - [x] Monitoramento: intervalo de atualização (30 s, 1 min, 5 min) e pausa, "ver só a minha UF", comparação com o
       concurso anterior na mesma altura da janela, gráfico único hora a hora com linhas que ligam e desligam.
 - [x] Posição na abertura: filtro por loteria e calendário da página Brasil por loteria.
-- [ ] Site: escolher qual prêmio destacar (automático, 3 maiores, 7 últimos), foto da fachada, fundo animado próprio
-      (nada copiado; logo "no padrão CAIXA" não: é a marca de outra empresa).
+- [x] Site: escolher qual prêmio destacar (automático, 3 maiores, 7 últimos), foto da fachada, fundo animado próprio
+      (ondas, brilho, pontos em CSS; nada copiado; logo "no padrão CAIXA" não: é a marca de outra empresa).
 - [ ] Mídias: visual da Mega da Virada e faixa da marca configurável (frase, sem frase, sem faixa).
 - [?] Mídias: "use a sua arte como modelo" (copiar layout de uma imagem enviada): avaliar.
 - [x] Bolões MKP em cards agrupados por concurso (além da tabela) e lucro do dia no topo.

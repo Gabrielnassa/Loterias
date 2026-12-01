@@ -12,7 +12,8 @@ import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
-import { boloesDoSite, premiadosDaLoja, saiuAquiDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlLogo, type TemaSite } from '@/lib/site';
+import { ehFundoSite, escolherPremiados } from '@radar/core';
+import { boloesDoSite, premiadosDaLoja, saiuAquiDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlFachada, urlLogo, type TemaSite } from '@/lib/site';
 import {
   boloesVisiveis,
   canaisDeVenda,
@@ -69,7 +70,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
   const [todos, resultados, premiados, balcao, saiuAqui, chavePush] = await Promise.all([
     boloesDoSite(fonte, site).then((b) => boloesVisiveis(b, { mostrarBoloes: site.mostrarBoloes, ocultos: site.boloesOcultos })),
     ultimosResultados(fonte).catch(() => []),
-    site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa).catch(() => []),
+    site.mostrarPremios === false ? Promise.resolve([]) : premiadosDaLoja(fonte, l.codigoCaixa, 50).then((x) => escolherPremiados(x, site.premiadosModo ?? 'auto')).catch(() => []),
     boloesBalcao(fonte, l.codigoCaixa, { soNoSite: true }).catch(() => []),
     saiuAquiDaLoja(fonte, l, site.saiuAquiDias).catch(() => []),
     site.avisosVisitantes && site.siteId !== null ? chavePublicaVapid().catch(() => null) : Promise.resolve(null),
@@ -79,6 +80,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
   const horarioTexto = textoHorarios(site.horarios) ?? site.horario;
   const estado = estadoDaLoja(site.horarios, fonte.agora());
   const logo = urlLogo(site);
+  const fachada = site.fachadaEm ? urlFachada(site) : null;
   const horasSchema = openingHoursSchema(site.horarios);
   // resumo do topo: o que está à venda e o próximo fechamento de cotas
   const cotasLivres = todos.reduce((t, b) => t + b.disponiveis, 0);
@@ -116,6 +118,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
             {site.aviso}
           </div>
         ) : null}
+        <div className="site-topo" data-fundo={fachada ? 'foto' : ehFundoSite(sp.fundo) ? sp.fundo : (site.fundo ?? 'liso')} style={fachada ? { backgroundImage: `linear-gradient(rgb(12 12 11 / 0.58), rgb(12 12 11 / 0.7)), url(${fachada})` } : undefined}>
         <header className="mx-auto max-w-5xl space-y-5 px-4 pb-6 pt-10 sm:pt-14">
           <div className="flex items-center gap-4">
             {logo ? (
@@ -218,6 +221,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
             </div>
           ) : null}
         </header>
+        </div>
         <main id="boloes" className="mx-auto max-w-5xl space-y-4 px-4 pb-40">
           <h2 className="pt-2 text-xl font-semibold">Bolões à venda</h2>
           {chavePush ? <AvisoBolaoNovo slug={slug} chavePublica={chavePush} /> : null}
@@ -269,7 +273,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
                     </h3>
                     <p className="site-suave text-[13px]">
                       Concurso {b.concurso}
-                      {b.fechaEm ? ` · até ${fmtDataLonga(b.fechaEm).slice(0, 10)} ${fmtHora(b.fechaEm).slice(0, 5)}` : ''}
+                      {b.fechaEm ? ` · até ${fmtDataLonga(b.fechaEm).slice(0, 11)} ${fmtHora(b.fechaEm).slice(0, 5)}` : ''}
                     </p>
                   </div>
                   <span className="shrink-0 text-right">

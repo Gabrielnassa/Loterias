@@ -2,7 +2,7 @@ import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
 import { erro, json } from '@/lib/api';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
-import { metricasDoSiteNoPeriodo, salvarBoloesDoSite, salvarLogo, salvarSite, sitesConhecidos } from '@/lib/site';
+import { metricasDoSiteNoPeriodo, salvarBoloesDoSite, salvarFachada, salvarLogo, salvarSite, sitesConhecidos } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 /**
  * POST /api/minha/site?loja= (formulário ou JSON): grava o site (precisa do banco).
  * `acao`: vazio = dados do site; `boloes` = esconder/mostrar bolões (`mostrarBoloes`, `todos` e `mostrar` com os ids);
- * `logo` = envia o arquivo `logo` (PNG/JPEG/WebP até 300 KB) ou apaga com `remover`.
+ * `logo` = envia o arquivo `logo` (PNG/JPEG/WebP até 300 KB) ou apaga com `remover`; `fachada` = foto da fachada (até 600 KB).
  */
 export async function POST(req: Request) {
   const s = new URL(req.url).searchParams;
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   const form = ehJson ? null : await req.formData();
   const dados: Record<string, unknown> = ehJson ? ((await req.json()) as Record<string, unknown>) : Object.fromEntries([...form!.entries()].filter(([, v]) => typeof v === 'string'));
   const acao = String(dados.acao ?? '');
-  const ancora = acao === 'boloes' ? 'boloes-no-site' : acao === 'logo' ? 'logo' : 'dados';
+  const ancora = acao === 'boloes' ? 'boloes-no-site' : acao === 'logo' || acao === 'fachada' ? 'logo' : 'dados';
   try {
     if (acao === 'boloes') {
       const todos = form ? form.getAll('todos').map(String) : ((dados.todos as string[] | undefined) ?? []);
@@ -57,6 +57,14 @@ export async function POST(req: Request) {
       const mostrarBoloes = dados.mostrarBoloes === true || dados.mostrarBoloes === 'on' || dados.mostrarBoloes === 'true';
       await salvarBoloesDoSite(fonte, loja.codigoCaixa, { mostrarBoloes, ocultos });
       return ehJson ? json({ ok: true, mostrarBoloes, ocultos }) : voltar(loja.codigoCaixa, ancora);
+    }
+    if (acao === 'fachada') {
+      const arquivo = form?.get('fachada');
+      const remover = dados.remover === 'on' || dados.remover === '1' || dados.remover === true;
+      if (remover) await salvarFachada(fonte, loja.codigoCaixa, null);
+      else if (arquivo && typeof arquivo !== 'string' && arquivo.size > 0) await salvarFachada(fonte, loja.codigoCaixa, new Uint8Array(await arquivo.arrayBuffer()));
+      else throw new Error('escolha uma foto');
+      return ehJson ? json({ ok: true }) : voltar(loja.codigoCaixa, ancora);
     }
     if (acao === 'logo') {
       const arquivo = form?.get('logo');

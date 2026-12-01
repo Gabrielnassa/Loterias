@@ -163,7 +163,7 @@ export default async function Monitoramento({ searchParams }: Props) {
           ) : aba === 'hora' ? (
             <>
               <Grafico titulo="Bolões à venda e novos por hora" tipo="barras" rotulos={det.porHora.map((p) => hm(new Date(p.t.getTime() - 3_600_000)))} series={[{ nome: 'novos', valores: det.porHora.map((p) => p.novos), cor: 'text-emerald-500' }, { nome: 'esgotados', valores: det.porHora.map((p) => p.esgotados), cor: 'text-rose-500' }]} />
-              <div className="so-analista"><TabelaSerie pontos={[...det.porHora].reverse()} rotulo={(t) => `${fmtDataLonga(new Date(t.getTime() - 3_600_000)).slice(0, 10)} ${hm(new Date(t.getTime() - 3_600_000))}`} /></div>
+              <div className="so-analista"><TabelaSerie pontos={[...det.porHora].reverse()} rotulo={(t) => `${fmtDataLonga(new Date(t.getTime() - 3_600_000)).slice(0, 11)} ${hm(new Date(t.getTime() - 3_600_000))}`} /></div>
             </>
           ) : aba === 'paginas' ? (
             <>
@@ -199,7 +199,7 @@ export default async function Monitoramento({ searchParams }: Props) {
                     <td className="text-right">{fmtMoeda(b.valorTotal)}</td>
                     <td className="text-right">{fmtMoeda(b.valorCotaBase)}</td>
                     <td className="text-right">{b.disponiveis}/{b.cotasTotal}</td>
-                    <td>{fmtDataLonga(b.entrouEm).slice(0, 10)} {hm(b.entrouEm)}</td>
+                    <td>{fmtDataLonga(b.entrouEm).slice(0, 11)} {hm(b.entrouEm)}</td>
                   </tr>
                 ))}
               </tbody>

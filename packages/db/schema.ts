@@ -304,6 +304,12 @@ export const sites = pgTable('sites', {
   // 0020: aviso de bolão novo para visitantes inscritos
   avisosVisitantes: boolean('avisos_visitantes').notNull().default(true),
   visitantesAvisadosEm: tz('visitantes_avisados_em'),
+  // 0023: aparência do site
+  premiadosModo: text('premiados_modo', { enum: ['auto', 'maiores', 'recentes'] }).notNull().default('auto'),
+  fundo: text('fundo', { enum: ['liso', 'ondas', 'brilho', 'pontos'] }).notNull().default('liso'),
+  fachada: bytea('fachada'),
+  fachadaTipo: text('fachada_tipo', { enum: ['image/png', 'image/jpeg', 'image/webp'] }),
+  fachadaEm: tz('fachada_em'),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: tz('criado_em').notNull().defaultNow(),
   atualizadoEm: tz('atualizado_em').notNull().defaultNow(),

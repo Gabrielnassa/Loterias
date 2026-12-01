@@ -342,6 +342,68 @@ textarea.site-campo {
   background: var(--s-destaque);
 }
 
+/* Topo do site: fundo liso, animado (CSS próprio, para com "reduzir movimento") ou a foto da fachada */
+.site-topo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.site-topo[data-fundo='ondas']::before,
+.site-topo[data-fundo='brilho']::before,
+.site-topo[data-fundo='pontos']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.site-topo[data-fundo='ondas']::before {
+  background:
+    radial-gradient(60% 80% at 15% 20%, color-mix(in oklab, var(--s-destaque) 16%, transparent), transparent 70%),
+    radial-gradient(50% 70% at 85% 60%, color-mix(in oklab, var(--s-destaque) 12%, transparent), transparent 70%);
+  background-size: 160% 160%;
+  animation: site-ondas 18s ease-in-out infinite alternate;
+}
+.site-topo[data-fundo='brilho']::before {
+  background: linear-gradient(115deg, transparent 30%, color-mix(in oklab, var(--s-destaque) 14%, transparent) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: site-brilho 9s linear infinite;
+}
+.site-topo[data-fundo='pontos']::before {
+  background-image: radial-gradient(color-mix(in oklab, var(--s-destaque) 22%, transparent) 1.2px, transparent 1.6px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent);
+  animation: site-pontos 30s linear infinite;
+}
+.site-topo[data-fundo='foto'] {
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+}
+.site-topo[data-fundo='foto'] > header > div > div > .site-suave,
+.site-topo[data-fundo='foto'] > header > p,
+.site-topo[data-fundo='foto'] > header > div .site-suave:not(.site-cartao *) {
+  color: rgb(255 255 255 / 0.82);
+}
+@keyframes site-ondas {
+  to {
+    background-position: 100% 100%;
+  }
+}
+@keyframes site-brilho {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@keyframes site-pontos {
+  to {
+    background-position: 220px 110px;
+  }
+}
+
 /* Impressão (etiquetas): só a folha sai no papel, em tamanho real (página sem a casca do painel) */
 @media print {
   html,

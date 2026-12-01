@@ -87,3 +87,19 @@ describe('origem das visitas', () => {
     ]);
   });
 });
+
+describe('premiados em destaque no site', () => {
+  const p = (premio: number, data: string) => ({ premio, data });
+  const lista = [p(100, '2026-11-01'), p(5000, '2026-10-01'), p(50, '2026-11-20'), p(800, '2026-11-10'), p(20, '2026-11-25'), p(3000, '2026-09-01'), p(10, '2026-11-26'), p(1, '2026-11-27')];
+  it('maiores, recentes e automático (3 maiores + recentes, até 6)', async () => {
+    const { escolherPremiados, ehModoPremiados, ehFundoSite } = await import('../site/opcoes');
+    expect(escolherPremiados(lista, 'maiores').map((x) => x.premio)).toEqual([5000, 3000, 800]);
+    expect(escolherPremiados(lista, 'recentes').map((x) => x.data)).toEqual(['2026-11-27', '2026-11-26', '2026-11-25', '2026-11-20', '2026-11-10', '2026-11-01', '2026-10-01']);
+    expect(escolherPremiados(lista, 'auto').map((x) => x.premio)).toEqual([5000, 3000, 800, 1, 10, 20]);
+    expect(escolherPremiados([], 'auto')).toEqual([]);
+    expect(ehModoPremiados('maiores')).toBe(true);
+    expect(ehModoPremiados('x')).toBe(false);
+    expect(ehFundoSite('ondas')).toBe(true);
+    expect(ehFundoSite('video')).toBe(false);
+  });
+});

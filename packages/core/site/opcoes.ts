@@ -144,3 +144,24 @@ export function normalizarOrigem(v: string | null | undefined): OrigemVisita | n
 export function linkComOrigem(url: string, origem: OrigemVisita): string {
   return `${url}${url.includes('?') ? '&' : '?'}o=${origem}`;
 }
+
+/** Quais bolões premiados da loja o site destaca: automático (3 maiores + recentes), os maiores ou os mais recentes. */
+export type ModoPremiados = 'auto' | 'maiores' | 'recentes';
+export const MODOS_PREMIADOS: readonly ModoPremiados[] = ['auto', 'maiores', 'recentes'];
+export const NOME_MODO_PREMIADOS: Record<ModoPremiados, string> = { auto: 'Automático (3 maiores e os mais recentes)', maiores: 'Os 3 maiores', recentes: 'Os 7 mais recentes' };
+export const ehModoPremiados = (v: unknown): v is ModoPremiados => typeof v === 'string' && (MODOS_PREMIADOS as readonly string[]).includes(v);
+
+export function escolherPremiados<T extends { premio: number; data: string }>(premiados: readonly T[], modo: ModoPremiados): T[] {
+  const recentes = [...premiados].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : b.premio - a.premio));
+  const maiores = [...premiados].sort((a, b) => b.premio - a.premio || (a.data < b.data ? 1 : -1));
+  if (modo === 'maiores') return maiores.slice(0, 3);
+  if (modo === 'recentes') return recentes.slice(0, 7);
+  const top = maiores.slice(0, 3);
+  return [...top, ...recentes.filter((p) => !top.includes(p))].slice(0, 6);
+}
+
+/** Fundo do topo do site: liso ou um dos fundos animados próprios (CSS; param com "reduzir movimento"). */
+export type FundoSite = 'liso' | 'ondas' | 'brilho' | 'pontos';
+export const FUNDOS_SITE: readonly FundoSite[] = ['liso', 'ondas', 'brilho', 'pontos'];
+export const NOME_FUNDO_SITE: Record<FundoSite, string> = { liso: 'Liso', ondas: 'Ondas suaves', brilho: 'Brilho em movimento', pontos: 'Pontos flutuando' };
+export const ehFundoSite = (v: unknown): v is FundoSite => typeof v === 'string' && (FUNDOS_SITE as readonly string[]).includes(v);

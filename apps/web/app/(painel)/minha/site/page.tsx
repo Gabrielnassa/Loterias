@@ -6,8 +6,8 @@ import { fonteDeDados } from '@/lib/fonte-dados';
 import { boloesBalcao } from '@/lib/balcao';
 import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { minhaLoterica, MinhaIndisponivel } from '@/lib/minha';
-import { boloesDoSite, inscritosDoSite, metricasDoSiteNoPeriodo, sitesConhecidos, urlLogo } from '@/lib/site';
-import { estadoDaLoja, FORMAS_VENDA, linkComOrigem, NOME_FORMA_VENDA, ORIGENS_VISITA, textoHorarios, type OrigemVisita } from '@radar/core';
+import { boloesDoSite, inscritosDoSite, metricasDoSiteNoPeriodo, sitesConhecidos, urlFachada, urlLogo } from '@/lib/site';
+import { estadoDaLoja, FORMAS_VENDA, FUNDOS_SITE, linkComOrigem, MODOS_PREMIADOS, NOME_FORMA_VENDA, NOME_FUNDO_SITE, NOME_MODO_PREMIADOS, ORIGENS_VISITA, textoHorarios, type OrigemVisita } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Meu site' };
@@ -32,6 +32,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
   const ocultos = new Set(site.boloesOcultos);
   const enderecoSite = `${process.env.RADAR_SITE_URL?.replace(/\/$/, '') ?? ''}/${site.slug}`;
   const logo = urlLogo(site);
+  const fachada = urlFachada(site);
   const estado = estadoDaLoja(site.horarios, fonte.agora());
   // retorno do formulário: só na seção que foi salva (o de balcão volta sem `secao`)
   const retorno = (secao: string) =>
@@ -191,6 +192,27 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
             Mostrar no site os bolões premiados da loja (últimos 90 dias, da Conferência)
           </label>
           <label className="flex flex-col gap-1">
+            <span className="rotulo">Premiados em destaque</span>
+            <select name="premiadosModo" defaultValue={site.premiadosModo} className="campo" disabled={!editavel}>
+              {MODOS_PREMIADOS.map((m) => (
+                <option key={m} value={m}>
+                  {NOME_MODO_PREMIADOS[m]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="rotulo">Fundo do topo do site</span>
+            <select name="fundo" defaultValue={site.fundo} className="campo" disabled={!editavel}>
+              {FUNDOS_SITE.map((f) => (
+                <option key={f} value={f}>
+                  {NOME_FUNDO_SITE[f]}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-zinc-500">Com foto da fachada, a foto vale como fundo. Animação desligada para quem pede "reduzir movimento".</span>
+          </label>
+          <label className="flex flex-col gap-1">
             <span className="rotulo">Domínio próprio (opcional)</span>
             <input name="dominio" defaultValue={site.dominio ?? ''} placeholder="bolao.suafachada.com.br" className="campo" disabled={!editavel} />
             <span className="text-xs text-zinc-500">No DNS do domínio, crie um CNAME para o endereço deste sistema (ou um registro A para o IP do servidor). O HTTPS sai sozinho em alguns minutos.</span>
@@ -246,6 +268,34 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
               <input type="hidden" name="remover" value="1" />
               <button className="botao" type="submit" disabled={!editavel}>
                 Tirar a logo
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </section>
+      <section id="fachada" className="cartao space-y-3">
+        <h2 className="font-semibold">Foto da fachada</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Fica no topo do site, atrás do nome da loja (com um véu escuro para o texto ler bem). PNG, JPEG ou WebP, até 600 KB, de preferência deitada.</p>
+        <div className="flex flex-wrap items-center gap-4">
+          {fachada ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={fachada} alt="Fachada atual" className="h-20 w-36 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />
+          ) : (
+            <span className="text-sm text-zinc-500">Sem foto.</span>
+          )}
+          <form method="post" encType="multipart/form-data" action={`/api/minha/site?loja=${loja.codigoCaixa}`} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="acao" value="fachada" />
+            <input type="file" name="fachada" accept="image/png,image/jpeg,image/webp" className="text-sm" disabled={!editavel} />
+            <button className="botao botao-primario" type="submit" disabled={!editavel}>
+              Enviar
+            </button>
+          </form>
+          {fachada ? (
+            <form method="post" encType="multipart/form-data" action={`/api/minha/site?loja=${loja.codigoCaixa}`}>
+              <input type="hidden" name="acao" value="fachada" />
+              <input type="hidden" name="remover" value="1" />
+              <button className="botao" type="submit" disabled={!editavel}>
+                Tirar a foto
               </button>
             </form>
           ) : null}

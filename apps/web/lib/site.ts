@@ -24,6 +24,10 @@ import {
   type ModalidadeSlug,
   type TipoEventoSite,
   ehFormaVenda,
+  ehFundoSite,
+  ehModoPremiados,
+  type FundoSite,
+  type ModoPremiados,
   normalizarAviso,
   normalizarFaixaHorario,
   normalizarOrigem,
@@ -87,6 +91,12 @@ export interface ConfigSite {
   saiuAquiDias: number;
   /** Visitantes podem pedir aviso de bolão novo (Web Push anônimo). */
   avisosVisitantes: boolean;
+  /** Quais premiados destacar. */
+  premiadosModo: ModoPremiados;
+  /** Fundo do topo (liso ou animado). */
+  fundo: FundoSite;
+  /** Quando a foto da fachada foi enviada (null = sem foto). */
+  fachadaEm: Date | null;
   origem: 'banco' | 'configuracao' | 'padrao';
   siteId: number | null;
 }
@@ -140,7 +150,7 @@ function lerSitesEnv(): SiteEnv[] {
 const tema = (t: string | null | undefined): TemaSite => (t === 'noite' || t === 'sorte' ? t : 'classico');
 
 /** Opções do site quando nada foi configurado. */
-export const OPCOES_PADRAO = { formaVenda: 'ambos' as FormaVenda, aviso: null, horarios: { segSex: null, sabado: null, domingo: null }, publicado: true, mostrarBoloes: true, boloesOcultos: [] as string[], logoEm: null, saiuAquiDias: 30, avisosVisitantes: true };
+export const OPCOES_PADRAO = { formaVenda: 'ambos' as FormaVenda, aviso: null, horarios: { segSex: null, sabado: null, domingo: null }, publicado: true, mostrarBoloes: true, boloesOcultos: [] as string[], logoEm: null, saiuAquiDias: 30, avisosVisitantes: true, premiadosModo: 'auto' as ModoPremiados, fundo: 'liso' as FundoSite, fachadaEm: null };
 
 const faixaOuNada = (v: string | null | undefined) => {
   try {
@@ -157,16 +167,16 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
   const porCodigo = new Map<string, ConfigSite>();
   const s = sql(fonte);
   if (s) {
-    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; forma_venda: string; aviso: string | null; horario_seg_sex: string | null; horario_sabado: string | null; horario_domingo: string | null; publicado: boolean; mostrar_boloes: boolean; boloes_ocultos: string[]; logo_em: Date | string | null; saiu_aqui_dias: number; avisos_visitantes: boolean; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
+    const rs = await s<{ id: string; slug: string; whatsapp: string | null; instagram: string | null; endereco: string | null; horario: string | null; sobre: string | null; tema: string; link_caixa: string | null; pixel_meta: string | null; tag_google: string | null; dominio: string | null; razao_social: string | null; cnpj: string | null; mostrar_premios: boolean; forma_venda: string; aviso: string | null; horario_seg_sex: string | null; horario_sabado: string | null; horario_domingo: string | null; publicado: boolean; mostrar_boloes: boolean; boloes_ocultos: string[]; logo_em: Date | string | null; saiu_aqui_dias: number; avisos_visitantes: boolean; premiados_modo: string; fundo: string; fachada_em: Date | string | null; codigo_caixa: string; nome: string; cidade: string; uf: string; bairro: string | null }[]>`
       select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, s.razao_social, s.cnpj, s.mostrar_premios,
-        s.forma_venda, s.aviso, s.horario_seg_sex, s.horario_sabado, s.horario_domingo, s.publicado, s.mostrar_boloes, s.boloes_ocultos, case when s.logo is null then null else s.logo_em end as logo_em, s.saiu_aqui_dias, s.avisos_visitantes,
+        s.forma_venda, s.aviso, s.horario_seg_sex, s.horario_sabado, s.horario_domingo, s.publicado, s.mostrar_boloes, s.boloes_ocultos, case when s.logo is null then null else s.logo_em end as logo_em, s.saiu_aqui_dias, s.avisos_visitantes, s.premiados_modo, s.fundo, case when s.fachada is null then null else s.fachada_em end as fachada_em,
         l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
       from sites s join lotericas l on l.id = s.loterica_id where s.ativo`;
     for (const r of rs) {
       const loterica: LotericaRef = { codigoCaixa: r.codigo_caixa, nome: r.nome, cidade: r.cidade, uf: r.uf, ...(r.bairro ? { bairro: r.bairro } : {}) };
       const c: ConfigSite = {
         slug: r.slug, loterica, whatsapp: r.whatsapp, instagram: r.instagram, endereco: r.endereco, horario: r.horario, sobre: r.sobre, tema: tema(r.tema), linkCaixa: linkCaixaLoterica(r.codigo_caixa, r.link_caixa), pixelMeta: r.pixel_meta, tagGoogle: r.tag_google, dominio: r.dominio, razaoSocial: r.razao_social, cnpj: r.cnpj, mostrarPremios: r.mostrar_premios,
-        formaVenda: ehFormaVenda(r.forma_venda) ? r.forma_venda : 'ambos', aviso: r.aviso, horarios: { segSex: r.horario_seg_sex, sabado: r.horario_sabado, domingo: r.horario_domingo }, publicado: r.publicado, mostrarBoloes: r.mostrar_boloes, boloesOcultos: r.boloes_ocultos ?? [], logoEm: r.logo_em ? new Date(r.logo_em) : null, saiuAquiDias: Number(r.saiu_aqui_dias), avisosVisitantes: r.avisos_visitantes,
+        formaVenda: ehFormaVenda(r.forma_venda) ? r.forma_venda : 'ambos', aviso: r.aviso, horarios: { segSex: r.horario_seg_sex, sabado: r.horario_sabado, domingo: r.horario_domingo }, publicado: r.publicado, mostrarBoloes: r.mostrar_boloes, boloesOcultos: r.boloes_ocultos ?? [], logoEm: r.logo_em ? new Date(r.logo_em) : null, saiuAquiDias: Number(r.saiu_aqui_dias), avisosVisitantes: r.avisos_visitantes, premiadosModo: ehModoPremiados(r.premiados_modo) ? r.premiados_modo : 'auto', fundo: ehFundoSite(r.fundo) ? r.fundo : 'liso', fachadaEm: r.fachada_em ? new Date(r.fachada_em) : null,
         origem: 'banco', siteId: Number(r.id),
       };
       out.set(c.slug, c);
@@ -327,6 +337,8 @@ export interface DadosSite {
   saiuAquiDias?: string | number | null;
   /** Formulário: 'on'/'off'; JSON: boolean. Ausente = mantém. */
   avisosVisitantes?: string | boolean | null;
+  premiadosModo?: string | null;
+  fundo?: string | null;
 }
 
 const marcado = (v: string | boolean | null | undefined, atual: boolean) => (v === undefined || v === null ? atual : v === true || v === 'on' || v === 'true');
@@ -353,18 +365,20 @@ export async function salvarSite(fonte: FonteDadosRaioX, codigo: string, d: Dado
     sabado: d.horarioSabado === undefined ? (atual?.horarios.sabado ?? null) : normalizarFaixaHorario(d.horarioSabado),
     domingo: d.horarioDomingo === undefined ? (atual?.horarios.domingo ?? null) : normalizarFaixaHorario(d.horarioDomingo),
   };
+  const modoPremiados = d.premiadosModo === undefined || d.premiadosModo === null ? (atual?.premiadosModo ?? 'auto') : ehModoPremiados(d.premiadosModo) ? d.premiadosModo : 'auto';
+  const fundo = d.fundo === undefined || d.fundo === null ? (atual?.fundo ?? 'liso') : ehFundoSite(d.fundo) ? d.fundo : 'liso';
   const saiuAqui = d.saiuAquiDias === undefined || d.saiuAquiDias === null || d.saiuAquiDias === '' ? (atual?.saiuAquiDias ?? 30) : ehPrazoSaiuAqui(d.saiuAquiDias) ? Number(d.saiuAquiDias) : 30;
   await s`
     insert into sites (loterica_id, slug, whatsapp, instagram, endereco, horario, sobre, tema, pixel_meta, tag_google, dominio, razao_social, cnpj, mostrar_premios,
-      forma_venda, aviso, horario_seg_sex, horario_sabado, horario_domingo, publicado, saiu_aqui_dias, avisos_visitantes)
+      forma_venda, aviso, horario_seg_sex, horario_sabado, horario_domingo, publicado, saiu_aqui_dias, avisos_visitantes, premiados_modo, fundo)
     values (${l.id}::bigint, ${slug}, ${normalizarWhatsapp(d.whatsapp)}, ${d.instagram?.replace(/^@/, '') || null}, ${d.endereco || null}, ${d.horario || null}, ${d.sobre || null}, ${tema(d.tema)}, ${pixel}, ${google}, ${dominio}, ${d.razaoSocial?.trim() || null}, ${normalizarCnpj(d.cnpj)}, ${marcado(d.mostrarPremios, atual?.mostrarPremios ?? true)},
-      ${forma}, ${aviso}, ${h.segSex}, ${h.sabado}, ${h.domingo}, ${marcado(d.publicado, atual?.publicado ?? true)}, ${saiuAqui}, ${marcado(d.avisosVisitantes, atual?.avisosVisitantes ?? true)})
+      ${forma}, ${aviso}, ${h.segSex}, ${h.sabado}, ${h.domingo}, ${marcado(d.publicado, atual?.publicado ?? true)}, ${saiuAqui}, ${marcado(d.avisosVisitantes, atual?.avisosVisitantes ?? true)}, ${modoPremiados}, ${fundo})
     on conflict (loterica_id) do update set slug = excluded.slug, whatsapp = excluded.whatsapp, instagram = excluded.instagram, endereco = excluded.endereco,
       horario = excluded.horario, sobre = excluded.sobre, tema = excluded.tema, pixel_meta = excluded.pixel_meta, tag_google = excluded.tag_google,
       dominio = excluded.dominio, razao_social = excluded.razao_social, cnpj = excluded.cnpj, mostrar_premios = excluded.mostrar_premios,
       forma_venda = excluded.forma_venda, aviso = excluded.aviso, horario_seg_sex = excluded.horario_seg_sex, horario_sabado = excluded.horario_sabado,
       horario_domingo = excluded.horario_domingo, publicado = excluded.publicado, saiu_aqui_dias = excluded.saiu_aqui_dias,
-      avisos_visitantes = excluded.avisos_visitantes, atualizado_em = now()`;
+      avisos_visitantes = excluded.avisos_visitantes, premiados_modo = excluded.premiados_modo, fundo = excluded.fundo, atualizado_em = now()`;
   return (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo)!;
 }
 
@@ -414,6 +428,35 @@ export async function logoDoSite(fonte: FonteDadosRaioX, slug: string): Promise<
   if (!r?.logo || !r.logo_tipo) return null;
   return { bytes: new Uint8Array(r.logo), tipo: r.logo_tipo, em: new Date(r.logo_em ?? 0) };
 }
+
+export const FACHADA_MAX_BYTES = 600 * 1024;
+
+/** Grava (ou apaga, com null) a foto da fachada da loja (topo do site). */
+export async function salvarFachada(fonte: FonteDadosRaioX, codigo: string, arquivo: Uint8Array | null): Promise<void> {
+  const s = sql(fonte);
+  if (!s) throw new Error('enviar a foto precisa do banco (DATABASE_URL)');
+  let tipo: string | null = null;
+  if (arquivo) {
+    if (arquivo.length > FACHADA_MAX_BYTES) throw new Error('a foto pode ter até 600 KB');
+    tipo = tipoDaImagem(arquivo);
+    if (!tipo) throw new Error('a foto precisa ser PNG, JPEG ou WebP');
+  }
+  const atual = (await sitesConhecidos(fonte)).find((x) => x.loterica.codigoCaixa === codigo);
+  if (!atual || atual.siteId === null) await salvarSite(fonte, codigo, {});
+  await s`update sites set fachada = ${arquivo ? Buffer.from(arquivo) : null}, fachada_tipo = ${tipo}, fachada_em = ${arquivo ? new Date().toISOString() : null}::timestamptz, atualizado_em = now()
+    where loterica_id = (select id from lotericas where codigo_caixa = ${codigo})`;
+}
+
+/** A foto da fachada (bytes e tipo) ou null. */
+export async function fachadaDoSite(fonte: FonteDadosRaioX, slug: string): Promise<{ bytes: Uint8Array; tipo: string; em: Date } | null> {
+  const s = sql(fonte);
+  if (!s) return null;
+  const [r] = await s<{ fachada: Buffer | null; fachada_tipo: string | null; fachada_em: Date | string | null }[]>`select fachada, fachada_tipo, fachada_em from sites where slug = ${slug} and ativo`;
+  if (!r?.fachada || !r.fachada_tipo) return null;
+  return { bytes: new Uint8Array(r.fachada), tipo: r.fachada_tipo, em: new Date(r.fachada_em ?? 0) };
+}
+
+export const urlFachada = (site: Pick<ConfigSite, 'slug' | 'fachadaEm'>) => (site.fachadaEm ? `/api/site/${site.slug}/fachada?v=${site.fachadaEm.getTime()}` : null);
 
 /** Endereço da logo para o site e as artes (com a data para renovar o cache), ou null. */
 export const urlLogo = (site: Pick<ConfigSite, 'slug' | 'logoEm'>) => (site.logoEm ? `/api/site/${site.slug}/logo?v=${site.logoEm.getTime()}` : null);
