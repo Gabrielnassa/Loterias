@@ -66,6 +66,7 @@ export * from './minha/financeiro-calendario';
 export * from './minha/filtro-conferencia';
 export * from './minha/planejamento-abertura';
 export * from './sugestoes/otimizador';
+export * from './sugestoes/prontos';
 export * from './abertura/simulador-posicao';
 export * from './site/site';
 export * from './site/jogo-visitante';

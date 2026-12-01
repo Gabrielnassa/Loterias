@@ -1,6 +1,7 @@
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
+import { tarifaPorCota } from '@radar/core';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataLonga, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { MinhaIndisponivel } from '@/lib/minha';
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sugestões' };
 
 const COR_RISCO = { baixo: 'text-emerald-700 dark:text-emerald-400', medio: 'text-amber-700 dark:text-amber-400', alto: 'text-rose-700 dark:text-rose-400' } as const;
+const NOME_FAIXA = { barato: 'Cota barata', medio: 'Cota média', alto: 'Cota alta' } as const;
 
 export default async function Sugestoes({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -22,13 +24,26 @@ export default async function Sugestoes({ searchParams }: { searchParams: Promis
   }
   const f = d.franquia;
   const q = new URLSearchParams({ loja: d.loterica.codigoCaixa, dia: d.dia, limite: String(f.limite) });
+  const amanha = new Date(Date.parse(`${d.hoje.dia}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const comProntos = d.otimizador.filter((o) => o.prontos.length);
   return (
     <div className="space-y-6">
       <section className="cartao space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Franquia de {fmtDataLonga(`${d.dia}T15:00:00Z`)}</h2>
-            <p className="text-sm text-zinc-500">{d.loterica.nome} · base: o que vendeu em {d.uf} nas últimas {Math.round(d.dias / 7)} semanas, no mesmo dia da semana</p>
+            <h2 className="text-lg font-semibold">{d.ehHoje ? 'Franquia de hoje: o que ainda cabe' : `Franquia de ${fmtDataLonga(`${d.dia}T15:00:00Z`)}`}</h2>
+            <p className="text-sm text-zinc-500">
+              {d.loterica.nome} · base: o que vendeu em {d.uf} nas últimas {Math.round(d.dias / 7)} semanas, no mesmo dia da semana
+              {d.ehHoje ? ` · hoje você já usou ${fmtMoeda(d.hoje.usado)} de ${fmtMoeda(d.hoje.limite)}` : ''}
+            </p>
+            <nav aria-label="Dia das sugestões" className="mt-2 inline-flex h-9 items-center rounded-md bg-zinc-200/60 p-[3px] text-[13px] font-medium dark:bg-zinc-800/70">
+              <a href={`?loja=${d.loterica.codigoCaixa}&dia=${d.hoje.dia}`} aria-current={d.ehHoje ? 'page' : undefined} className={`flex h-full items-center rounded-[5px] px-3 ${d.ehHoje ? 'bg-white text-zinc-900 shadow-painel dark:bg-zinc-700 dark:text-white' : 'text-zinc-500'}`}>
+                Hoje · livre {fmtMoeda(d.hoje.livre)}
+              </a>
+              <a href={`?loja=${d.loterica.codigoCaixa}&dia=${amanha}`} aria-current={d.dia === amanha ? 'page' : undefined} className={`flex h-full items-center rounded-[5px] px-3 ${d.dia === amanha ? 'bg-white text-zinc-900 shadow-painel dark:bg-zinc-700 dark:text-white' : 'text-zinc-500'}`}>
+                Amanhã
+              </a>
+            </nav>
           </div>
           <div className="flex gap-2">
             <a className="botao" href={`/api/minha/sugestoes?${q}&formato=csv`}>CSV</a>
@@ -67,6 +82,59 @@ export default async function Sugestoes({ searchParams }: { searchParams: Promis
           </table>
         </div>
       </section>
+      {!comProntos.length ? (
+        <section className="cartao space-y-1">
+          <h2 className="font-semibold">Bolões prontos para cadastrar</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Nenhum formato teve lucro esperado positivo entre os bolões parecidos já encerrados em {d.uf}
+            {d.ehHoje ? ' cabendo na franquia livre' : ''}: pelo histórico, os bolões assim sobraram mais do que renderam de tarifa. Melhor segurar a franquia ou conferir o
+            Vai zerar? perto do fechamento.
+          </p>
+        </section>
+      ) : (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold">Bolões prontos para cadastrar</h2>
+            <p className="text-sm text-zinc-500">
+              Por loteria, a opção que mais esgotou em cada faixa de cota entre os bolões parecidos já encerrados em {d.uf} (últimas {Math.round(d.dias / 7)} semanas), só com lucro esperado positivo
+              {d.ehHoje ? ' e cabendo na franquia livre agora' : ''}.
+            </p>
+          </div>
+          {comProntos.map((o) => (
+            <div key={o.modalidade} className="cartao space-y-3">
+              <h3 className="font-semibold">{NOME_MODALIDADE[o.modalidade]}</h3>
+              <div className="grid gap-3 md:grid-cols-3">
+                {o.prontos.map((p) => (
+                  <div key={p.opcao.formato} className="flex flex-col rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                    <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                      <span className="selo">{NOME_FAIXA[p.faixa]}</span>
+                      <span className={COR_RISCO[p.opcao.risco]}>risco {p.opcao.risco}</span>
+                    </div>
+                    <div className="codigo mt-3 text-[13px] text-zinc-600 dark:text-zinc-400">{p.opcao.formato}</div>
+                    <div className="mt-1 text-[22px] font-semibold leading-tight">
+                      {fmtMoeda(p.opcao.valorCota)} <span className="text-sm font-normal text-zinc-500">por cota</span>
+                    </div>
+                    <div className="text-xs text-zinc-500">{fmtMoeda(p.opcao.valorCota + tarifaPorCota(p.opcao.valorCota))} com a tarifa</div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-[13px]">
+                      <dt className="text-zinc-500">Esgotaram</dt>
+                      <dd className="text-right font-medium">
+                        {p.esgotaram} de {p.parecidos}
+                      </dd>
+                      <dt className="text-zinc-500">Bolão</dt>
+                      <dd className="text-right">{fmtMoeda(p.opcao.valorBolao)}</dd>
+                      <dt className="text-zinc-500">Lucro esperado</dt>
+                      <dd className="text-right font-medium">{fmtMoeda(p.opcao.lucroEsperado)}</dd>
+                    </dl>
+                    <a className="link mt-3 text-sm" href={`/simulador?modalidade=${o.modalidade}&numeros=${p.opcao.dezenas}&jogos=${p.opcao.jogos}&cotas=${p.opcao.cotas}&semente=${Math.floor(Math.random() * 1e9)}`}>
+                      Sugerir dezenas
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {d.otimizador.map((o) => (
         <section key={o.modalidade} className="cartao space-y-3">
           <h2 className="font-semibold">Otimizador · {NOME_MODALIDADE[o.modalidade]}</h2>

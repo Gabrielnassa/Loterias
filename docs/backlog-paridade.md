@@ -82,3 +82,45 @@ Legenda: [x] feito, [ ] a fazer, [?] depende de decisão do Gabriel. Ordem = val
 
 Nota: o levantamento cita franquia de R$ 4.000 como padrão do concorrente; no Radar a Coli usa R$ 8.000 (cada loja tem
 o seu limite em Equipe). Break-even "8,6%" do levantamento é a comissão (já corrigido na nossa SPEC).
+
+## 8. Comparação completa de 01/12/2026 (relatório do Gabriel, fora do git)
+
+O relatório comparou tela por tela. Aqui só as funções que faltavam, com as nossas palavras e na ordem dele.
+
+Bloqueia o lançamento (depende do Gabriel; o código já está pronto para isso):
+- [?] Ligar a coleta real: preparar a sessão da conta dedicada, gravar uma abertura (`pnpm observar-abertura`) e
+      calibrar a ordem dentro da fila (`pnpm analisar-abertura`); depois 7 dias de coleta conferindo colocações.
+- [?] Asaas em produção, SMTP, chaves VAPID e teste de push num celular (`docs/producao.md`).
+- [?] Como verificar a titularidade da lotérica no cadastro (questão aberta 7).
+- [?] Revisar preços (hoje provisórios em `core/planos/planos.ts`).
+
+Alto valor:
+- [x] Sugestões para a franquia de HOJE (o que ainda cabe agora), além de amanhã, com 3 bolões prontos por loteria
+      (barato, médio, alto) e "X de Y bolões assim esgotaram" (`core/sugestoes/prontos.ts`, "Sugerir dezenas" no cartão).
+- [ ] Plano da abertura por faixa de página (pág. 1–2, 3–9, 10+): formato e cota por loteria, franquia livre e
+      prêmio do próximo concurso editáveis, base = o que esgotou nas aberturas da cidade (senão UF/Brasil), 45 dias,
+      um bolão por loteria (o 1º de cada loja forma a 1ª fila).
+- [ ] Vai zerar?: como a previsão mudou ao longo do dia (série) e o prazo de cadastro no card.
+- [?] Vídeos do resultado e do "Saiu aqui!" e foto do bilhete (OCR): custo/benefício (já estava em avaliação).
+
+Paridade de detalhes:
+- [ ] Estatísticas: lotéricas "no ciclo" (com bolão no concurso aberto), prêmio e contagem por concurso; retirados x
+      esgotados só se a fonte distinguir (hoje sumir = esgotar, inferido).
+- [ ] Top 10 por faturamento (R$ vendido), lucro MKP e lucro total; calendário de sobras dia a dia na ficha.
+- [ ] Monitoramento: intervalo de atualização e pausa, "ver só a minha UF" no card, comparação com o concurso
+      anterior, gráfico único com linhas que ligam e desligam.
+- [ ] Posição na abertura: filtro por loteria e calendário da página Brasil por loteria.
+- [ ] Site: escolher qual prêmio destacar (automático, 3 maiores, 7 últimos), foto da fachada, fundo animado próprio
+      (nada copiado; logo "no padrão CAIXA" não: é a marca de outra empresa).
+- [ ] Mídias: visual da Mega da Virada e faixa da marca configurável (frase, sem frase, sem faixa).
+- [?] Mídias: "use a sua arte como modelo" (copiar layout de uma imagem enviada): avaliar.
+- [ ] Bolões MKP em cards agrupados por concurso (além da tabela) e lucro do dia no topo.
+- [ ] Início: próximos prêmios com selo de acumulada, prêmio nos sorteios de hoje, visitas e cliques do site, faixa
+      do próximo especial em todas as telas.
+- [ ] Gestão: extrato, tarifação (tarifas do Financeiro MKP no DRE) e caixa central.
+- [ ] Simulador: salvar formato; Loteca: compartilhar no WhatsApp, copiar e imprimir.
+
+Suporte e retenção:
+- [ ] Curso com módulos e progresso (textos próprios, progresso no navegador).
+- [ ] Comunicados com arquivos (link), busca e assuntos.
+- [?] Chat de suporte: quem atende (já estava em decisão).

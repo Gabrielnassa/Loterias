@@ -151,6 +151,15 @@ describe('Sugestões (simulada)', () => {
     expect(d.franquia.usado).toBeLessThanOrEqual(8000);
     expect(d.franquia.linhas.length).toBeGreaterThan(0);
     expect(d.otimizador[0]!.opcoes.length).toBeGreaterThan(0);
+    // 23:30: a janela da franquia (até 23:00) já fechou, então o padrão é amanhã; hoje usa o que está livre
+    expect(d.ehHoje).toBe(false);
+    const p = d.otimizador.flatMap((o) => o.prontos);
+    expect(p.length).toBeGreaterThan(0);
+    for (const x of p) expect(x.opcao.lucroEsperado).toBeGreaterThan(0);
+    const hoje = await sugestoesParaLoja(fonte, { dia: d.hoje.dia });
+    expect(hoje.ehHoje).toBe(true);
+    expect(hoje.franquia.limite).toBe(d.hoje.livre);
+    for (const x of hoje.otimizador.flatMap((o) => o.prontos)) expect(x.opcao.valorBolao).toBeLessThanOrEqual(d.hoje.livre);
     const csv = await (await GET(req('/api/minha/sugestoes?formato=csv'))).text();
     expect(csv.split('\r\n')[0]).toContain('Loteria;Sugerido (R$);Formato');
   });
