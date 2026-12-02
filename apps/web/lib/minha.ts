@@ -33,7 +33,7 @@ import {
 } from '@radar/core';
 import type { Sql } from '@radar/db';
 import { lerJogos, lerResultados } from '@radar/db/conferencia';
-import { contexto } from './contexto';
+import { contexto } from '@/lib/contexto';
 import type { FonteDadosRaioX, MinhaLotericaRef } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { fonteMercado, historicoDeVenda } from './mercado';

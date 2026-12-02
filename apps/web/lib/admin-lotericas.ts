@@ -1,8 +1,8 @@
 import { despachar } from '@radar/avisos/despachar';
 import { exigeAprovacao, validarDecisaoLoja } from '@radar/core';
-import { repositorioAvisos } from './avisos/ativo';
+import { repositorioAvisos } from '@/lib/avisos/ativo';
 import { souAdmin } from './comunicados';
-import { repositorioContas } from './contas/ativo';
+import { repositorioContas } from '@/lib/contas/ativo';
 import type { LojaParaAprovar } from './contas/tipos';
 
 /**
