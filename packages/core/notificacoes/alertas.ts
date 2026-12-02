@@ -1,5 +1,6 @@
 import { MODALIDADES, type ModalidadeSlug } from '../dominio/modalidades';
 import type { LotericaRef } from '../dominio/tipos';
+import type { MudancaPadrao } from '../raio-x/padrao';
 import type { MetricaSemanal } from '../raio-x/semanal';
 import { diaSP, horaSP, isodowDoDia, noDiaSP, semanaSP, somarDias } from '../tempo/fuso';
 
@@ -451,4 +452,23 @@ export function naAba<T extends { categoria: string }>(lista: readonly T[], aba:
   if (aba === 'todas') return [...lista];
   const cats = CATEGORIAS_DA_ABA[aba] as readonly string[];
   return lista.filter((n) => cats.includes(n.categoria));
+}
+
+/**
+ * Concorrente monitorado mudou de padrão na abertura (ex.: começou a abrir na terça). Uma notificação por
+ * lotérica e semana, com todas as mudanças dela; a chave inclui a semana e as mudanças, então a mesma mudança
+ * não chega de novo na mesma semana.
+ */
+export function alertaMudancaPadrao(loterica: LotericaRef, mudancas: readonly MudancaPadrao[], agora: Date): AlertaAviso | null {
+  if (!mudancas.length) return null;
+  const tipos = mudancas.map((m) => `${m.tipo}${m.isodow ?? ''}`).join('+');
+  return {
+    chave: `padrao:${loterica.codigoCaixa}:${semanaSP(agora)}:${tipos}`,
+    categoria: 'monitorada-abertura',
+    titulo: `${loterica.nome} mudou o padrão de abertura`,
+    corpo: `${mudancas.map((m) => m.texto).join('; ')}.`.replace(/^./, (c) => c.toUpperCase()),
+    url: `/lotericas/${encodeURIComponent(loterica.codigoCaixa)}`,
+    em: agora,
+    lotericaCodigo: loterica.codigoCaixa,
+  };
 }

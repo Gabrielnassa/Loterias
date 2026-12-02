@@ -32,7 +32,7 @@ export default async function Concorrencia({ searchParams }: Props) {
         <h1 className="text-2xl">Concorrência por {nivel === 'bairro' ? 'bairro' : 'cidade'}</h1>
         <p className="text-sm text-zinc-500">
           Quem disputa a abertura em cada {nivel === 'bairro' ? `bairro de ${cidade}` : `cidade de ${uf}`} nas últimas {semanas} semanas: participações, rapidez (atraso mediano), página 1 do estado e o que
-          está à venda agora. Clique num local para ver as lotéricas.
+          está à venda agora. Clique num local para ver as lotéricas. Pela distância da sua loja: <Link className="link" href="/concorrencia/raio">concorrentes por distância</Link>.
         </p>
       </div>
 

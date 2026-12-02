@@ -20,7 +20,8 @@ Atualizado em 02/12/2026.
 
 ## Produto
 
-- Raio-X por raio de distância não existe (não há coordenadas das lotéricas); a concorrência é por bairro e cidade.
+- Concorrentes por distância dependem da localização que a conta informa (a vitrine não traz endereço); a distância é em
+  linha reta, não pelo trajeto.
 - O ranking oficial da CAIXA nos concursos especiais não tem fonte conhecida. A ficha mostra a colocação estimada
   pelo R$ colocado.
 - Titularidade da lotérica: um administrador aprova à mão (`/admin/lotericas`); o sistema não confere sozinho

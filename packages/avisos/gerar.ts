@@ -16,6 +16,9 @@ import {
   alertaResultado,
   alertaResumoSemanal,
   alertasDeAbertura,
+  alertaMudancaPadrao,
+  mudancasDePadrao,
+  partesSP,
   alertasDeVendas,
   alertaZerar,
   conferirBolao,
@@ -62,6 +65,7 @@ export class GeradorDeAlertas {
   private readonly paginas = new Map<string, EstadoPagina>();
   private ultimaRodadaPaginas = Number.NEGATIVE_INFINITY;
   private resumoFeito: string | null = null;
+  private padraoFeito: string | null = null;
 
   constructor(
     private readonly sql: Sql,
@@ -88,6 +92,7 @@ export class GeradorDeAlertas {
       await passo('resultado', () => this.resultadosEPremios(agora));
       await passo('resumo', () => this.resumoSemanal(agora));
       await passo('zerar-forte', () => this.zerarMercado(agora));
+      await passo('padrao', () => this.padroes(agora));
     }
     if (agora.getTime() - this.ultimaRodadaPaginas >= 5 * 60_000) {
       this.ultimaRodadaPaginas = agora.getTime();
@@ -344,6 +349,49 @@ export class GeradorDeAlertas {
       const faixa = faixas[0] ? `${faixas[0].descricao}${faixas.length > 1 ? ` e mais ${faixas.length - 1} ${faixas.length === 2 ? 'faixa' : 'faixas'}` : ''}` : 'premiado';
       const a = alertaPremio({ loterica: ref(b), modalidade: b.slug, concurso: b.numero, bolaoId: b.id, faixa, premioTotal: c.premioTotal, premioLoterica: c.premioLoterica, em: agora });
       n += await this.paraContas(a, await this.repo.contasComLoja(b.codigo_caixa));
+    }
+    return n;
+  }
+
+  /**
+   * Uma vez por dia, a partir das 09:00 (SP): monitoradas que mudaram o padrão de abertura nas 2 últimas semanas
+   * em relação às 6 anteriores (começou/parou de abrir num dia da semana, chega mais cedo/tarde).
+   */
+  async padroes(agora: Date): Promise<number> {
+    const hoje = diaSP(agora);
+    if (this.padraoFeito === hoje || partesSP(agora).hora < 9) return 0;
+    this.padraoFeito = hoje;
+    const monitoradas = await this.repo.contasQueMonitoram();
+    if (!monitoradas.size) return 0;
+    const codigos = [...monitoradas.keys()];
+    const ini = noDiaSP(somarDias(hoje, -57), 0, 0);
+    const [abs, parts, lots] = await Promise.all([
+      this.sql<{ slug: ModalidadeSlug; numero: number; t0: Date }[]>`
+        select m.slug, c.numero, a.t0 from aberturas a join concursos c on c.id = a.concurso_id join modalidades m on m.id = c.modalidade_id
+        where a.processada_em is not null and a.t0 >= ${ini.toISOString()}::timestamptz`,
+      this.sql<{ slug: ModalidadeSlug; numero: number; codigo_caixa: string; primeiro_em: Date; atraso_s: string }[]>`
+        select m.slug, c.numero, l.codigo_caixa, p.primeiro_em, p.atraso_s
+        from abertura_participacoes p join aberturas a on a.id = p.abertura_id join concursos c on c.id = a.concurso_id
+        join modalidades m on m.id = c.modalidade_id join lotericas l on l.id = p.loterica_id
+        where a.processada_em is not null and a.t0 >= ${ini.toISOString()}::timestamptz and l.codigo_caixa = any(${codigos})`,
+      this.sql<{ codigo_caixa: string; nome: string; cidade: string; uf: string }[]>`select codigo_caixa, nome, cidade, uf from lotericas where codigo_caixa = any(${codigos})`,
+    ]);
+    const aberturas: AberturaInfo[] = abs.map((a) => ({ id: id(a.slug, a.numero), modalidade: a.slug, t0: new Date(a.t0) }));
+    const participacoes: ParticipacaoInfo[] = parts.map((p) => ({
+      aberturaId: id(p.slug, p.numero),
+      lotericaCodigo: p.codigo_caixa,
+      primeiroEm: new Date(p.primeiro_em),
+      atrasoS: Number(p.atraso_s),
+      posCidade: 0,
+      posUf: 0,
+      posBrasil: 0,
+      nBoloes1h: 0,
+      valor1h: 0,
+    }));
+    let n = 0;
+    for (const l of lots) {
+      const a = alertaMudancaPadrao(ref(l), mudancasDePadrao(l.codigo_caixa, aberturas, participacoes, { ate: agora }), agora);
+      if (a) n += await this.paraContas(a, monitoradas.get(l.codigo_caixa) ?? []);
     }
     return n;
   }

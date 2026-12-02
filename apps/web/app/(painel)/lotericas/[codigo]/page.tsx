@@ -155,6 +155,18 @@ export default async function FichaLoterica({ params, searchParams }: Props) {
         />
       </div>
 
+      {f.mudancas.length ? (
+        <section className="cartao border-amber-300 dark:border-amber-500/40">
+          <h2 className="rotulo">Mudança de padrão (2 últimas semanas x 6 anteriores)</h2>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+            {f.mudancas.map((m) => (
+              <li key={`${m.tipo}${m.isodow ?? ''}`}>{m.texto.replace(/^./, (c) => c.toUpperCase())}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-zinc-500">Quem monitora esta lotérica recebe o aviso uma vez por semana (Monitoradas).</p>
+        </section>
+      ) : null}
+
       <section className="cartao space-y-4">
         <FormFiltros>
           <Seletor

@@ -370,6 +370,18 @@ export const contaLojas = pgTable(
   (t) => [primaryKey({ columns: [t.contaId, t.lotericaCodigo] })],
 );
 
+export const contaLocalizacoes = pgTable(
+  'conta_localizacoes',
+  {
+    contaId: uuid('conta_id').notNull(),
+    lotericaCodigo: text('loterica_codigo').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    atualizadoEm: tz('atualizado_em').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.contaId, t.lotericaCodigo] })],
+);
+
 export const membros = pgTable(
   'membros',
   {
@@ -593,6 +605,7 @@ export const todasAsTabelas = {
   usuarios,
   contas,
   contaLojas,
+  contaLocalizacoes,
   membros,
   convites,
   tokensLogin,

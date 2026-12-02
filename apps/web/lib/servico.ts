@@ -17,8 +17,7 @@ import {
   type Escopo,
   type LotericaRef,
   type ModalidadeSlug,
-  type ParticipacaoInfo,
-} from '@radar/core';
+  type ParticipacaoInfo, mudancasDePadrao } from '@radar/core';
 import type { FonteDadosRaioX } from './dados';
 
 /**
@@ -82,6 +81,8 @@ export async function fichaAberturas(
       atrasoMedianoS: tendencia(metricas, 'atrasoMedianoS', agora),
     },
     chanceAmanha: chanceDeAbrir(codigo, amanha, aberturas, participacoes, { modalidade: filtro.modalidade }),
+    // começou/parou de abrir num dia da semana, chega mais cedo/tarde (2 últimas semanas x 6 anteriores)
+    mudancas: mudancasDePadrao(codigo, aberturas, participacoes, { ate: agora, modalidade: filtro.modalidade }),
     metricas,
     grade,
   };

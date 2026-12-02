@@ -12,6 +12,8 @@ import { GET as getFinanceiro } from '../app/api/minha/financeiro/route';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
+import { concorrentesNoRaio, localizacoesDaConta, salvarLocalizacao } from '../lib/localizacoes';
+import type { ContextoSessao } from '../lib/contas/sessao';
 import { boloesMkp, conferenciaMkp, detalheBolaoMkp, fechamentosParaConferir, financeiroMkp, posicaoMinha } from '../lib/minha';
 import { POST as postSobra } from '../app/api/minha/boloes/[id]/sobra/route';
 
@@ -69,6 +71,26 @@ suite('Minha lotérica (Fase 3) no Postgres', () => {
     const [outro] = await sql<{ id: number }[]>`select b.id from boloes b join lotericas l on l.id = b.loterica_id where l.codigo_caixa <> '980011' limit 1`;
     expect(await detalheBolaoMkp(pg, { id: String(outro!.id) })).toBeNull();
     expect(await detalheBolaoMkp(pg, { id: 'abc' })).toBeNull();
+  });
+
+  it('Concorrentes por distância: salva coordenadas/link na conta, mostra quem está no raio, remove', async () => {
+    const [conta] = await sql<{ id: string }[]>`insert into contas (nome) values ('Conta Raio') returning id`;
+    const ctx = { conta: { id: conta!.id, nome: 'Conta Raio' }, lojas: [{ codigo: '980011', nome: 'Minha', franquiaLimite: 8000 }] } as unknown as ContextoSessao;
+    const outras = (await sql<{ codigo_caixa: string }[]>`select codigo_caixa from lotericas where codigo_caixa <> '980011' and uf = (select uf from lotericas where codigo_caixa = '980011') order by codigo_caixa limit 3`).map((r) => r.codigo_caixa);
+    await salvarLocalizacao(pg, ctx, { codigo: '980011', local: '-23.5503, -46.6339' });
+    await salvarLocalizacao(pg, ctx, { codigo: outras[0]!, local: 'https://www.google.com/maps/place/X/@-23.5614,-46.6559,17z' }); // ~2,9 km
+    await salvarLocalizacao(pg, ctx, { codigo: outras[1]!, local: '-23.5510, -46.6340' }); // ~0,1 km
+    await salvarLocalizacao(pg, ctx, { codigo: outras[2]!, local: '-22.90, -43.20' }); // Rio
+    await expect(salvarLocalizacao(pg, ctx, { codigo: outras[2]!, local: 'https://maps.app.goo.gl/x' })).rejects.toThrow(/link curto/);
+    const r = await concorrentesNoRaio(pg, ctx, { origem: '980011', raioKm: 3, semanas: 4 });
+    expect(r.linhas.map((l) => l.codigo)).toEqual([outras[1], outras[0]]);
+    expect(r.linhas[0]!.distanciaKm).toBeLessThan(0.2);
+    expect(r.salvas).toHaveLength(4);
+    await salvarLocalizacao(pg, ctx, { codigo: outras[1]!, acao: 'remover' });
+    expect((await concorrentesNoRaio(pg, ctx, { origem: '980011', raioKm: 3, semanas: 4 })).linhas.map((l) => l.codigo)).toEqual([outras[0]]);
+    // outra conta não vê as localizações desta
+    const [c2] = await sql<{ id: string }[]>`insert into contas (nome) values ('Outra') returning id`;
+    expect(await localizacoesDaConta(pg, { conta: { id: c2!.id } } as unknown as ContextoSessao)).toEqual([]);
   });
 
   it('Franquia: as cotas impressas no balcão não entram', async () => {

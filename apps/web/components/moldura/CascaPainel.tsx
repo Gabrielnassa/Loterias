@@ -26,6 +26,7 @@ const FORA_DO_MENU: [prefixo: string, grupo: string, titulo: string][] = [
   ['/equipe', 'Conta', 'Equipe'],
   ['/comunicados', 'Conta', 'Comunicados'],
   ['/admin/lotericas', 'Administração', 'Aprovar lotéricas'],
+  ['/concorrencia/raio', 'Raio-X da abertura', 'Concorrentes por distância'],
   ['/gestao', 'Loja física', 'Gestão da loja'],
   ['/aberturas', 'Raio-X da abertura', 'Aberturas'],
   ['/sem-permissao', 'Conta', 'Sem permissão'],
