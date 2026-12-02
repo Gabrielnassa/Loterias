@@ -1,13 +1,16 @@
+import { randomBytes, scryptSync } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { criarSql, migrar, recriarBancoDeTeste, type Sql } from '@radar/db';
 import { aceitarConvite, cadastrar, criarSessao, definirSenha, entrarComSenha, ErroAcesso, pedirLink, usarLink } from '@/lib/contas/acesso';
 import { pedirExclusaoDaConta } from '@/lib/contas/exclusao';
+import { decidirLoja as decidirLojaAdmin, lojasParaAprovar } from '@/lib/admin-lotericas';
 import { excluirContasPendentes } from '@radar/db/exclusao';
 import { definirRepositorioContas } from '@/lib/contas/ativo';
 import { alterarMembro, convidar, ErroEquipe, removerLoja, removerMembro, salvarLoja } from '@/lib/contas/equipe';
 import { estadoVazio, lerEstadoContas, RepositorioContasMemoria } from '@/lib/contas/memoria';
 import { RepositorioContasPostgres } from '@/lib/contas/postgres';
+import { conferirSenha, precisaRegravar } from '@/lib/contas/senha';
 import { CABECALHO_CONTEXTO, codificarContexto, contextoDoToken, decodificarContexto, type ContextoSessao } from '@/lib/contas/sessao';
 import type { RepositorioContas } from '@/lib/contas/tipos';
 import { codigoDaConta, recompensarIndicacao, registrarIndicacao, resumoIndicacoes } from '@/lib/planos/indicacao';
@@ -42,6 +45,42 @@ function suiteContas(nome: string, criarRepo: () => Promise<RepositorioContas>) 
       expect(decodificarContexto(codificarContexto(ctx))).toEqual(ctx);
     });
 
+    it('aprovação da lotérica: com administrador, a loja só vale depois de aprovada; recusa guarda o motivo', async () => {
+      const antes = process.env.RADAR_ADMINS;
+      process.env.RADAR_ADMINS = 'admin@exemplo.com';
+      try {
+        const { token, ctx } = await cadastrarDono();
+        expect(ctx.lojas).toEqual([]);
+        expect(ctx.lojasAguardando?.map((l) => [l.codigo, l.situacao]).sort()).toEqual([['1234', 'pendente'], ['2894', 'pendente']]);
+        const fila = await repo.lojasPendentes();
+        expect(fila.map((l) => l.codigo).sort()).toEqual(['1234', '2894']);
+        expect(fila[0]!.responsavelEmail).toBe('dona@exemplo.com');
+        expect(fila[0]!.contaNome).toBe('Grupo Teste');
+        expect(await repo.decidirLoja(ctx.conta!.id, '2894', { aprovar: true, por: 'admin@exemplo.com', agora })).toBe(true);
+        expect(await repo.decidirLoja(ctx.conta!.id, '1234', { aprovar: false, motivo: 'código não confere', por: 'admin@exemplo.com', agora })).toBe(true);
+        expect(await repo.decidirLoja(ctx.conta!.id, '9999', { aprovar: true, por: 'admin@exemplo.com', agora })).toBe(false);
+        const depois = (await contextoDoToken(repo, token, agora))!;
+        expect(depois.lojas.map((l) => l.codigo)).toEqual(['2894']);
+        expect(depois.lojasAguardando).toEqual([{ codigo: '1234', nome: 'Loja Bairro', situacao: 'recusada', motivo: 'código não confere' }]);
+        expect(await repo.lojasPendentes()).toEqual([]);
+        // aprovar depois de recusar limpa a recusa
+        await repo.decidirLoja(ctx.conta!.id, '1234', { aprovar: true, por: 'admin@exemplo.com', agora });
+        expect((await contextoDoToken(repo, token, agora))!.lojas.map((l) => l.codigo).sort()).toEqual(['1234', '2894']);
+        // sem administrador configurado, nada é exigido
+        delete process.env.RADAR_ADMINS;
+        await salvarLoja(repo, ctx, { codigo: '5555', nome: 'Loja Nova' });
+        expect((await contextoDoToken(repo, token, agora))!.lojas.map((l) => l.codigo)).toContain('5555');
+      } finally {
+        if (antes === undefined) delete process.env.RADAR_ADMINS;
+        else process.env.RADAR_ADMINS = antes;
+      }
+    });
+
+    it('aprovação: só administrador decide', async () => {
+      await expect(decidirLojaAdmin('dona@exemplo.com', { conta: 'x', codigo: '2894', acao: 'aprovar' })).rejects.toThrow(/administra/);
+      await expect(lojasParaAprovar(null)).rejects.toThrow(/administra/);
+    });
+
     it('link mágico: uma vez só, vence em 15 min; e-mail sem conta não recebe nada', async () => {
       await cadastrarDono();
       const r = await pedirLink(repo, { email: 'dona@exemplo.com', voltar: '/minha/boloes' }, BASE, agora);
@@ -64,6 +103,20 @@ function suiteContas(nome: string, criarRepo: () => Promise<RepositorioContas>) 
       expect(await contextoDoToken(repo, outra, agora)).toBeNull();
       expect(await contextoDoToken(repo, token, agora)).not.toBeNull();
       await entrarComSenha(repo, { email: 'dona@exemplo.com', senha: 'nova-senha-2' }, agora, null);
+    });
+
+    it('senha com hash antigo (custo menor) entra e é regravada com o custo atual', async () => {
+      const { ctx } = await cadastrarDono();
+      const sal = randomBytes(16);
+      const antigo = ['scrypt', 16384, 8, 1, sal.toString('base64'), scryptSync('senha-velha-1', sal, 64, { N: 16384, r: 8, p: 1 }).toString('base64')].join('$');
+      await repo.atualizarUsuario(ctx.usuario.id, { senhaHash: antigo });
+      expect(precisaRegravar(antigo)).toBe(true);
+      await entrarComSenha(repo, { email: 'dona@exemplo.com', senha: 'senha-velha-1' }, agora, null);
+      const novo = (await repo.usuarioPorEmail('dona@exemplo.com'))!.senhaHash!;
+      expect(novo.split('$').slice(0, 4)).toEqual(['scrypt', String(2 ** 17), '8', '1']);
+      expect(precisaRegravar(novo)).toBe(false);
+      expect(await conferirSenha('senha-velha-1', novo)).toBe(true);
+      await entrarComSenha(repo, { email: 'dona@exemplo.com', senha: 'senha-velha-1' }, agora, null);
     });
 
     it('convite de colaborador com telas e loja: aceita, entra e só vê o liberado', async () => {

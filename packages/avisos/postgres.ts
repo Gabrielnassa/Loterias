@@ -1,4 +1,4 @@
-import { lerPreferencias, type Categoria, type Papel, type PreferenciasAparelho } from '@radar/core';
+import { exigeAprovacao, lerPreferencias, type Categoria, type Papel, type PreferenciasAparelho } from '@radar/core';
 import type { Sql } from '@radar/db';
 import type { Aparelho, MembroDestino, Monitorada, Notificacao, RepositorioAvisos, ResultadoPush } from './tipos';
 
@@ -67,7 +67,9 @@ export class RepositorioAvisosPostgres implements RepositorioAvisos {
     return rs.map((r) => ({ usuarioId: r.usuario_id as string, papel: r.papel as Papel, telas: (r.telas as string[] | null) ?? null, lojas: (r.lojas as string[] | null) ?? null }));
   }
   async contasComLoja(codigo: string) {
-    return (await this.sql`select conta_id from conta_lojas where loterica_codigo = ${codigo}`).map((r) => r.conta_id as string);
+    // loja aguardando a aprovação de um administrador não recebe alertas (core/contas/aprovacao.ts)
+    const soAprovadas = exigeAprovacao(process.env.RADAR_ADMINS);
+    return (await this.sql`select conta_id from conta_lojas where loterica_codigo = ${codigo} ${soAprovadas ? this.sql`and verificada_em is not null` : this.sql``}`).map((r) => r.conta_id as string);
   }
   async usuariosComConta() {
     const rs = await this.sql`select distinct on (usuario_id) usuario_id, conta_id from membros order by usuario_id, criado_em`;

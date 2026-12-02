@@ -23,7 +23,8 @@ Atualizado em 02/12/2026.
 - Raio-X por raio de distância não existe (não há coordenadas das lotéricas); a concorrência é por bairro e cidade.
 - O ranking oficial da CAIXA nos concursos especiais não tem fonte conhecida. A ficha mostra a colocação estimada
   pelo R$ colocado.
-- Titularidade da lotérica: hoje fica "não verificada"; a aprovação por um administrador é a lacuna G1.
+- Titularidade da lotérica: um administrador aprova à mão (`/admin/lotericas`); o sistema não confere sozinho
+  com a CAIXA. Sem administrador configurado (uso próprio), não há aprovação.
 - Artes saem sob demanda, não são publicadas sozinhas nas redes (a postagem automática exige app aprovado na Meta).
 - No uso próprio (`deploy/computador`), o site público da lotérica não fica na internet.
 
@@ -31,7 +32,6 @@ Atualizado em 02/12/2026.
 
 - O domínio calcula dinheiro com `number` arredondado a centavos (o banco usa `numeric`); a proposta de centavos
   inteiros é a lacuna G13.
-- Hash de senha com custo abaixo do recomendado (lacuna G11b).
 - Sem trilha de auditoria (G11) e sem e2e com Playwright nas telas (G12).
 - O `radar.ps1` do kit do computador foi testado no PowerShell 7 com Docker, ainda não num Windows de verdade.
 - Imagens Docker só para Intel/AMD (Mac com processador Apple não testado; servidores ARM precisariam de outra imagem).

@@ -38,6 +38,7 @@ import {
   lerGanhadoresOficiais,
   premiosSaiuAqui,
   type PremioSaiuAqui,
+  exigeAprovacao,
 } from '@radar/core';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
@@ -171,7 +172,8 @@ export async function sitesConhecidos(fonte: FonteDadosRaioX): Promise<ConfigSit
       select s.id::text, s.slug, s.whatsapp, s.instagram, s.endereco, s.horario, s.sobre, s.tema, s.link_caixa, s.pixel_meta, s.tag_google, s.dominio, s.razao_social, s.cnpj, s.mostrar_premios,
         s.forma_venda, s.aviso, s.horario_seg_sex, s.horario_sabado, s.horario_domingo, s.publicado, s.mostrar_boloes, s.boloes_ocultos, case when s.logo is null then null else s.logo_em end as logo_em, s.saiu_aqui_dias, s.avisos_visitantes, s.premiados_modo, s.fundo, case when s.fachada is null then null else s.fachada_em end as fachada_em,
         l.codigo_caixa, l.nome, l.cidade, l.uf, l.bairro
-      from sites s join lotericas l on l.id = s.loterica_id where s.ativo`;
+      from sites s join lotericas l on l.id = s.loterica_id where s.ativo
+        ${exigeAprovacao(process.env.RADAR_ADMINS) ? s`and exists (select 1 from conta_lojas cl where cl.loterica_codigo = l.codigo_caixa and cl.verificada_em is not null)` : s``}`;
     for (const r of rs) {
       const loterica: LotericaRef = { codigoCaixa: r.codigo_caixa, nome: r.nome, cidade: r.cidade, uf: r.uf, ...(r.bairro ? { bairro: r.bairro } : {}) };
       const c: ConfigSite = {

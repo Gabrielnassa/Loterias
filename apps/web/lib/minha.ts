@@ -31,6 +31,7 @@ import {
 } from '@radar/core';
 import type { Sql } from '@radar/db';
 import { lerJogos, lerResultados } from '@radar/db/conferencia';
+import { contexto } from './contexto';
 import type { FonteDadosRaioX, MinhaLotericaRef } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { fonteMercado } from './mercado';
@@ -41,6 +42,20 @@ import { fonteMercado } from './mercado';
  * (banco ou simulação). Números são estimativas a partir das leituras da vitrine.
  */
 export class MinhaIndisponivel extends Error {}
+
+/** Sem loja liberada: com contas, diz se a loja aguarda (ou teve recusada) a aprovação do administrador. */
+async function semLoja(): Promise<MinhaIndisponivel> {
+  const aguardando = (await contexto().catch(() => null))?.lojasAguardando ?? [];
+  const l = aguardando[0];
+  if (l) {
+    return new MinhaIndisponivel(
+      l.situacao === 'recusada'
+        ? `a lotérica ${l.codigo} não foi aprovada${l.motivo ? ` (${l.motivo})` : ''}: confira o código em Equipe`
+        : `a lotérica ${l.codigo} aguarda a aprovação de um administrador; os dados dela aparecem aqui assim que for aprovada`,
+    );
+  }
+  return new MinhaIndisponivel('defina RADAR_MINHA_LOTERICA com o código da sua lotérica (ex.: 2894=Coli Loterias)');
+}
 
 function data(v: Date | string): Date;
 function data(v: Date | string | null): Date | null;
@@ -58,7 +73,7 @@ function sqlDe(fonte: FonteDadosRaioX): Sql {
 /** Uma das lotéricas do dono (`loja` em qualquer forma do código); sem `loja`, a 1ª configurada. */
 export async function minhaLoterica(fonte: FonteDadosRaioX, loja?: string | null): Promise<MinhaLotericaRef> {
   const minhas = await fonte.minhasLotericas();
-  if (!minhas.length) throw new MinhaIndisponivel('defina RADAR_MINHA_LOTERICA com o código da sua lotérica (ex.: 2894=Coli Loterias)');
+  if (!minhas.length) throw await semLoja();
   if (!loja) return minhas[0]!;
   const c = normalizarCodigoLoterica(loja);
   const l = minhas.find((m) => m.codigoCaixa === c);
@@ -368,7 +383,7 @@ export async function posicaoMinha(fonte: FonteDadosRaioX, o: { dias?: number; l
 export async function corrigirSobra(fonte: FonteDadosRaioX, bolaoId: number, corrigida: number | null): Promise<void> {
   const sql = sqlDe(fonte);
   const minhas = (await fonte.minhasLotericas()).map((l) => l.codigoCaixa);
-  if (!minhas.length) throw new MinhaIndisponivel('defina RADAR_MINHA_LOTERICA com o código da sua lotérica');
+  if (!minhas.length) throw await semLoja();
   const [b] = await sql<{ cotas_total: number; cotas_digitais: number | null; sobra_final: number | null }[]>`
     select b.cotas_total, b.cotas_digitais, b.sobra_final from boloes b join lotericas l on l.id = b.loterica_id
     where b.id = ${bolaoId} and l.codigo_caixa = any(${minhas})`;
@@ -403,7 +418,7 @@ export async function fechamentosParaConferir(fonte: FonteDadosRaioX, o: { de: s
 export async function marcarEstorno(fonte: FonteDadosRaioX, bolaoId: number, estornado: boolean): Promise<boolean> {
   const sql = sqlDe(fonte);
   const minhas = (await fonte.minhasLotericas()).map((l) => l.codigoCaixa);
-  if (!minhas.length) throw new MinhaIndisponivel('defina RADAR_MINHA_LOTERICA com o código da sua lotérica');
+  if (!minhas.length) throw await semLoja();
   return sql.begin(async (tx) => {
     const r = await tx`
       update boloes b set

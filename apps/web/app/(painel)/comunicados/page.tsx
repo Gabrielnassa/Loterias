@@ -28,6 +28,14 @@ export default async function Comunicados({ searchParams }: Props) {
       <div>
         <h1 className="text-2xl">Comunicados</h1>
         <p className="text-sm text-zinc-500">Avisos, manuais e novidades para lotéricos, publicados à mão. Tem algo útil para compartilhar? Mande no formulário abaixo.</p>
+        {admin ? (
+          <p className="mt-1 text-sm">
+            Administração:{' '}
+            <a className="link" href="/admin/lotericas">
+              aprovar lotéricas cadastradas
+            </a>
+          </p>
+        ) : null}
       </div>
       {mensagem ? <p className="rounded-md border border-sky-600/40 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-500/10">{mensagem}</p> : null}
       {sp.erro ? <p className="rounded-md border border-rose-500/40 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">{sp.erro}</p> : null}

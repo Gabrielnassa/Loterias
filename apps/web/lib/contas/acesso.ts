@@ -12,7 +12,7 @@ import {
   voltaSegura,
 } from '@radar/core';
 import { enviarEmail, mostrarLinkNaTela } from '@/lib/email';
-import { conferirSenha, hashSenha } from './senha';
+import { conferirSenha, hashSenha, precisaRegravar } from './senha';
 import { estadoDoConvite } from './equipe';
 import { hashToken, novoToken } from './token';
 import type { RepositorioContas, Usuario } from './tipos';
@@ -99,6 +99,8 @@ export async function entrarComSenha(repo: RepositorioContas, d: { email: string
   if (!u || !ok) throw new ErroAcesso('e-mail ou senha não conferem');
   barrarExclusao(u);
   if (!u.emailVerificadoEm) throw new ErroAcesso('confirme o e-mail pelo link que mandamos antes de entrar com senha');
+  // hash antigo (custo menor): regrava com o custo atual, agora que a senha foi conferida
+  if (precisaRegravar(u.senhaHash)) await repo.atualizarUsuario(u.id, { senhaHash: await hashSenha(d.senha) });
   const contas = await repo.contasDoUsuario(u.id);
   return criarSessao(repo, u.id, contas[0]?.conta.id ?? null, agora, aparelho);
 }

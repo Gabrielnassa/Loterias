@@ -103,6 +103,8 @@ services:
       CAIXA_ESCOPOS: ${CAIXA_ESCOPOS:-cidade}
       CAIXA_LOTERICAS: ${CAIXA_LOTERICAS:-}
       VITRINE_ORDEM: ${VITRINE_ORDEM:-fila-chegada}
+      # administradores: com eles, só a loja aprovada recebe alertas (mesmo valor da web)
+      RADAR_ADMINS: ${RADAR_ADMINS:-}
     volumes:
       - sessao_caixa:/sessao
       - observacoes:/app/apps/worker/observacoes

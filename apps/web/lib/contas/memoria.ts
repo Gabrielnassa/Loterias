@@ -1,4 +1,4 @@
-import type { Assinatura, ChaveApi, Cobranca, Conta, Convite, LojaDaConta, Membro, RepositorioContas, Sessao, TokenLogin, Usuario } from './tipos';
+import type { Assinatura, ChaveApi, Cobranca, Conta, Convite, LojaDaConta, LojaParaAprovar, Membro, RepositorioContas, Sessao, TokenLogin, Usuario } from './tipos';
 
 /** Estado serializável (a demonstração guarda no localStorage do navegador). */
 export interface EstadoContas {
@@ -17,7 +17,7 @@ export interface EstadoContas {
 
 export const estadoVazio = (): EstadoContas => ({ usuarios: [], contas: [], lojas: [], membros: [], convites: [], tokens: [], sessoes: [] });
 
-const DATAS = new Set(['criadoEm', 'emailVerificadoEm', 'verificadaEm', 'expiraEm', 'aceitoEm', 'canceladoEm', 'usadoEm', 'vistoEm', 'testeAte', 'pagoAte', 'canceladaEm', 'pagoEm', 'recebidoEm', 'ultimoUsoEm', 'revogadaEm']);
+const DATAS = new Set(['criadoEm', 'emailVerificadoEm', 'verificadaEm', 'expiraEm', 'aceitoEm', 'canceladoEm', 'usadoEm', 'vistoEm', 'testeAte', 'pagoAte', 'canceladaEm', 'pagoEm', 'recebidoEm', 'ultimoUsoEm', 'revogadaEm', 'recusadaEm']);
 
 /** JSON -> estado (datas voltam a ser Date). */
 export function lerEstadoContas(json: string): EstadoContas {
@@ -89,6 +89,23 @@ export class RepositorioContasMemoria implements RepositorioContas {
   async removerLoja(contaId: string, codigo: string) {
     this.estado.lojas = this.estado.lojas.filter((x) => !(x.contaId === contaId && x.codigo === codigo));
     this.mudou();
+  }
+  async lojasPendentes(): Promise<LojaParaAprovar[]> {
+    return this.estado.lojas
+      .filter((l) => !l.verificadaEm && !l.recusadaEm)
+      .map((l) => {
+        const resp = this.estado.membros.find((m) => m.contaId === l.contaId && m.papel === 'responsavel');
+        const email = resp ? (this.estado.usuarios.find((u) => u.id === resp.usuarioId)?.email ?? null) : null;
+        const conta = this.estado.contas.find((c) => c.id === l.contaId);
+        return { ...copia(l), contaNome: conta?.nome ?? '', responsavelEmail: email, criadoEm: (l as LojaDaConta & { criadoEm?: Date }).criadoEm ?? conta?.criadoEm ?? new Date(0) };
+      });
+  }
+  async decidirLoja(contaId: string, codigo: string, d: { aprovar: boolean; motivo?: string | null; por: string; agora: Date }) {
+    const l = this.estado.lojas.find((x) => x.contaId === contaId && x.codigo === codigo);
+    if (!l) return false;
+    Object.assign(l, d.aprovar ? { verificadaEm: d.agora, recusadaEm: null, recusaMotivo: null } : { verificadaEm: null, recusadaEm: d.agora, recusaMotivo: d.motivo ?? null });
+    this.mudou();
+    return true;
   }
 
   async membros(contaId: string) {

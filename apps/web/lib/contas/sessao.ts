@@ -1,4 +1,4 @@
-import { assinaturaInicial, lojasVisiveis, plano as dadosDoPlano, planoEfetivo, PRAZO_SESSAO_DIAS, telasDoPlano, telasEfetivas, type Papel, type PlanoEfetivo, type PlanoId } from '@radar/core';
+import { assinaturaInicial, exigeAprovacao, lojaLiberada, lojasVisiveis, situacaoDaLoja, type SituacaoLoja, plano as dadosDoPlano, planoEfetivo, PRAZO_SESSAO_DIAS, telasDoPlano, telasEfetivas, type Papel, type PlanoEfetivo, type PlanoId } from '@radar/core';
 import { hashToken } from './token';
 import type { RepositorioContas, Sessao } from './tipos';
 
@@ -14,6 +14,8 @@ export interface ContextoSessao {
   telas: string[];
   /** Lojas da conta que a pessoa vê. */
   lojas: { codigo: string; nome: string; franquiaLimite: number }[];
+  /** Lojas da conta que ainda não valem (aguardando ou recusadas pelo administrador). */
+  lojasAguardando?: { codigo: string; nome: string; situacao: SituacaoLoja; motivo: string | null }[];
   /** Todas as contas de que a pessoa participa (para trocar). */
   contas: { id: string; nome: string; papel: Papel }[];
   /** Plano que vale agora para a conta ativa (null sem conta). */
@@ -42,6 +44,9 @@ export async function montarContexto(repo: RepositorioContas, s: Pick<Sessao, 'u
   const contas = await repo.contasDoUsuario(u.id);
   const ativa = contas.find((c) => c.conta.id === s.contaId) ?? contas[0] ?? null;
   const lojas = ativa ? await repo.lojas(ativa.conta.id) : [];
+  // com administradores configurados, a loja só vale depois de aprovada (core/contas/aprovacao.ts)
+  const exige = exigeAprovacao(process.env.RADAR_ADMINS);
+  const visiveis = ativa ? lojasVisiveis(ativa.membro, lojas) : [];
   let telas = ativa ? telasEfetivas(ativa.membro) : [];
   let bloqueadas: string[] = [];
   let plano: ContextoSessao['plano'] = null;
@@ -60,7 +65,8 @@ export async function montarContexto(repo: RepositorioContas, s: Pick<Sessao, 'u
     conta: ativa ? { id: ativa.conta.id, nome: ativa.conta.nome } : null,
     papel: ativa?.membro.papel ?? null,
     telas,
-    lojas: ativa ? lojasVisiveis(ativa.membro, lojas).map((l) => ({ codigo: l.codigo, nome: l.nome, franquiaLimite: l.franquiaLimite })) : [],
+    lojas: ativa ? visiveis.filter((l) => lojaLiberada(l, exige)).map((l) => ({ codigo: l.codigo, nome: l.nome, franquiaLimite: l.franquiaLimite })) : [],
+    lojasAguardando: visiveis.filter((l) => !lojaLiberada(l, exige)).map((l) => ({ codigo: l.codigo, nome: l.nome, situacao: situacaoDaLoja(l), motivo: l.recusaMotivo ?? null })),
     contas: contas.map((c) => ({ id: c.conta.id, nome: c.conta.nome, papel: c.membro.papel })),
     plano,
     bloqueadas,

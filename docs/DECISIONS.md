@@ -23,10 +23,10 @@ Pendente (G15): gerar o `API_SPECIFICATION.md` com OpenAPI das rotas.
 
 ## D2. Hash de senha: scrypt em vez de Argon2id (02/12/2026)
 
-`apps/web/lib/contas/senha.ts` usa o scrypt nativo do Node com N=2^14, r=8, p=1 e sal de 16 bytes. O scrypt é
-aceito pelo OWASP, mas o custo recomendado hoje é N=2^17: **o atual está abaixo** (lacuna G11b). O formato
-`scrypt$N$r$p$...` guarda os parâmetros, então dá para subir o custo, ou trocar para Argon2id (módulo nativo a
-mais nas imagens), e regravar o hash de cada pessoa no próximo login, sem invalidar senhas.
+`apps/web/lib/contas/senha.ts` usa o scrypt nativo do Node com N=2^17, r=8, p=1 e sal de 16 bytes (o custo que
+o OWASP recomenda; ~0,3 s e ~130 MB por hash). Até 02/12/2026 era N=2^14: esses hashes continuam valendo e são
+regravados com o custo novo no próximo login com senha (`precisaRegravar`). O Argon2id exigiria um módulo nativo a
+mais nas imagens; o formato `scrypt$N$r$p$...` permite trocar depois do mesmo jeito.
 
 ## D3. Dinheiro (02/12/2026, revisar)
 

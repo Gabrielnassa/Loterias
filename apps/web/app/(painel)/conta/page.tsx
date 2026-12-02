@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { souAdmin } from '@/lib/comunicados';
 import { NOME_PAPEL, CONFIRMACAO_EXCLUSAO, PRAZO_EXCLUSAO_DIAS } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { contexto } from '@/lib/contexto';
@@ -32,6 +33,18 @@ export default async function MinhaConta({ searchParams }: Props) {
         <p className="text-sm text-zinc-500">{ctx.usuario.email}</p>
       </div>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
+      {souAdmin(ctx.usuario.email) ? (
+        <p className="cartao text-sm">
+          Você administra o sistema:{' '}
+          <a className="link" href="/admin/lotericas">
+            aprovar lotéricas cadastradas
+          </a>{' '}
+          ·{' '}
+          <a className="link" href="/comunicados">
+            moderar o mural
+          </a>
+        </p>
+      ) : null}
 
       {ctx.plano ? (
         <section className="cartao flex flex-wrap items-center justify-between gap-2 text-sm">

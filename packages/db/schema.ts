@@ -363,6 +363,9 @@ export const contaLojas = pgTable(
     franquiaLimite: numeric('franquia_limite', { precision: 12, scale: 2, mode: 'number' }).notNull().default(8000),
     verificadaEm: tz('verificada_em'),
     criadoEm: tz('criado_em').notNull().defaultNow(),
+    recusadaEm: tz('recusada_em'),
+    recusaMotivo: text('recusa_motivo'),
+    decididaPor: text('decidida_por'),
   },
   (t) => [primaryKey({ columns: [t.contaId, t.lotericaCodigo] })],
 );

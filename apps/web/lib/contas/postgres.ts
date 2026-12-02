@@ -1,6 +1,6 @@
 import type { Papel, PlanoId, StatusAssinatura } from '@radar/core';
 import type { Sql } from '@radar/db';
-import type { Assinatura, ChaveApi, Cobranca, Conta, Convite, LojaDaConta, Membro, RepositorioContas, Sessao, TokenLogin, Usuario } from './tipos';
+import type { Assinatura, ChaveApi, Cobranca, Conta, Convite, LojaDaConta, LojaParaAprovar, Membro, RepositorioContas, Sessao, TokenLogin, Usuario } from './tipos';
 
 type Linha = Record<string, unknown>;
 const data = (v: unknown) => (v === null || v === undefined ? null : new Date(v as string | Date));
@@ -21,6 +21,8 @@ const loja = (r: Linha): LojaDaConta => ({
   nome: r.nome as string,
   franquiaLimite: Number(r.franquia_limite),
   verificadaEm: data(r.verificada_em),
+  recusadaEm: data(r.recusada_em),
+  recusaMotivo: (r.recusa_motivo as string | null) ?? null,
 });
 const membro = (r: Linha): Membro => ({
   contaId: r.conta_id as string,
@@ -150,6 +152,24 @@ export class RepositorioContasPostgres implements RepositorioContas {
   }
   async removerLoja(contaId: string, codigo: string) {
     await this.sql`delete from conta_lojas where conta_id = ${contaId} and loterica_codigo = ${codigo}`;
+  }
+  async lojasPendentes(): Promise<LojaParaAprovar[]> {
+    const linhas = await this.sql`
+      select l.*, c.nome as conta_nome,
+        (select u.email from membros m join usuarios u on u.id = m.usuario_id
+          where m.conta_id = l.conta_id and m.papel = 'responsavel' limit 1) as responsavel_email
+      from conta_lojas l join contas c on c.id = l.conta_id
+      where l.verificada_em is null and l.recusada_em is null
+      order by l.criado_em, l.conta_id, l.loterica_codigo`;
+    return linhas.map((r) => ({ ...loja(r), contaNome: r.conta_nome as string, responsavelEmail: (r.responsavel_email as string | null) ?? null, criadoEm: data(r.criado_em)! }));
+  }
+  async decidirLoja(contaId: string, codigo: string, d: { aprovar: boolean; motivo?: string | null; por: string; agora: Date }) {
+    const r = d.aprovar
+      ? await this.sql`update conta_lojas set verificada_em = ${d.agora.toISOString()}::timestamptz, recusada_em = null, recusa_motivo = null, decidida_por = ${d.por}
+          where conta_id = ${contaId} and loterica_codigo = ${codigo}`
+      : await this.sql`update conta_lojas set verificada_em = null, recusada_em = ${d.agora.toISOString()}::timestamptz, recusa_motivo = ${d.motivo ?? null}, decidida_por = ${d.por}
+          where conta_id = ${contaId} and loterica_codigo = ${codigo}`;
+    return r.count > 0;
   }
 
   async membros(contaId: string) {

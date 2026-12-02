@@ -36,7 +36,7 @@ desligada.
 
 | # | Lacuna | Tipo | Precisa de decisão? |
 | --- | --- | --- | --- |
-| G1 | Vínculo da lotérica pelo código CAIXA com **aprovação manual** por um administrador (hoje fica "não verificada") | Regra nova | Não: o prompt v2 decidiu |
+| G1 | ✅ 02/12 — Vínculo da lotérica com **aprovação manual** por um administrador (`/admin/lotericas`) | Regra nova | Feito |
 | G2 | Franquia: cotas impressas no balcão não entram (hoje entram as cotas totais do bolão) | Regra financeira | **Sim**: confirmar com o Gabriel (BUSINESS_RULES) |
 | G3 | Detalhe do bolão: cotas internet/balcão/à venda, break-even com e sem comissão, cota com e sem tarifa, tarifa, comissão, recebido, dezenas, eventos com hora, taxa de sobra da faixa de preço | Tela | Não ("cota reservada aguardando confirmação" não aparece na vitrine: fica PENDENTE) |
 | G4 | Alerta quando um concorrente muda de padrão (ex.: começou a abrir na terça) | Regra nova + alerta | Não |
@@ -46,7 +46,7 @@ desligada.
 | G8 | Limiares do "Vai zerar?" configuráveis (hoje constantes documentadas) | Configuração | Não |
 | G9 | Prêmio do próximo concurso editável até sair o rateio oficial | Tela + dado | Não |
 | G11 | Trilha de auditoria (login, troca de senha, equipe, plano, exclusão, estorno) | Segurança | Não |
-| G11b | Custo do hash de senha abaixo do recomendado (scrypt N=2^14; subir para 2^17 ou Argon2id, regravando no próximo login) | Segurança | Não |
+| G11b | ✅ 02/12 — scrypt N=2^17, regravado no próximo login | Segurança | Feito |
 | G12 | e2e com Playwright nas telas principais | Teste | Não |
 | G13 | Dinheiro sem ponto flutuante no domínio | Arquitetura | Ver DECISIONS (proposta: centavos inteiros nas funções financeiras) |
 | G15 | Documentos que faltam | Documentação | Não |

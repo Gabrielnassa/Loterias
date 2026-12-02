@@ -25,7 +25,17 @@ export interface LojaDaConta {
   codigo: string;
   nome: string;
   franquiaLimite: number;
+  /** Aprovada por um administrador em (null = pendente ou recusada). */
   verificadaEm: Date | null;
+  recusadaEm?: Date | null;
+  recusaMotivo?: string | null;
+}
+
+/** Loja aguardando a decisão de um administrador (painel /admin/lotericas). */
+export interface LojaParaAprovar extends LojaDaConta {
+  contaNome: string;
+  responsavelEmail: string | null;
+  criadoEm: Date;
 }
 
 export interface Membro {
@@ -112,6 +122,9 @@ export interface RepositorioContas {
   lojas(contaId: string): Promise<LojaDaConta[]>;
   salvarLoja(l: Omit<LojaDaConta, 'verificadaEm'> & { verificadaEm?: Date | null }): Promise<void>;
   removerLoja(contaId: string, codigo: string): Promise<void>;
+  /** Lojas sem decisão (todas as contas), mais antigas primeiro. */
+  lojasPendentes(): Promise<LojaParaAprovar[]>;
+  decidirLoja(contaId: string, codigo: string, d: { aprovar: boolean; motivo?: string | null; por: string; agora: Date }): Promise<boolean>;
 
   membros(contaId: string): Promise<(Membro & { usuario: Usuario })[]>;
   membro(contaId: string, usuarioId: string): Promise<Membro | null>;

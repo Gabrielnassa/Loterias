@@ -1,4 +1,4 @@
-import { NOME_PAPEL, TELAS, telasEfetivas, type Papel } from '@radar/core';
+import { exigeAprovacao, NOME_PAPEL, TELAS, telasEfetivas, type Papel } from '@radar/core';
 import { EscolherLojas, EscolherTelas } from '@/components/EscolherTelas';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { repositorioContas } from '@/lib/contas/ativo';
@@ -28,6 +28,7 @@ export default async function Equipe({ searchParams }: Props) {
   const p = await painelEquipe(repo, ctx, new Date());
   const chaves = p.papel !== 'colaborador' ? await repo.chavesApi(ctx.conta.id) : [];
   const gestor = p.papel !== 'colaborador';
+  const aprovacao = exigeAprovacao(process.env.RADAR_ADMINS);
   const papeisConvite: Papel[] = p.papel === 'responsavel' ? ['colaborador', 'socio'] : ['colaborador'];
   const nomeTela = (id: string) => TELAS.find((t) => t.id === id)?.nome.split(' (')[0] ?? id;
 
@@ -59,7 +60,11 @@ export default async function Equipe({ searchParams }: Props) {
                   <td>{l.codigo}</td>
                   <td>
                     {l.nome}
-                    {!l.verificadaEm ? <span className="ml-2 text-xs text-amber-600" title="A titularidade da lotérica ainda não foi verificada">não verificada</span> : null}
+                    {aprovacao && !l.verificadaEm ? (
+                      <span className="ml-2 text-xs text-amber-700 dark:text-amber-400" title={l.recusaMotivo ? `Motivo: ${l.recusaMotivo}` : 'Um administrador confere o código e a titularidade antes de liberar a loja'}>
+                        {l.recusadaEm ? `recusada${l.recusaMotivo ? `: ${l.recusaMotivo}` : ''}` : 'aguardando aprovação'}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="text-right">{fmtMoeda(l.franquiaLimite)}</td>
                   <td className="text-right">

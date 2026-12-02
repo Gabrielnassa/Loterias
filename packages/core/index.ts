@@ -44,6 +44,7 @@ export * from './raio-x/concorrencia';
 export * from './contas/permissoes';
 export * from './contas/comunicados';
 export * from './contas/exclusao';
+export * from './contas/aprovacao';
 export * from './notificacoes/alertas';
 export * from './planos/planos';
 export * from './gestao/gestao';
