@@ -33,7 +33,9 @@ os textos, as artes ou o código do oLoterico.
 | `integracoes/wordpress` | Plugin WordPress (`radar-loterico/`, `radar-loterico.zip`, `empacotar.sh`): shortcodes lendo a API pública com chave |
 | `docs/producao.md` | Checklist "colocar no ar" (VPS, DNS, e-mail, Asaas, VAPID, conta da CAIXA, WordPress, demo) |
 | `docs/PROJECT_STATUS.md` | Estado por módulo (M1 a M7 do prompt mestre v2), lacunas G1..G15 e próxima tarefa; com `DECISIONS.md`, `BUSINESS_RULES.md` (CONFIRMADA / INFERIDA / PENDENTE), `KNOWN_LIMITATIONS.md` e `collector/FEASIBILITY.md` (Fase 0: viável com limites; termos de uso pendentes) |
-| `docs/proximos-passos.md` | Ponto de retomada entre sessões | (sessões); o `PROJECT_STATUS.md` é o estado por módulo |
+| `docs/DATA_MODEL.md`, `API_SPECIFICATION.md`, `PERMISSION_MATRIX.md`, `TEST_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `collector/OPERATIONS.md` | Documentos do prompt v2 (tabelas, rotas e OpenAPI da API pública, papéis x telas x planos, contagem de testes, implantação e operação do coletor) |
+| `e2e/fluxos.e2e.cjs` | e2e com Playwright contra o sistema no ar (cadastro, link, 23 telas, ações, celular); `E2E_URL`, `E2E_LINK_CMD`; roda no CI (`teste-computador`) |
+| `docs/proximos-passos.md` | Ponto de retomada entre sessões; o `PROJECT_STATUS.md` é o estado por módulo |
 
 ## Comandos
 
@@ -55,6 +57,7 @@ pnpm demo:build                                                           # demo
 DEMO_BASE_PATH= pnpm demo:pacote                                          # .zip da demo para hospedagem comum (apps/demo/pacotes)
 bash integracoes/wordpress/empacotar.sh                                   # radar-loterico.zip (plugin WordPress)
 cd deploy/hostinger-vps && docker compose --env-file .env up -d           # produção (o instalar.sh faz tudo num VPS limpo; sem SSH: Docker Manager + VARIAVEIS.md)
+E2E_URL=http://localhost:3000 NODE_PATH=apps/worker/node_modules node e2e/fluxos.e2e.cjs   # e2e com Playwright contra o sistema no ar
 bash deploy/computador/radar.sh                                          # uso próprio no computador (Windows: dois cliques em Radar.bat); link | sessao | atualizar | backup | restaurar | estado | parar
 DATABASE_URL=... pnpm --filter @radar/db iniciar                          # o que o container migrate faz (migrações, VAPID, SEED_DEMO)
 bash apps/demo/scripts/htaccess.sh ''                                     # .htaccess da demo estática (depois do build)

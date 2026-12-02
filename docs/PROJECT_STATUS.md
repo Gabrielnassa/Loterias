@@ -29,8 +29,8 @@ desligada.
 | M7 Apoio | testado | `/calendario`, `/simulador`, `/notificacoes`, `/equipe`, `/planos` | Taxa de 35% do simulador a conferir no manual de produtos vigente |
 | Fora do escopo do prompt (gestão da loja) | testado | `/gestao/*` | Já tinha sido pedido antes; fica como está |
 | Segurança | testado | `apps/web/lib/contas`, `middleware.ts`, auditoria (migração 0027), aprovação de lotérica | — (G1, G11 e G11b feitos em 02/12) |
-| Testes | testado | ~600 testes (vitest: 444 no core, 102 na web, mais worker, banco e avisos), integração com Postgres, CI sobe os dois compose | G12 e2e com Playwright na aplicação |
-| Documentação | em implementação | `docs/` | G15 `DATA_MODEL.md`, `API_SPECIFICATION.md` (OpenAPI), `PERMISSION_MATRIX.md`, `TEST_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `collector/OPERATIONS.md` |
+| Testes | testado | 631 testes (vitest) + e2e com Playwright; integração com Postgres; CI sobe os dois compose e roda o e2e ([`TEST_REPORT.md`](TEST_REPORT.md)) | — |
+| Documentação | implementado | `docs/` (todos os documentos do prompt v2, menos o `SYSTEM_INVENTORY.md`, que não veio e fica fora do git) | — |
 
 ## Lacunas (fazer depois da aprovação da Fase 0)
 
@@ -47,9 +47,9 @@ desligada.
 | G9 | ✅ 02/12 — Prêmio do próximo concurso informado no Panorama até o oficial sair | Tela + dado | Feito |
 | G11 | ✅ 02/12 — Trilha de auditoria (Equipe › Atividade da conta) | Segurança | Feito |
 | G11b | ✅ 02/12 — scrypt N=2^17, regravado no próximo login | Segurança | Feito |
-| G12 | e2e com Playwright nas telas principais | Teste | Não |
+| G12 | ✅ 02/12 — e2e com Playwright (`e2e/fluxos.e2e.cjs`) no CI contra o sistema completo; achou e corrigiu 2 bugs | Teste | Feito |
 | G13 | ✅ 02/12 — Regras financeiras e franquia em centavos inteiros (DECISIONS D3) | Arquitetura | Feito |
-| G15 | Documentos que faltam | Documentação | Não |
+| G15 | ✅ 02/12 — `DATA_MODEL`, `API_SPECIFICATION` (OpenAPI da API pública), `PERMISSION_MATRIX`, `TEST_REPORT`, `DEPLOYMENT_GUIDE`, `collector/OPERATIONS` | Documentação | Feito |
 
 ## Critérios do MVP (M1 a M3)
 
@@ -63,10 +63,12 @@ desligada.
 
 ## Última tarefa concluída
 
-Fase 0 escrita (`collector/FEASIBILITY.md`) e este mapa (02/12/2026). Antes: kit de uso próprio no computador
-(`deploy/computador`, 01/12/2026).
+02/12/2026 ("faça tudo"): G1, G2, G3, G4, G5, G7, G8, G9, G11, G11b, G12, G13 e G15, cada um com teste e commit.
+O tempo para esgotar (G6) já existia. Os 4 workflows ficaram verdes.
 
 ## Próxima tarefa
 
-1. **Gabriel**: salvar os termos de uso do portal em PDF (FEASIBILITY, item 2), aprovar a Fase 0 e responder G2, G5 e G6.
-2. Depois da aprovação: G11b, G1, G3, G4, G7, G8, G9, G11 (nessa ordem), com teste em cada um; G12 e G15 em paralelo.
+1. **Gabriel**: salvar os termos de uso do portal em PDF (FEASIBILITY, item 2) e aprovar a Fase 0.
+2. **Gabriel**: dizer onde a CAIXA publica o ranking oficial dos concursos especiais (G6), se publica.
+3. Com os termos liberando: conta dedicada, sessão (`Radar.bat` opção 3 ou `preparar-sessao-vnc.sh`), 1ª abertura
+   gravada (`pnpm observar-abertura`) e 7 dias de coleta para os critérios do MVP.

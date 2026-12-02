@@ -158,6 +158,21 @@ jobs:
           curl -sf -b cj.txt http://localhost:3000/ | grep -q "Dados simulados" && echo "login pelo link + aviso de dados simulados: OK"
           ./radar.sh backup
           ls -la backups
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Playwright (do apps/worker) e o Chromium
+        run: |
+          pnpm install --frozen-lockfile --filter "@radar/worker"
+          pnpm --filter @radar/worker exec playwright install --with-deps chromium
+      - name: e2e com Playwright (cadastro, link, telas principais, ações, celular)
+        env:
+          E2E_URL: http://localhost:3000
+          E2E_LINK_CMD: ./deploy/computador/radar.sh link
+          NODE_PATH: apps/worker/node_modules
+        run: node e2e/fluxos.e2e.cjs
       - name: Estado dos serviços
         if: always()
         working-directory: deploy/computador

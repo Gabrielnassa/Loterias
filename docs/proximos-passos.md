@@ -319,3 +319,16 @@ o repositório público). Achado: o custo do scrypt (N=2^14) está abaixo do rec
 
 Próximo: esperar a aprovação da Fase 0 e as respostas (termos em PDF, G2 balcão na franquia, G5 coordenadas,
 G6 ranking oficial); depois G11b, G1, G3, G4, G7, G8, G9, G11.
+
+### Sessão 14, continuação (02/12/2026) — "faça tudo"
+
+Feitas todas as lacunas que não dependem de outra pessoa, cada uma com teste e commit: G11b (scrypt 2^17 com
+regravação no login), G1 (aprovação da lotérica por administrador, `/admin/lotericas`), G2 (franquia sem as cotas
+do balcão; o "faça tudo" confirmou a regra), G3 (detalhe do bolão), G4 (mudança de padrão do concorrente + alerta),
+G5 (concorrentes por distância com a localização informada pela conta), G7/G8 (alertas "pode zerar" nas 6 h finais
+com 45 min; `RADAR_LIMITES_ZERAR`), G9 (prêmio informado até o oficial), G11 (auditoria em Equipe), G13 (centavos
+inteiros), G12 (e2e com Playwright no CI; achou 2 bugs: hidratação do indicador de leitura e rolagem lateral no
+Início no celular, corrigidos) e G15 (documentos). Migrações 0024 a 0027. A demo quebrou uma vez por import relativo
+do contexto (corrigido: sempre `@/lib/...` para módulos que a demo troca).
+
+Pendente com o Gabriel: termos de uso em PDF (Fase 0), ranking oficial dos especiais (fonte), aprovar a Fase 0.

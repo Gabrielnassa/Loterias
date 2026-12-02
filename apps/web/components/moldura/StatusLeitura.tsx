@@ -44,8 +44,9 @@ export function StatusLeitura({ coletor, em, compacto = false }: { coletor: bool
   const cor = { ok: 'bg-emerald-500 ring-[3px] ring-emerald-500/20', atrasado: 'bg-amber-400', parado: 'bg-rose-500', 'sem-leituras': 'bg-rose-500', simulacao: 'bg-zinc-400' }[estado];
   return (
     <Link href="/status" title="Status do coletor" className={`inline-flex min-w-0 items-center gap-2 rounded-md text-xs transition-colors ${compacto ? '' : 'px-2 py-1.5'}`}>
-      <span aria-hidden className={`size-2 shrink-0 rounded-full ${cor} ${''}`} />
-      <span className={`truncate ${estado === 'atrasado' ? 'text-amber-700 dark:text-amber-300' : estado === 'parado' || estado === 'sem-leituras' ? 'text-rose-700 dark:text-rose-300' : ''}`}>{texto}</span>
+      {/* idade muda a cada segundo: o texto do servidor e o da hidratação podem diferir; o relógio corrige em 5 s */}
+      <span aria-hidden className={`size-2 shrink-0 rounded-full ${cor} ${''}`} suppressHydrationWarning />
+      <span suppressHydrationWarning className={`truncate ${estado === 'atrasado' ? 'text-amber-700 dark:text-amber-300' : estado === 'parado' || estado === 'sem-leituras' ? 'text-rose-700 dark:text-rose-300' : ''}`}>{texto}</span>
     </Link>
   );
 }

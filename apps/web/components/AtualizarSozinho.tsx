@@ -52,7 +52,7 @@ export function AtualizarSozinho({ segundos = 60 }: { segundos?: number }) {
           <option value="pausa">pausado</option>
         </select>
       </label>
-      <span>última {ultima.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</span>
+      <span suppressHydrationWarning>última {ultima.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</span>
       {pausado ? (
         <button type="button" className="link" onClick={() => router.refresh()}>
           atualizar agora

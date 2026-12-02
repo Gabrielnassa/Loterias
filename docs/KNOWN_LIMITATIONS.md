@@ -32,6 +32,6 @@ Atualizado em 02/12/2026.
 ## Técnico
 
 - Estimativas (previsão de sobra, sugestões, médias) calculam com `number`; as regras contábeis usam centavos inteiros.
-- Sem e2e com Playwright nas telas (G12).
+- O e2e cobre as telas principais e algumas ações; não cobre cobrança (Asaas) nem push no celular.
 - O `radar.ps1` do kit do computador foi testado no PowerShell 7 com Docker, ainda não num Windows de verdade.
 - Imagens Docker só para Intel/AMD (Mac com processador Apple não testado; servidores ARM precisariam de outra imagem).

@@ -124,7 +124,7 @@ export default async function Inicio() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <section className="cartao lg:col-span-3">
+        <section className="cartao min-w-0 lg:col-span-3">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="font-semibold">Seus bolões por loteria (hoje)</h2>
             <Link href="/minha/boloes" className="link text-sm">
@@ -132,46 +132,48 @@ export default async function Inicio() {
             </Link>
           </div>
           {h?.porModalidade.length ? (
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>Loteria</th>
-                  <th className="text-right">Bolões</th>
-                  <th className="text-right">Vendidas</th>
-                  <th className="w-1/4">Vendido</th>
-                  <th className="text-right">Recebido</th>
-                  <th className="text-right">Resultado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {h.porModalidade.map((l) => (
-                  <tr key={`${l.modalidade}${l.concurso}`}>
-                    <td>
-                      <span className="font-medium">{NOME_MODALIDADE[l.modalidade]}</span> <span className="tabular text-xs text-zinc-500">{l.concurso}</span>
-                    </td>
-                    <td className="tabular text-right">
-                      {l.aVenda}
-                      <span className="text-zinc-400">/{l.boloes}</span>
-                    </td>
-                    <td className="tabular text-right">
-                      {fmtInt(l.cotasVendidas)}
-                      <span className="text-zinc-400">/{fmtInt(l.cotasTotal)}</span>
-                    </td>
-                    <td>
-                      <Barra fracao={l.cotasTotal ? l.cotasVendidas / l.cotasTotal : 0} />
-                    </td>
-                    <td className="tabular text-right">{fmtMoeda(l.recebido)}</td>
-                    <td className={`tabular text-right ${l.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(l.lucro)}</td>
+            <div className="-mx-1 overflow-x-auto px-1">
+              <table className="tabela">
+                <thead>
+                  <tr>
+                    <th>Loteria</th>
+                    <th className="text-right">Bolões</th>
+                    <th className="text-right">Vendidas</th>
+                    <th className="w-1/4">Vendido</th>
+                    <th className="text-right">Recebido</th>
+                    <th className="text-right">Resultado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {h.porModalidade.map((l) => (
+                    <tr key={`${l.modalidade}${l.concurso}`}>
+                      <td>
+                        <span className="font-medium">{NOME_MODALIDADE[l.modalidade]}</span> <span className="tabular text-xs text-zinc-500">{l.concurso}</span>
+                      </td>
+                      <td className="tabular text-right">
+                        {l.aVenda}
+                        <span className="text-zinc-400">/{l.boloes}</span>
+                      </td>
+                      <td className="tabular text-right">
+                        {fmtInt(l.cotasVendidas)}
+                        <span className="text-zinc-400">/{fmtInt(l.cotasTotal)}</span>
+                      </td>
+                      <td>
+                        <Barra fracao={l.cotasTotal ? l.cotasVendidas / l.cotasTotal : 0} />
+                      </td>
+                      <td className="tabular text-right">{fmtMoeda(l.recebido)}</td>
+                      <td className={`tabular text-right ${l.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(l.lucro)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p className="text-sm text-zinc-500">{p.loja ? 'Nenhum bolão da sua lotérica inserido hoje.' : 'Sem lotérica cadastrada.'}</p>
           )}
         </section>
 
-        <section className="cartao lg:col-span-2">
+        <section className="cartao min-w-0 lg:col-span-2">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="font-semibold">Mercado agora</h2>
             <Link href="/mercado" className="link text-sm">
@@ -340,46 +342,48 @@ export default async function Inicio() {
           <BuscaLoterica />
         </div>
         <div className="grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <div className="mb-2 flex items-baseline justify-between">
               <h3 className="rotulo">Quem mais abriu nesta semana (Brasil)</h3>
               <Link href="/ranking" className="link text-sm">
                 ranking completo
               </Link>
             </div>
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Lotérica</th>
-                  <th className="text-right">Aberturas</th>
-                  <th className="text-right">Atraso mediano</th>
-                  <th className="text-right">Pág. 1 (UF)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ranking.linhas.slice(0, 8).map((l) => (
-                  <tr key={l.loterica.codigoCaixa} className={p.loja?.codigoCaixa === l.loterica.codigoCaixa ? 'bg-sky-50/70 dark:bg-sky-400/[0.07]' : ''}>
-                    <td className="tabular text-zinc-500">{l.posicao}</td>
-                    <td>
-                      <Link className="link" href={`/lotericas/${l.loterica.codigoCaixa}`}>
-                        {l.loterica.nome}
-                      </Link>
-                      <span className="ml-1 text-xs text-zinc-500">
-                        {l.loterica.cidade}/{l.loterica.uf}
-                      </span>
-                    </td>
-                    <td className="tabular text-right">
-                      {l.participacoes}/{l.aberturasOcorridas}
-                    </td>
-                    <td className="tabular text-right">{fmtAtraso(l.atrasoMedianoS)}</td>
-                    <td className="tabular text-right">{fmtPct(l.pctPagina1)}</td>
+            <div className="-mx-1 overflow-x-auto px-1">
+              <table className="tabela">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Lotérica</th>
+                    <th className="text-right">Aberturas</th>
+                    <th className="text-right">Atraso mediano</th>
+                    <th className="text-right">Pág. 1 (UF)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ranking.linhas.slice(0, 8).map((l) => (
+                    <tr key={l.loterica.codigoCaixa} className={p.loja?.codigoCaixa === l.loterica.codigoCaixa ? 'bg-sky-50/70 dark:bg-sky-400/[0.07]' : ''}>
+                      <td className="tabular text-zinc-500">{l.posicao}</td>
+                      <td>
+                        <Link className="link" href={`/lotericas/${l.loterica.codigoCaixa}`}>
+                          {l.loterica.nome}
+                        </Link>
+                        <span className="ml-1 text-xs text-zinc-500">
+                          {l.loterica.cidade}/{l.loterica.uf}
+                        </span>
+                      </td>
+                      <td className="tabular text-right">
+                        {l.participacoes}/{l.aberturasOcorridas}
+                      </td>
+                      <td className="tabular text-right">{fmtAtraso(l.atrasoMedianoS)}</td>
+                      <td className="tabular text-right">{fmtPct(l.pctPagina1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <h3 className="rotulo mb-2">Últimas aberturas</h3>
             <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
               {recentes.map((a) => (
