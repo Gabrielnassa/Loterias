@@ -37,8 +37,8 @@ desligada.
 | # | Lacuna | Tipo | Precisa de decisão? |
 | --- | --- | --- | --- |
 | G1 | ✅ 02/12 — Vínculo da lotérica com **aprovação manual** por um administrador (`/admin/lotericas`) | Regra nova | Feito |
-| G2 | Franquia: cotas impressas no balcão não entram (hoje entram as cotas totais do bolão) | Regra financeira | **Sim**: confirmar com o Gabriel (BUSINESS_RULES) |
-| G3 | Detalhe do bolão: cotas internet/balcão/à venda, break-even com e sem comissão, cota com e sem tarifa, tarifa, comissão, recebido, dezenas, eventos com hora, taxa de sobra da faixa de preço | Tela | Não ("cota reservada aguardando confirmação" não aparece na vitrine: fica PENDENTE) |
+| G2 | ✅ 02/12 — Franquia: cotas impressas no balcão não entram | Regra financeira | Feito (confirmado com "faça tudo") |
+| G3 | ✅ 02/12 — Detalhe do bolão (`/minha/boloes?bolao=`) | Tela | Feito ("cota reservada" segue PENDENTE: não aparece na vitrine) |
 | G4 | Alerta quando um concorrente muda de padrão (ex.: começou a abrir na terça) | Regra nova + alerta | Não |
 | G5 | Concorrentes por raio a partir da minha lotérica | Dados | **Sim**: de onde vêm as coordenadas (geocodificar endereços num serviço externo) |
 | G6 | Ficha: tempo para esgotar; ranking oficial dos especiais | Regra nova / fonte | Tempo: não. Ranking oficial: **sim** (fonte) |

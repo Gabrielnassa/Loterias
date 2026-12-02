@@ -12,7 +12,7 @@ import { GET as getFinanceiro } from '../app/api/minha/financeiro/route';
 import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
-import { boloesMkp, conferenciaMkp, fechamentosParaConferir, financeiroMkp, posicaoMinha } from '../lib/minha';
+import { boloesMkp, conferenciaMkp, detalheBolaoMkp, fechamentosParaConferir, financeiroMkp, posicaoMinha } from '../lib/minha';
 import { POST as postSobra } from '../app/api/minha/boloes/[id]/sobra/route';
 
 /** Fase 3 (Minha lotérica) sobre o banco com o seed. Roda só com DATABASE_URL_TESTE (banco radar_teste_minha). */
@@ -47,6 +47,35 @@ suite('Minha lotérica (Fase 3) no Postgres', () => {
       expect(l.colocacaoEntrada!.uf.pagina).toBe(Math.ceil(l.colocacaoEntrada!.uf.posicao / 30));
     }
     expect(d.franquia.limite).toBe(8000);
+  });
+
+  it('Detalhe do bolão: cotas internet x balcão, break-even com e sem comissão, eventos; outra loja = null', async () => {
+    const d = await boloesMkp(pg, { dias: 7 });
+    const comBalcao = d.linhas.find((l) => l.vendidasBalcao > 0)!;
+    // o seed não grava eventos (quem grava é o coletor): dois eventos fora de ordem
+    await sql`insert into eventos_bolao (bolao_id, tipo, em, quantidade) values
+      (${comBalcao.id}, 'venda', ${new Date(comBalcao.entradaEm.getTime() + 60_000).toISOString()}::timestamptz, 2),
+      (${comBalcao.id}, 'bolao_novo', ${comBalcao.entradaEm.toISOString()}::timestamptz, null)`;
+    const x = (await detalheBolaoMkp(pg, { id: String(comBalcao.id) }))!;
+    expect(x.comBanco).toBe(true);
+    expect(x.detalhe.cotas.balcao).toBe(comBalcao.cotasTotal - comBalcao.cotasDigitais);
+    expect(x.detalhe.cotas.internet + x.detalhe.cotas.balcao).toBe(comBalcao.cotasTotal);
+    expect(x.detalhe.financeiro.lucro).toBeCloseTo(comBalcao.lucro, 2);
+    expect(x.detalhe.eventos.map((e) => [e.tipo, e.quantidade])).toEqual([['bolao_novo', null], ['venda', 2]]);
+    if (x.detalhe.breakEven.semComissao.cotasFaltando !== null && x.detalhe.breakEven.comComissao.cotasFaltando !== null) {
+      expect(x.detalhe.breakEven.semComissao.cotasFaltando).toBeGreaterThanOrEqual(x.detalhe.breakEven.comComissao.cotasFaltando);
+    }
+    // id de outra lotérica, inexistente ou inválido não abre nada
+    const [outro] = await sql<{ id: number }[]>`select b.id from boloes b join lotericas l on l.id = b.loterica_id where l.codigo_caixa <> '980011' limit 1`;
+    expect(await detalheBolaoMkp(pg, { id: String(outro!.id) })).toBeNull();
+    expect(await detalheBolaoMkp(pg, { id: 'abc' })).toBeNull();
+  });
+
+  it('Franquia: as cotas impressas no balcão não entram', async () => {
+    const d = await boloesMkp(pg, { dias: 1 });
+    const hoje = d.linhas.filter((l) => !l.estornado && l.entradaEm.getTime() >= new Date(`${d.franquia.dia}T08:00:00Z`).getTime() && l.entradaEm.getTime() < new Date(`${d.franquia.dia}T08:00:00Z`).getTime() + 18 * 3_600_000);
+    const soInternet = hoje.reduce((s, l) => s + l.cotasDigitais * l.valorCota, 0);
+    expect(d.franquia.usado).toBeCloseTo(soInternet, 1);
   });
 
   it('Financeiro MKP: total = soma dos bolões; dia a dia e maiores lucros/prejuízos', async () => {

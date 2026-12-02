@@ -4,13 +4,16 @@ import { centavos } from '../util/estatistica';
 
 /**
  * Franquia diária: teto em R$ (valor sem tarifa) que a lotérica pode subir por dia.
- * Franquia usada = soma do valor sem tarifa dos bolões inseridos entre 05:00 e 23:00 (SP).
- * Janela adotada: [05:00:00, 23:00:00) — fim exclusivo.
- * Estornados NÃO contam por padrão (dúvida aberta: confirmar com a CAIXA/Gabriel); configurável.
+ * Franquia usada = soma do valor sem tarifa das cotas COLOCADAS NA INTERNET dos bolões inseridos entre 05:00 e
+ * 23:00 (SP). Janela adotada: [05:00:00, 23:00:00) — fim exclusivo.
+ * Regras do dono: estornado não conta (22/11/2026); cotas impressas no balcão não entram (prompt v2, aplicado em
+ * 02/12/2026): só `cotasDigitais` contam quando o bolão separa internet e balcão.
  */
 export interface BolaoParaFranquia {
   inseridoEm: Date;
   cotasTotal: number;
+  /** Cotas oferecidas na internet (o resto foi impresso no balcão). Sem a informação, todas contam. */
+  cotasDigitais?: number | null;
   valorCotaBase: number;
   estornado?: boolean;
 }
@@ -22,7 +25,7 @@ export function janelaFranquia(dia: string): { inicio: Date; fim: Date } {
   };
 }
 
-/** Regra CONFIRMADA pelo dono do produto (22/11/2026): bolão estornado NÃO conta na franquia. */
+/** Regras CONFIRMADAS pelo dono: estornado não conta (22/11/2026); balcão não entra (02/12/2026). */
 export function franquiaUsada(boloes: readonly BolaoParaFranquia[], dia: string): number {
   const { inicio, fim } = janelaFranquia(dia);
   let total = 0;
@@ -30,7 +33,8 @@ export function franquiaUsada(boloes: readonly BolaoParaFranquia[], dia: string)
     const t = b.inseridoEm.getTime();
     if (t < inicio.getTime() || t >= fim.getTime()) continue;
     if (b.estornado) continue;
-    total += b.cotasTotal * b.valorCotaBase;
+    const naInternet = b.cotasDigitais === null || b.cotasDigitais === undefined ? b.cotasTotal : Math.min(b.cotasTotal, Math.max(0, b.cotasDigitais));
+    total += naInternet * b.valorCotaBase;
   }
   return centavos(total);
 }

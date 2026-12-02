@@ -20,7 +20,7 @@ Onde cada regra está no código: tabela "Como está implementado" do `CLAUDE.md
 | Lucro = tarifa − sobras + comissão | CONFIRMADA | Dono | idem |
 | Bolão estornado zera tudo, fica escondido e pode ser desfeito; só a pessoa marca | CONFIRMADA | Dono | `lib/minha.ts` (`marcarEstorno`) |
 | Break-even = cotas que faltam vender (e % do total) para o lucro do grupo chegar a zero; a 1ª cota de um bolão sem venda também libera a comissão dele | CONFIRMADA (fórmula decidida em 21/11/2026) | Dono | `breakEvenGrupo` |
-| Break-even **sem** comissão (prompt v2) | PENDENTE de tela | Prompt v2 | falta (G3) |
+| Break-even **sem** comissão (só a tarifa paga a sobra) | CONFIRMADA | Prompt v2 | `detalheDoBolao` |
 | Sobra corrigida à mão (cotas "em pagamento" no fechamento) | CONFIRMADA | Pedido do dono | `validarCorrecaoSobra` |
 | "Cota reservada aguardando confirmação" como evento | PENDENTE | Prompt v2; o campo não aparece na vitrine lida | — |
 
@@ -32,7 +32,7 @@ Onde cada regra está no código: tabela "Como está implementado" do `CLAUDE.md
 | Vale até 23:00 (horário de São Paulo) | CONFIRMADA | Dono (prompt v2) | idem |
 | Início da janela às 05:00 | INFERIDA | SPEC | idem |
 | Bolão estornado **não** conta | CONFIRMADA | Dono (22/11/2026, repetido no prompt v2) | idem |
-| Cotas impressas no balcão **não** entram | **INFERIDA, diverge do código** | Prompt v2 (inventário). Hoje a franquia soma as cotas totais do bolão | confirmar (G2) |
+| Cotas impressas no balcão **não** entram: só as colocadas na internet | CONFIRMADA | Prompt v2; confirmado pelo dono em 02/12/2026 ("faça tudo") | `franquiaUsada` (`cotasDigitais`) |
 | O que se usa durante o dia sai da franquia da abertura | CONFIRMADA | Dono (prompt v2); é consequência do teto diário | `franquia livre` nas Sugestões e na Posição |
 | Limite por loja editável (padrão R$ 8.000) | CONFIRMADA | Dono | `lojas.franquia_limite`, `RADAR_FRANQUIA_LIMITE` |
 

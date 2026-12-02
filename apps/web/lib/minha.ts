@@ -24,7 +24,9 @@ import {
   resumoFinanceiro,
   rotuloFaixa,
   somarDias,
+  detalheDoBolao,
   type BolaoMinha,
+  type TipoEventoBolao,
   type ColocacaoPorEscopo,
   type ModalidadeSlug,
   type ResultadoOficial,
@@ -34,7 +36,7 @@ import { lerJogos, lerResultados } from '@radar/db/conferencia';
 import { contexto } from './contexto';
 import type { FonteDadosRaioX, MinhaLotericaRef } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
-import { fonteMercado } from './mercado';
+import { fonteMercado, historicoDeVenda } from './mercado';
 
 /**
  * Fase 3 — "Minha lotérica": Bolões MKP, Financeiro MKP, Conferência MKP e Posição na abertura.
@@ -110,7 +112,7 @@ interface LinhaBolao {
   pos_cidade: number;
 }
 
-async function carregarBoloes(sql: Sql, codigo: string, desde: Date, ate?: Date): Promise<LinhaBolao[]> {
+async function carregarBoloes(sql: Sql, codigo: string, desde: Date, ate?: Date, id?: number): Promise<LinhaBolao[]> {
   return sql<LinhaBolao[]>`
     select b.id, b.id_caixa, m.slug, c.numero, c.sorteio_em, b.first_seen_at, b.jogos, b.dezenas, b.cotas_total, b.cotas_digitais,
            b.cotas_disponiveis, b.valor_cota, b.tarifa_cota, b.contem_residuo, b.valor_ultima_cota,
@@ -126,6 +128,7 @@ async function carregarBoloes(sql: Sql, codigo: string, desde: Date, ate?: Date)
     where l.codigo_caixa = ${codigo}
       and (b.first_seen_at >= ${desde.toISOString()}::timestamptz or b.status = 'a_venda')
       ${ate ? sql`and b.first_seen_at < ${ate.toISOString()}::timestamptz` : sql``}
+      ${id !== undefined ? sql`and b.id = ${id}` : sql``}
     order by b.first_seen_at desc`;
 }
 
@@ -188,7 +191,7 @@ export async function boloesMkp(fonte: FonteDadosRaioX, o: { dias?: number; loja
   const hoje = diaSP(agora);
   const limite = loterica.franquiaLimite ?? Number(process.env.RADAR_FRANQUIA_LIMITE ?? 8000);
   const usado = franquiaUsada(
-    minhas.map((b) => ({ inseridoEm: b.inseridoEm, cotasTotal: b.cotasTotal, valorCotaBase: b.valorCotaBase, estornado: b.estornado })),
+    minhas.map((b) => ({ inseridoEm: b.inseridoEm, cotasTotal: b.cotasTotal, cotasDigitais: b.cotasDigitais ?? null, valorCotaBase: b.valorCotaBase, estornado: b.estornado })),
     hoje,
   );
   return {
@@ -275,7 +278,7 @@ async function boloesMkpPelaVitrine(fonte: FonteDadosRaioX, loterica: MinhaLoter
   }
   linhas.sort((a, b) => b.entradaEm.getTime() - a.entradaEm.getTime());
   const limite = loterica.franquiaLimite ?? Number(process.env.RADAR_FRANQUIA_LIMITE ?? 8000);
-  const usado = franquiaUsada(minhas.map((b) => ({ inseridoEm: b.inseridoEm, cotasTotal: b.cotasTotal, valorCotaBase: b.valorCotaBase, estornado: false })), hoje);
+  const usado = franquiaUsada(minhas.map((b) => ({ inseridoEm: b.inseridoEm, cotasTotal: b.cotasTotal, cotasDigitais: b.cotasDigitais ?? null, valorCotaBase: b.valorCotaBase, estornado: false })), hoje);
   return {
     loterica,
     dias,
@@ -435,4 +438,42 @@ export async function marcarEstorno(fonte: FonteDadosRaioX, bolaoId: number, est
     await tx`insert into eventos_bolao (bolao_id, tipo, em, quantidade) values (${bolaoId}, 'estorno', now(), ${estornado ? 1 : -1})`;
     return true;
   }) as Promise<boolean>;
+}
+
+/**
+ * Detalhe de um bolão da MINHA lotérica (`?bolao=` em Bolões MKP): financeiro, break-even com e sem comissão,
+ * eventos com hora, dezenas e a taxa de sobra da faixa de preço da cota (bolões encerrados da loteria, 30 dias).
+ * Sem banco, o bolão vem da vitrine simulada (sem eventos, dezenas, balcão nem estorno).
+ */
+export async function detalheBolaoMkp(fonte: FonteDadosRaioX, o: { id: string; loja?: string | null }) {
+  const loterica = await minhaLoterica(fonte, o.loja);
+  const agora = fonte.agora();
+  const faixas = async (modalidade: ModalidadeSlug) => (await historicoDeVenda(fonte, modalidade, agora).catch(() => null))?.tamanho.linhas ?? null;
+  if (fonte.tipo !== 'postgres') {
+    const r = await boloesMkpPelaVitrine(fonte, loterica, 30);
+    const l = r.linhas.find((x) => String(x.id) === o.id);
+    if (!l) return null;
+    const b: BolaoMinha = { id: String(l.id), modalidade: l.modalidade, concurso: l.concurso, inseridoEm: l.entradaEm, cotasTotal: l.cotasTotal, cotasDigitais: l.cotasDigitais, cotasDisponiveis: l.disponiveis, valorCotaBase: l.valorCota, sobraFinal: null, estornado: false };
+    return { loterica, comBanco: false, modalidade: l.modalidade, concurso: l.concurso, formato: l.formato, idCaixa: l.idCaixa, status: l.status, entradaEm: l.entradaEm, jogos: [] as number[][], detalhe: detalheDoBolao(b, { faixas: await faixas(l.modalidade) }) };
+  }
+  const id = Number(o.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const sql = sqlDe(fonte);
+  const [linha] = await carregarBoloes(sql, loterica.codigoCaixa, new Date(0), undefined, id);
+  if (!linha) return null;
+  const eventos = await sql<{ tipo: TipoEventoBolao; em: Date | string; quantidade: number | null; inferido: boolean }[]>`
+    select tipo, em, quantidade, inferido from eventos_bolao where bolao_id = ${id} order by em, id`;
+  const jogos = await sql<{ numeros: number[] }[]>`select numeros from bolao_jogos where bolao_id = ${id} order by ordem`;
+  return {
+    loterica,
+    comBanco: true,
+    modalidade: linha.slug,
+    concurso: linha.numero,
+    formato: formatarCodigoBolao({ jogos: linha.jogos, dezenas: linha.dezenas, cotas: linha.cotas_total }),
+    idCaixa: linha.id_caixa,
+    status: linha.status,
+    entradaEm: data(linha.first_seen_at),
+    jogos: jogos.map((j) => j.numeros),
+    detalhe: detalheDoBolao(paraMinha(linha), { eventos: eventos.map((e) => ({ tipo: e.tipo, em: data(e.em), quantidade: e.quantidade, inferido: e.inferido })), faixas: await faixas(linha.slug) }),
+  };
 }

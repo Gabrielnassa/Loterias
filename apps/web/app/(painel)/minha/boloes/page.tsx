@@ -6,7 +6,8 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { diaSP } from '@radar/core';
 import { fmtDataCurta, fmtHora, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
-import { boloesMkp, MinhaIndisponivel } from '@/lib/minha';
+import { boloesMkp, detalheBolaoMkp, MinhaIndisponivel } from '@/lib/minha';
+import { DetalheBolao } from '@/components/DetalheBolao';
 import { extrasBoloesMkp } from '@/lib/minha-extras';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,9 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
     throw e;
   }
   const ativos = d.linhas.filter((l) => l.status === 'a_venda' && !l.estornado);
+  const linkBolao = (id: string | number) => `?${new URLSearchParams({ loja: d.loterica.codigoCaixa, dias: String(dias), ...(sp.visao ? { visao: sp.visao } : {}), bolao: String(id) })}`;
+  const fecharDetalhe = `?${new URLSearchParams({ loja: d.loterica.codigoCaixa, dias: String(dias), ...(sp.visao ? { visao: sp.visao } : {}) })}`;
+  const detalhe = sp.bolao ? await detalheBolaoMkp(fonteDeDados(), { id: sp.bolao, loja: d.loterica.codigoCaixa }).catch(() => null) : null;
   const extras = await extrasBoloesMkp(fonteDeDados(), d.linhas).catch(() => ({ porBolao: new Map(), reguas: [] }));
   const poucaVisibilidade = ativos.filter((l) => extras.porBolao.get(String(l.id))?.visibilidade === 'baixa');
   const VIS: Record<string, [string, string]> = {
@@ -51,6 +55,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
   });
   return (
     <div className="space-y-6">
+      {detalhe ? <DetalheBolao d={detalhe} fechar={fecharDetalhe} /> : sp.bolao ? <p className="cartao text-sm text-zinc-500">Bolão não encontrado entre os da loja.</p> : null}
       {d.pelaVitrine ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           Sem banco de dados: estes são os bolões da loja que estão na vitrine agora (concursos à venda), com a colocação atual. Balcão, estornos e o histórico dos dias anteriores aparecem com o sistema completo.
@@ -186,7 +191,9 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                     const c = l.colocacaoAtual ?? l.colocacaoEntrada;
                     return (
                       <li key={l.id} className={`flex flex-wrap items-center justify-between gap-2 py-1.5 ${l.estornado ? 'opacity-50' : ''}`}>
-                        <span className="codigo text-xs">{l.formato}</span>
+                        <a className="codigo link text-xs" href={linkBolao(l.id)} title="Ver o detalhe do bolão">
+                          {l.formato}
+                        </a>
                         <span className="tabular">
                           {l.vendidasInternet + l.vendidasBalcao}/{l.cotasTotal}
                         </span>
@@ -235,7 +242,11 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
                     <td className="whitespace-nowrap">
                       {NOME_MODALIDADE[l.modalidade]} {l.concurso}
                     </td>
-                    <td className="whitespace-nowrap font-mono text-xs">{l.formato}</td>
+                    <td className="whitespace-nowrap font-mono text-xs">
+                      <a className="link" href={linkBolao(l.id)} title="Ver o detalhe do bolão">
+                        {l.formato}
+                      </a>
+                    </td>
                     <td className="text-right">
                       {l.vendidasInternet + l.vendidasBalcao}/{l.cotasTotal}
                       {l.vendidasBalcao ? <span className="ml-1 text-xs text-zinc-500">({l.vendidasBalcao} balcão)</span> : null}

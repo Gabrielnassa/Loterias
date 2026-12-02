@@ -62,6 +62,7 @@ export * from './conferencia/destaque';
 
 // Minha lotérica (Fase 3)
 export * from './minha/financeiro-mkp';
+export * from './minha/detalhe-bolao';
 export * from './minha/posicao';
 export * from './minha/resumo-vitrine';
 export * from './minha/visibilidade';

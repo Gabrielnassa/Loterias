@@ -124,6 +124,18 @@ describe('franquia diária (05:00 a 23:00, valor sem tarifa)', () => {
     expect(franquiaUsada([{ inseridoEm: horarioSP(2026, 11, 17, 10, 0), cotasTotal: 1, valorCotaBase: 100 }], dia)).toBe(0);
   });
 
+  it('franquia: cotas impressas no balcão não entram (só as oferecidas na internet)', () => {
+    const dia = '2026-11-18';
+    const em = horarioSP(2026, 11, 18, 10, 0);
+    // 40 cotas de R$ 10: 30 na internet, 10 impressas no balcão → R$ 300
+    expect(franquiaUsada([{ inseridoEm: em, cotasTotal: 40, cotasDigitais: 30, valorCotaBase: 10 }], dia)).toBe(300);
+    // sem a separação (bolão lido só na vitrine), todas contam
+    expect(franquiaUsada([{ inseridoEm: em, cotasTotal: 40, cotasDigitais: null, valorCotaBase: 10 }], dia)).toBe(400);
+    // tudo no balcão não usa franquia; valor fora do intervalo é limitado
+    expect(franquiaUsada([{ inseridoEm: em, cotasTotal: 40, cotasDigitais: 0, valorCotaBase: 10 }], dia)).toBe(0);
+    expect(franquiaUsada([{ inseridoEm: em, cotasTotal: 40, cotasDigitais: 99, valorCotaBase: 10 }], dia)).toBe(400);
+  });
+
   it('disponível nunca fica negativo', () => {
     expect(franquiaDisponivel(8000, 7500.5)).toBe(499.5);
     expect(franquiaDisponivel(8000, 9000)).toBe(0);
