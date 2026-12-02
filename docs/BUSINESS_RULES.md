@@ -62,8 +62,9 @@ Onde cada regra está no código: tabela "Como está implementado" do `CLAUDE.md
 | Regra | Status | Fonte | Código |
 | --- | --- | --- | --- |
 | Previsão de sobra pelos 8 concursos fechados mais parecidos, na mesma fração da janela; backtest dos últimos 16 exibido na tela | INFERIDA (modelo próprio com backtest) | — | `core/mercado/previsao.ts` |
-| Sinal "Vai zerar?": bom para abrir ≥ 70% de chance de zerar; evitar quando deve sobrar > 30% do R$ | INFERIDA (limiares próprios, documentados; configuráveis em G8) | — | `core/mercado/vai-zerar.ts` |
-| Alerta "pode zerar" mantido por 45 min | CONFIRMADA (prompt v2); janela de até 6 h antes do fechamento ainda não aplicada (G7) | Prompt v2 | `core/notificacoes/alertas.ts` |
+| Sinal "Vai zerar?": bom para abrir ≥ 70% de chance de zerar; evitar quando deve sobrar > 30% do R$ | INFERIDA (limiares próprios, documentados na tela e configuráveis em `RADAR_LIMITES_ZERAR`) | — | `core/mercado/vai-zerar.ts` |
+| Alerta "pode zerar" só com a previsão mantida 45 min seguidos e nas 6 h finais (seus bolões e mercado) | CONFIRMADA | Prompt v2 | `core/notificacoes/alertas.ts`, `RADAR_LIMITES_ZERAR` |
+| Prêmio do próximo concurso informado à mão vale só até a CAIXA publicar o estimado | CONFIRMADA | Prompt v2 | `core/mercado/premio.ts` |
 | Sugestões a partir dos bolões encerrados das últimas 3 semanas na UF; 3 opções (barato, médio, alto) | CONFIRMADA (prompt v2; a janela padrão já é de 21 dias) | Prompt v2 | `core/sugestoes` |
 
 ## Simulador

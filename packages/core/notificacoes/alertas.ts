@@ -1,5 +1,6 @@
 import { MODALIDADES, type ModalidadeSlug } from '../dominio/modalidades';
 import type { LotericaRef } from '../dominio/tipos';
+import { LIMITES_ALERTA_ZERAR } from '../mercado/vai-zerar';
 import type { MudancaPadrao } from '../raio-x/padrao';
 import type { MetricaSemanal } from '../raio-x/semanal';
 import { diaSP, horaSP, isodowDoDia, noDiaSP, semanaSP, somarDias } from '../tempo/fuso';
@@ -228,10 +229,13 @@ export function alertaEncerramento(r: { loterica: LotericaRef; modalidade: Modal
   };
 }
 
-/** Pelo ritmo da última hora, as cotas que restam acabam antes do fechamento? */
-export function vaiZerar(o: { restantes: number; vendidasUltimaHora: number; fechaEm: Date; agora: Date }): { zera: boolean; horas: number | null } {
+/**
+ * Pelo ritmo da última hora, as cotas que restam acabam antes do fechamento? Só vale nas `janelaH` horas finais
+ * (padrão 6, prompt mestre v2): antes disso o ritmo de uma hora diz pouco sobre o fechamento.
+ */
+export function vaiZerar(o: { restantes: number; vendidasUltimaHora: number; fechaEm: Date; agora: Date }, janelaH: number = LIMITES_ALERTA_ZERAR.janelaH): { zera: boolean; horas: number | null } {
   const horasAteFechar = (o.fechaEm.getTime() - o.agora.getTime()) / 3_600_000;
-  if (o.restantes <= 0 || o.vendidasUltimaHora <= 0 || horasAteFechar <= 0) return { zera: false, horas: null };
+  if (o.restantes <= 0 || o.vendidasUltimaHora <= 0 || horasAteFechar <= 0 || horasAteFechar > janelaH) return { zera: false, horas: null };
   const horas = o.restantes / o.vendidasUltimaHora;
   return { zera: horas <= horasAteFechar, horas };
 }
@@ -241,8 +245,8 @@ export interface EstadoZerar {
   avisado: boolean;
 }
 
-/** A previsão precisa se MANTER por 45 min seguidos para avisar (uma vez por concurso). */
-export function acompanharZerar(e: EstadoZerar | undefined, zera: boolean, agora: Date, manterMin = 45): { estado: EstadoZerar; avisar: boolean } {
+/** A previsão precisa se MANTER por 45 min seguidos (configurável) para avisar (uma vez por concurso). */
+export function acompanharZerar(e: EstadoZerar | undefined, zera: boolean, agora: Date, manterMin: number = LIMITES_ALERTA_ZERAR.manterMin): { estado: EstadoZerar; avisar: boolean } {
   const atual = e ?? { desde: null, avisado: false };
   if (!zera) return { estado: { desde: null, avisado: atual.avisado }, avisar: false };
   const desde = atual.desde ?? agora.getTime();
@@ -250,13 +254,13 @@ export function acompanharZerar(e: EstadoZerar | undefined, zera: boolean, agora
   return { estado: { desde, avisado: atual.avisado || avisar }, avisar };
 }
 
-export function alertaZerar(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; agora: Date }): AlertaAviso {
+export function alertaZerar(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; agora: Date; manterMin?: number }): AlertaAviso {
   const fim = new Date(r.agora.getTime() + r.horas * 3_600_000);
   return {
     chave: `zerar:${r.modalidade}-${r.concurso}:${r.loterica.codigoCaixa}`,
     categoria: 'previsao-zerar',
     titulo: `${nomeMod(r.modalidade)} ${r.concurso}: seus bolões devem zerar`,
-    corpo: `${r.loterica.nome}: no ritmo da última hora, as ${r.restantes} cotas que restam acabam por volta das ${horaSP(fim).slice(0, 5)} (previsão mantida há 45 min). Hora de subir mais?`,
+    corpo: `${r.loterica.nome}: no ritmo da última hora, as ${r.restantes} cotas que restam acabam por volta das ${horaSP(fim).slice(0, 5)} (previsão mantida há ${r.manterMin ?? LIMITES_ALERTA_ZERAR.manterMin} min). Hora de subir mais?`,
     url: '/minha/boloes',
     em: r.agora,
     lotericaCodigo: r.loterica.codigoCaixa,
@@ -364,14 +368,14 @@ export function alertaPrimeiraPosicao(r: { loterica: LotericaRef; modalidade: Mo
 
 // ---------------------------------------------------------------- "vai zerar" do mercado (sinal forte)
 
-export const ZERAR_FORTE = { janelaH: 3, prazoCadastroMin: 60, margem: 0.7 } as const;
+export const ZERAR_FORTE = { janelaH: LIMITES_ALERTA_ZERAR.janelaH, prazoCadastroMin: LIMITES_ALERTA_ZERAR.prazoCadastroMin, margem: LIMITES_ALERTA_ZERAR.margem } as const;
 
 /**
- * Sinal forte de que o concurso inteiro vai zerar: faltam até 3 h para o fechamento, ainda dá tempo de cadastrar
- * bolão (mais de 1 h), e no ritmo da última hora do MERCADO o que está à venda acaba com folga (em até 70% do
- * tempo que resta). Bom momento para abrir mais bolão.
+ * Sinal forte de que o concurso inteiro vai zerar: faltam até 6 h para o fechamento (prompt v2; antes eram 3 h),
+ * ainda dá tempo de cadastrar bolão (mais de 1 h), e no ritmo da última hora do MERCADO o que está à venda acaba
+ * com folga (em até 70% do tempo que resta). Bom momento para abrir mais bolão. Limites em RADAR_LIMITES_ZERAR.
  */
-export function sinalForteZerar(o: { restantes: number; vendidasUltimaHora: number; fechaEm: Date; agora: Date }, l = ZERAR_FORTE): { forte: boolean; horas: number | null } {
+export function sinalForteZerar(o: { restantes: number; vendidasUltimaHora: number; fechaEm: Date; agora: Date }, l: { janelaH: number; prazoCadastroMin: number; margem: number } = ZERAR_FORTE): { forte: boolean; horas: number | null } {
   const horasAteFechar = (o.fechaEm.getTime() - o.agora.getTime()) / 3_600_000;
   if (horasAteFechar > l.janelaH || horasAteFechar * 60 <= l.prazoCadastroMin) return { forte: false, horas: null };
   if (o.restantes <= 0 || o.vendidasUltimaHora <= 0) return { forte: false, horas: null };

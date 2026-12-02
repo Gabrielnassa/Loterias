@@ -42,6 +42,7 @@ export * from './raio-x/ranking';
 export * from './raio-x/elite';
 export * from './raio-x/padrao';
 export * from './raio-x/geo';
+export * from './mercado/premio';
 export * from './raio-x/concorrencia';
 export * from './contas/permissoes';
 export * from './contas/comunicados';

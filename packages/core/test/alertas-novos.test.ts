@@ -35,11 +35,12 @@ describe('notificações novas', () => {
     expect(a.chave).toBe('posicao:7');
     expect(a.corpo).toContain('117º na cidade (pág. 4), 185º no estado (pág. 7), 311º no Brasil (pág. 11)');
   });
-  it('"vai zerar" forte: só nas 3 h finais, com prazo de cadastro e folga no ritmo', () => {
+  it('"vai zerar" forte: só nas 6 h finais, com prazo de cadastro e folga no ritmo', () => {
     const fecha = t(120);
     expect(sinalForteZerar({ restantes: 100, vendidasUltimaHora: 100, fechaEm: fecha, agora: t(0) })).toEqual({ forte: true, horas: 1 });
     expect(sinalForteZerar({ restantes: 180, vendidasUltimaHora: 100, fechaEm: fecha, agora: t(0) }).forte).toBe(false); // 1,8 h > 70% de 2 h
-    expect(sinalForteZerar({ restantes: 10, vendidasUltimaHora: 100, fechaEm: fecha, agora: t(-120) }).forte).toBe(false); // 4 h antes
+    expect(sinalForteZerar({ restantes: 10, vendidasUltimaHora: 100, fechaEm: fecha, agora: t(-120) }).forte).toBe(true); // 4 h antes: dentro das 6 h
+    expect(sinalForteZerar({ restantes: 10, vendidasUltimaHora: 100, fechaEm: fecha, agora: t(-300) }).forte).toBe(false); // 7 h antes
     expect(sinalForteZerar({ restantes: 10, vendidasUltimaHora: 100, fechaEm: fecha, agora: t(65) }).forte).toBe(false); // menos de 1 h: sem prazo
     expect(alertaZerarForte({ modalidade: 'lotofacil', concurso: 3790, restantes: 100, horas: 1, fechaEm: fecha, agora: t(0) }).url).toBe('/mercado/vai-zerar');
   });

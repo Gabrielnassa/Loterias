@@ -79,6 +79,7 @@ Para passar para a vitrine real:
 | `SMTP_URL` | com `smtp` | **sim** | vazio | Ex.: `smtps://nao-responda%40nassatech.com.br:SENHA@smtp.hostinger.com:465` (o `@` do usuário vira `%40`) |
 | `EMAIL_REMETENTE` | não | não | vazio | Ex.: `Radar Lotérico <nao-responda@nassatech.com.br>` |
 | `RADAR_ADMINS` | não | não | vazio | E-mails de quem administra o sistema (separados por vírgula): publicam e moderam o mural de Comunicados e **aprovam as lotéricas** cadastradas (em `/admin/lotericas`). Com alguém aqui, a loja só vale depois de aprovada; vazio = sem aprovação |
+| `RADAR_LIMITES_ZERAR` | não | não | vazio | Limiares do "Vai zerar?" e dos alertas "pode zerar", em JSON, ex.: `{"zera":0.75,"janelaH":4}`. Chaves: `cedo`, `firme`, `zera`, `sobra`, `evitar` (frações de 0 a 1), `manterMin` (5 a 180), `janelaH` (1 a 24), `margem` (0,1 a 1), `prazoCadastroMin` (0 a 180). Padrão: 0,25 / 0,5 / 0,7 / 0,3 / 0,3, 45 min, 6 h, 0,7, 60 min. O que for inválido volta ao padrão e aparece na tela |
 | `RADAR_EMBED_ORIGENS` | não | não | vazio | Sites que podem mostrar o site público da lotérica em iframe (WordPress), separados por espaço: `https://nassatech.com.br https://www.nassatech.com.br` |
 
 ## Cobrança (Asaas, só sandbox nesta versão)

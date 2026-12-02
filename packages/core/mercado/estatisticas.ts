@@ -41,6 +41,8 @@ export interface LinhaPanorama {
   lotericasNoCiclo: number;
   esgotados: number;
   premioEstimado: number | null;
+  /** caixa = oficial; informado = digitado enquanto o oficial não sai. */
+  premioOrigem?: 'caixa' | 'informado' | null;
   fechaEm: Date | null;
 }
 
@@ -50,9 +52,9 @@ export interface LinhaPanorama {
  * contar a mesma loja duas vezes).
  */
 export function panoramaNacional(
-  itens: readonly { modalidade: ModalidadeSlug; concurso: number; retrato: RetratoMercado; lotericasCodigos?: readonly string[]; lotericasAgora?: readonly string[]; premioEstimado?: number | null; fechaEm?: Date | null }[],
+  itens: readonly { modalidade: ModalidadeSlug; concurso: number; retrato: RetratoMercado; lotericasCodigos?: readonly string[]; lotericasAgora?: readonly string[]; premioEstimado?: number | null; premioOrigem?: 'caixa' | 'informado' | null; fechaEm?: Date | null }[],
 ): LinhaPanorama[] {
-  const linhas: LinhaPanorama[] = itens.map(({ modalidade, concurso, retrato: r, lotericasCodigos, premioEstimado, fechaEm }) => ({
+  const linhas: LinhaPanorama[] = itens.map(({ modalidade, concurso, retrato: r, lotericasCodigos, premioEstimado, premioOrigem, fechaEm }) => ({
     modalidade,
     concurso,
     boloes: r.boloes,
@@ -63,6 +65,7 @@ export function panoramaNacional(
     lotericasNoCiclo: lotericasCodigos ? lotericasCodigos.length : r.lotericas,
     esgotados: r.esgotados,
     premioEstimado: premioEstimado ?? null,
+    premioOrigem: premioOrigem ?? null,
     fechaEm: fechaEm ?? null,
   }));
   const todas = new Set(itens.flatMap((i) => i.lotericasCodigos ?? []));

@@ -16,6 +16,7 @@ import {
   alertaResultado,
   alertaResumoSemanal,
   alertasDeAbertura,
+  lerLimitesZerar,
   alertaMudancaPadrao,
   mudancasDePadrao,
   partesSP,
@@ -66,6 +67,8 @@ export class GeradorDeAlertas {
   private ultimaRodadaPaginas = Number.NEGATIVE_INFINITY;
   private resumoFeito: string | null = null;
   private padraoFeito: string | null = null;
+  /** Limites dos alertas "pode zerar" (RADAR_LIMITES_ZERAR; padrão: 45 min mantido, 6 h finais). */
+  private readonly limites = lerLimitesZerar(process.env.RADAR_LIMITES_ZERAR).alerta;
 
   constructor(
     private readonly sql: Sql,
@@ -212,11 +215,11 @@ export class GeradorDeAlertas {
     for (const r of linhas) {
       const k = `${r.codigo_caixa}|${id(r.slug, r.numero)}`;
       vistos.add(k);
-      const z = vaiZerar({ restantes: r.restantes, vendidasUltimaHora: r.ultima_hora, fechaEm: new Date(r.fecha_em), agora });
-      const s = acompanharZerar(this.zerar.get(k), z.zera, agora);
+      const z = vaiZerar({ restantes: r.restantes, vendidasUltimaHora: r.ultima_hora, fechaEm: new Date(r.fecha_em), agora }, this.limites.janelaH);
+      const s = acompanharZerar(this.zerar.get(k), z.zera, agora, this.limites.manterMin);
       this.zerar.set(k, s.estado);
       if (s.avisar && z.horas !== null) {
-        n += await this.paraContas(alertaZerar({ loterica: ref(r), modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, agora }), await this.repo.contasComLoja(r.codigo_caixa));
+        n += await this.paraContas(alertaZerar({ loterica: ref(r), modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, agora, manterMin: this.limites.manterMin }), await this.repo.contasComLoja(r.codigo_caixa));
       }
     }
     for (const k of this.zerar.keys()) if (!vistos.has(k)) this.zerar.delete(k);
@@ -279,15 +282,15 @@ export class GeradorDeAlertas {
                        where b2.concurso_id = c.id and e.tipo = 'venda' and e.em > ${new Date(agora.getTime() - 3_600_000).toISOString()}::timestamptz), 0)::int as ultima_hora
       from concursos c join modalidades m on m.id = c.modalidade_id join boloes b on b.concurso_id = c.id
       where c.fecha_em > ${new Date(agora.getTime() + 60 * 60_000).toISOString()}::timestamptz
-        and c.fecha_em <= ${new Date(agora.getTime() + 3 * 3_600_000).toISOString()}::timestamptz
+        and c.fecha_em <= ${new Date(agora.getTime() + this.limites.janelaH * 3_600_000).toISOString()}::timestamptz
       group by c.id, m.slug, c.numero, c.fecha_em`;
     let n = 0;
     const vistos = new Set<string>();
     for (const r of linhas) {
       const k = id(r.slug, r.numero);
       vistos.add(k);
-      const z = sinalForteZerar({ restantes: r.restantes, vendidasUltimaHora: r.ultima_hora, fechaEm: new Date(r.fecha_em), agora });
-      const s = acompanharZerar(this.zerarForte.get(k), z.forte, agora, 20);
+      const z = sinalForteZerar({ restantes: r.restantes, vendidasUltimaHora: r.ultima_hora, fechaEm: new Date(r.fecha_em), agora }, this.limites);
+      const s = acompanharZerar(this.zerarForte.get(k), z.forte, agora, this.limites.manterMin);
       this.zerarForte.set(k, s.estado);
       if (s.avisar && z.horas !== null) {
         // por conta: só quem abre os Bolões MKP recebe (TELA_DA_CATEGORIA)

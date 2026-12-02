@@ -13,6 +13,7 @@ import { FonteSimuladaRaioX } from '../lib/dados';
 import { FontePostgresRaioX } from '../lib/dados-postgres';
 import { definirFonteDeDados } from '../lib/fonte-dados';
 import { concorrentesNoRaio, localizacoesDaConta, salvarLocalizacao } from '../lib/localizacoes';
+import { informarPremio, podeInformarPremio } from '../lib/premio';
 import type { ContextoSessao } from '../lib/contas/sessao';
 import { boloesMkp, conferenciaMkp, detalheBolaoMkp, fechamentosParaConferir, financeiroMkp, posicaoMinha } from '../lib/minha';
 import { POST as postSobra } from '../app/api/minha/boloes/[id]/sobra/route';
@@ -91,6 +92,26 @@ suite('Minha lotérica (Fase 3) no Postgres', () => {
     // outra conta não vê as localizações desta
     const [c2] = await sql<{ id: string }[]>`insert into contas (nome) values ('Outra') returning id`;
     expect(await localizacoesDaConta(pg, { conta: { id: c2!.id } } as unknown as ContextoSessao)).toEqual([]);
+  });
+
+  it('Prêmio do próximo concurso: informado só sem o oficial; com administradores, só eles', async () => {
+    const [c] = await sql<{ slug: string; numero: number; id: number }[]>`select m.slug, c.numero, c.id from concursos c join modalidades m on m.id = c.modalidade_id order by c.id desc limit 1`;
+    await sql`update concursos set premio_estimado = null, premio_informado = null where id = ${c!.id}`;
+    const ctx = { usuario: { email: 'dono@exemplo.com' } } as unknown as ContextoSessao;
+    expect(await informarPremio(pg, ctx, { modalidade: c!.slug, concurso: String(c!.numero), valor: '3,5 milhões' })).toEqual({ valor: 3_500_000 });
+    const [g] = await sql<{ p: string; por: string }[]>`select premio_informado::text as p, premio_informado_por as por from concursos where id = ${c!.id}`;
+    expect([Number(g!.p), g!.por]).toEqual([3_500_000, 'dono@exemplo.com']);
+    await expect(informarPremio(pg, ctx, { modalidade: c!.slug, concurso: '999999', valor: '1 mi' })).rejects.toThrow(/não encontrado/);
+    await expect(informarPremio(pg, ctx, { modalidade: c!.slug, concurso: String(c!.numero), valor: 'muito' })).rejects.toThrow(/inválido/);
+    await sql`update concursos set premio_estimado = 2000000 where id = ${c!.id}`;
+    await expect(informarPremio(pg, ctx, { modalidade: c!.slug, concurso: String(c!.numero), valor: '5 mi' })).rejects.toThrow(/já publicou/);
+    process.env.RADAR_ADMINS = 'admin@exemplo.com';
+    try {
+      expect(podeInformarPremio(ctx)).toBe(false);
+      expect(podeInformarPremio({ usuario: { email: 'admin@exemplo.com' } } as unknown as ContextoSessao)).toBe(true);
+    } finally {
+      delete process.env.RADAR_ADMINS;
+    }
   });
 
   it('Franquia: as cotas impressas no balcão não entram', async () => {

@@ -40,3 +40,32 @@ describe('vai zerar?', () => {
     expect(avaliarZerar({ fracao: 0.8, cotasAVenda: 10, valorAVenda: 100, previsao: null }).veredito).toBe('ainda-cedo');
   });
 });
+
+describe('limites configuráveis do "Vai zerar?" (RADAR_LIMITES_ZERAR)', () => {
+  it('sem texto: padrão (45 min mantido, 6 h finais)', async () => {
+    const { lerLimitesZerar, LIMITES_ZERAR } = await import('../mercado/vai-zerar');
+    const c = lerLimitesZerar(undefined);
+    expect(c.veredito).toEqual(LIMITES_ZERAR);
+    expect(c.alerta).toEqual({ manterMin: 45, janelaH: 6, margem: 0.7, prazoCadastroMin: 60 });
+    expect(c.erros).toEqual([]);
+  });
+
+  it('troca o que vier válido e recusa o resto com o motivo', async () => {
+    const { lerLimitesZerar } = await import('../mercado/vai-zerar');
+    const c = lerLimitesZerar('{"zera":0.8,"janelaH":4,"manterMin":3,"foo":1,"evitar":"x"}');
+    expect(c.veredito.zera).toBe(0.8);
+    expect(c.alerta.janelaH).toBe(4);
+    expect(c.alerta.manterMin).toBe(45);
+    expect(c.erros).toEqual(['manterMin: use um número de 5 a 180', 'foo: chave desconhecida', 'evitar: use um número de 0 a 1']);
+    expect(lerLimitesZerar('{"sobra":0.9}').erros).toEqual(['sobra precisa ser menor que zera']);
+    expect(lerLimitesZerar('{"sobra":0.9}').veredito.sobra).toBe(0.3);
+    expect(lerLimitesZerar('nada').erros).toEqual(['JSON inválido']);
+  });
+
+  it('os limites mudam o veredito', async () => {
+    const { lerLimitesZerar } = await import('../mercado/vai-zerar');
+    const p = previsao([0, 0, 0, 0.5, 0.5], [0, 10, 40]); // zera em 60% dos parecidos
+    expect(avaliarZerar({ fracao: 0.6, cotasAVenda: 100, valorAVenda: 1000, previsao: p }).veredito).toBe('em-aberto');
+    expect(avaliarZerar({ fracao: 0.6, cotasAVenda: 100, valorAVenda: 1000, previsao: p }, lerLimitesZerar('{"zera":0.6}').veredito).veredito).toBe('deve-zerar');
+  });
+});

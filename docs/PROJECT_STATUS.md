@@ -23,7 +23,7 @@ desligada.
 | M1 Coletor e histórico | testado; **bloqueado** para dados reais (Fase 0) | `apps/worker`, `packages/core/coleta`, `packages/core/eventos`, `packages/db` (snapshots particionados por dia, retenção de 90 dias), `/status` | 7 dias seguidos no VPS ou no computador; medir o ritmo real numa abertura gravada |
 | M2 Minha lotérica | testado | `/minha/boloes`, `/minha/financeiro`, `/minha/conferencia`, `/minha/posicao`, `packages/core/minha`, `packages/core/regras`, `packages/core/conferencia` | G1 aprovação da lotérica por um administrador; G2 franquia sem as cotas do balcão (confirmar); G3 tela de detalhe do bolão |
 | M3 Raio-X de concorrentes | testado | `/`, `/comparar`, `/ranking`, `/ao-vivo`, `/concorrencia`, `/concorrencia/raio`, `/elite`, `/monitoradas`, ficha em `/estatisticas/lotericas/[codigo]`, `packages/core/raio-x` | — (G4 e G5 feitos em 02/12) |
-| M4 Monitoramento e "Vai zerar?" | testado | `/mercado`, `/mercado/vai-zerar`, `/minha/sugestoes`, `packages/core/mercado` (previsão com backtest exibido na tela), alertas em `packages/avisos` | G7 alerta "pode zerar" até 6 h antes do fechamento; G8 limiares configuráveis; G9 prêmio do próximo concurso editável |
+| M4 Monitoramento e "Vai zerar?" | testado | `/mercado`, `/mercado/vai-zerar`, `/minha/sugestoes`, `packages/core/mercado` (previsão com backtest exibido na tela), alertas em `packages/avisos` | — (G7, G8 e G9 feitos em 02/12) |
 | M5 Estatísticas e filas | testado | `/mercado/filas`, `/estatisticas`, `/mega-da-virada`, ficha da lotérica | G6 ranking OFICIAL da CAIXA nos especiais (fonte desconhecida; hoje é a colocação estimada pelo R$ colocado) |
 | M6 Mídias e site | testado | `apps/web/lib/artes.ts`, `/minha/midias`, `/minha/site`, `app/(site)/[slug]` | Artes saem sob demanda (sempre com o último resultado); aviso "arte pronta" depois do sorteio é opcional |
 | M7 Apoio | testado | `/calendario`, `/simulador`, `/notificacoes`, `/equipe`, `/planos` | Taxa de 35% do simulador a conferir no manual de produtos vigente |
@@ -42,9 +42,9 @@ desligada.
 | G4 | ✅ 02/12 — Mudança de padrão do concorrente (página da lotérica + alerta semanal para quem monitora) | Regra nova + alerta | Feito |
 | G5 | ✅ 02/12 — Concorrentes por distância (`/concorrencia/raio`): a conta informa a localização (coordenadas ou link do Maps); sem serviço externo, porque a vitrine não traz endereço para geocodificar | Dados | Feito |
 | G6 | Ficha: tempo para esgotar **já existia** (`velocidade.minutosParaEsgotar`); ranking oficial dos especiais segue sem fonte | Fonte | Ranking oficial: **sim** (onde a CAIXA publica?) |
-| G7 | "Pode zerar" só com a previsão mantida 45 min, até 6 h antes do fechamento | Ajuste de alerta | Não |
-| G8 | Limiares do "Vai zerar?" configuráveis (hoje constantes documentadas) | Configuração | Não |
-| G9 | Prêmio do próximo concurso editável até sair o rateio oficial | Tela + dado | Não |
+| G7 | ✅ 02/12 — "Pode zerar" só com a previsão mantida 45 min e nas 6 h finais (os dois alertas) | Ajuste de alerta | Feito |
+| G8 | ✅ 02/12 — Limiares em `RADAR_LIMITES_ZERAR`, explicados na tela | Configuração | Feito |
+| G9 | ✅ 02/12 — Prêmio do próximo concurso informado no Panorama até o oficial sair | Tela + dado | Feito |
 | G11 | Trilha de auditoria (login, troca de senha, equipe, plano, exclusão, estorno) | Segurança | Não |
 | G11b | ✅ 02/12 — scrypt N=2^17, regravado no próximo login | Segurança | Feito |
 | G12 | e2e com Playwright nas telas principais | Teste | Não |

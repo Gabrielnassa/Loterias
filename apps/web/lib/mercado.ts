@@ -26,6 +26,9 @@ import {
   type FiltroVitrine,
   concorrenciaPorLocal,
   avaliarZerar,
+  premioEfetivo,
+  type OrigemPremio,
+  lerLimitesZerar,
   horarioDeVenda,
   tamanhoQueVende,
   type ConcursoFechado,
@@ -63,6 +66,8 @@ export interface ConcursoMercado {
   sorteioEm: Date | null;
   especial: boolean;
   premioEstimado: number | null;
+  /** caixa = estimado oficial; informado = digitado no sistema enquanto o oficial não sai. */
+  premioOrigem?: OrigemPremio | null;
 }
 
 export interface FonteMercado {
@@ -152,7 +157,7 @@ class MercadoPostgres implements FonteMercado {
   agora() {
     return this.relogio();
   }
-  private linhaConcurso(r: { slug: string; numero: number; abre_em: Date | string | null; fecha_em: Date | string | null; sorteio_em: Date | string | null; especial: boolean; premio_estimado: string | null }): ConcursoMercado {
+  private linhaConcurso(r: { slug: string; numero: number; abre_em: Date | string | null; fecha_em: Date | string | null; sorteio_em: Date | string | null; especial: boolean; premio_estimado: string | null; premio_informado?: string | null }): ConcursoMercado {
     return {
       chave: `${r.slug}-${r.numero}`,
       modalidade: r.slug as ModalidadeSlug,
@@ -161,12 +166,16 @@ class MercadoPostgres implements FonteMercado {
       fechaEm: d(r.fecha_em),
       sorteioEm: d(r.sorteio_em),
       especial: r.especial,
-      premioEstimado: r.premio_estimado === null ? null : Number(r.premio_estimado),
+      // o oficial vence; sem ele, o informado à mão (prompt v2: editável até sair o rateio oficial)
+      ...(() => {
+        const p = premioEfetivo(r.premio_estimado === null ? null : Number(r.premio_estimado), r.premio_informado == null ? null : Number(r.premio_informado));
+        return { premioEstimado: p.valor, premioOrigem: p.origem };
+      })(),
     };
   }
   async concursosAVenda(em: Date): Promise<ConcursoMercado[]> {
     const linhas = await this.sql<Parameters<MercadoPostgres['linhaConcurso']>[0][]>`
-      select distinct on (m.slug) m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado
+      select distinct on (m.slug) m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado, c.premio_informado
       from concursos c join modalidades m on m.id = c.modalidade_id
       where not c.especial and c.abre_em <= ${em.toISOString()}::timestamptz
         and coalesce(c.fecha_em, c.encerrado_em, ${em.toISOString()}::timestamptz + interval '1 day') > ${em.toISOString()}::timestamptz - interval '3 hours'
@@ -178,7 +187,7 @@ class MercadoPostgres implements FonteMercado {
     const m = /^(.+)-(\d+)$/.exec(chave);
     if (!m) return null;
     const [r] = await this.sql<Parameters<MercadoPostgres['linhaConcurso']>[0][]>`
-      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado
+      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado, c.premio_informado
       from concursos c join modalidades m on m.id = c.modalidade_id where m.slug = ${m[1]!} and c.numero = ${Number(m[2])}`;
     return r ? this.linhaConcurso(r) : null;
   }
@@ -272,7 +281,7 @@ class MercadoPostgres implements FonteMercado {
   }
   async megaDaVirada(em: Date): Promise<ConcursoMercado | null> {
     const [r] = await this.sql<Parameters<MercadoPostgres['linhaConcurso']>[0][]>`
-      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado
+      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado, c.premio_informado
       from concursos c join modalidades m on m.id = c.modalidade_id
       where c.especial and m.slug = 'mega-sena' and coalesce(c.sorteio_em, c.fecha_em, ${em.toISOString()}::timestamptz) > ${em.toISOString()}::timestamptz - interval '7 days'
       order by c.numero desc limit 1`;
@@ -280,7 +289,7 @@ class MercadoPostgres implements FonteMercado {
   }
   async concursosAnteriores(modalidade: ModalidadeSlug, antesDe: Date, limite: number): Promise<ConcursoMercado[]> {
     const rs = await this.sql<Parameters<MercadoPostgres['linhaConcurso']>[0][]>`
-      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado
+      select m.slug, c.numero, c.abre_em, c.fecha_em, c.sorteio_em, c.especial, c.premio_estimado, c.premio_informado
       from concursos c join modalidades m on m.id = c.modalidade_id
       where m.slug = ${modalidade} and not c.especial and c.abre_em is not null and c.fecha_em <= ${antesDe.toISOString()}::timestamptz
       order by c.abre_em desc limit ${limite}`;
@@ -413,7 +422,7 @@ export async function panoramaLoterias(fonte: FonteDadosRaioX, o: { filtro?: Fil
       const lot = [...new Set(daRegiao.map((b) => b.loterica.codigoCaixa))];
       const fecha = c.fechaEm ? c.fechaEm.getTime() : Number.POSITIVE_INFINITY;
       const agoraLot = em.getTime() < fecha ? [...new Set(daRegiao.filter((b) => (disponiveisEm(b, em.getTime()) ?? 0) > 0).map((b) => b.loterica.codigoCaixa))] : [];
-      return { modalidade: c.modalidade, concurso: c.concurso, retrato, lotericasCodigos: lot, lotericasAgora: agoraLot, premioEstimado: c.premioEstimado ?? null, fechaEm: c.fechaEm };
+      return { modalidade: c.modalidade, concurso: c.concurso, retrato, lotericasCodigos: lot, lotericasAgora: agoraLot, premioEstimado: c.premioEstimado ?? null, premioOrigem: c.premioOrigem ?? null, fechaEm: c.fechaEm };
     }),
   );
   return { em, linhas: panoramaNacional(itens) };
@@ -686,16 +695,18 @@ async function evolucaoDoConcurso(fonte: FonteDadosRaioX, c: { chave: string; ab
 export async function vaiZerar(fonte: FonteDadosRaioX) {
   const m = fonteMercado(fonte);
   const agora = m.agora();
+  // limiares configuráveis (RADAR_LIMITES_ZERAR); os que não valerem voltam ao padrão e aparecem em `config.erros`
+  const config = lerLimitesZerar(process.env.RADAR_LIMITES_ZERAR);
   const concursos = await m.concursosAVenda(agora);
   const itens = await Promise.all(
     concursos.map(async (c) => {
       const p = await previsaoDoConcurso(fonte, c.chave, { em: agora }).catch(() => null);
       if (!p || !('estado' in p) || !p.estado) return null;
-      const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao });
+      const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao }, config.veredito);
       const historico = await historicoDeVenda(fonte, c.modalidade, agora).catch(() => null);
       const evolucao = await evolucaoDoConcurso(fonte, c, agora, p.previsao).catch(() => null);
       return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico, evolucao };
     }),
   );
-  return { agora, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };
+  return { agora, config, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };
 }

@@ -25,8 +25,71 @@ export interface AvaliacaoZerar {
 }
 
 export const LIMITES_ZERAR = { cedo: 0.25, firme: 0.5, zera: 0.7, sobra: 0.3, evitar: 0.3 } as const;
+export type LimitesZerar = { cedo: number; firme: number; zera: number; sobra: number; evitar: number };
 
-export function avaliarZerar(i: { fracao: number; cotasAVenda: number; valorAVenda: number; previsao: Previsao | null }, l = LIMITES_ZERAR): AvaliacaoZerar {
+/**
+ * Alertas "pode zerar" (prompt mestre v2): só quando a previsão se mantém por `manterMin` minutos seguidos e
+ * faltam até `janelaH` horas para o fechamento; o do mercado também exige folga (`margem` do tempo que resta)
+ * e prazo para cadastrar (`prazoCadastroMin`).
+ */
+export const LIMITES_ALERTA_ZERAR = { manterMin: 45, janelaH: 6, margem: 0.7, prazoCadastroMin: 60 } as const;
+export type LimitesAlertaZerar = { manterMin: number; janelaH: number; margem: number; prazoCadastroMin: number };
+
+export interface ConfigZerar {
+  veredito: LimitesZerar;
+  alerta: LimitesAlertaZerar;
+  /** Chaves recusadas (o padrão vale no lugar delas). */
+  erros: string[];
+}
+
+/**
+ * Limiares configuráveis (RADAR_LIMITES_ZERAR, JSON): {"zera":0.75,"janelaH":4,...}. Frações entre 0 e 1,
+ * cedo < firme, sobra < zera; manterMin de 5 a 180; janelaH de 1 a 24; prazoCadastroMin de 0 a 180.
+ * Chave desconhecida ou valor fora da faixa vira erro e vale o padrão.
+ */
+export function lerLimitesZerar(texto: string | null | undefined): ConfigZerar {
+  const veredito: LimitesZerar = { ...LIMITES_ZERAR };
+  const alerta: LimitesAlertaZerar = { ...LIMITES_ALERTA_ZERAR };
+  const erros: string[] = [];
+  if (!texto || !texto.trim()) return { veredito, alerta, erros };
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(texto);
+  } catch {
+    return { veredito, alerta, erros: ['JSON inválido'] };
+  }
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return { veredito, alerta, erros: ['use um objeto JSON'] };
+  const faixas: Record<string, [number, number, 'veredito' | 'alerta']> = {
+    cedo: [0, 1, 'veredito'], firme: [0, 1, 'veredito'], zera: [0, 1, 'veredito'], sobra: [0, 1, 'veredito'], evitar: [0, 1, 'veredito'],
+    manterMin: [5, 180, 'alerta'], janelaH: [1, 24, 'alerta'], margem: [0.1, 1, 'alerta'], prazoCadastroMin: [0, 180, 'alerta'],
+  };
+  for (const [k, v] of Object.entries(bruto as Record<string, unknown>)) {
+    const f = faixas[k];
+    if (!f) {
+      erros.push(`${k}: chave desconhecida`);
+      continue;
+    }
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < f[0] || v > f[1]) {
+      erros.push(`${k}: use um número de ${f[0]} a ${f[1]}`);
+      continue;
+    }
+    if (f[2] === 'veredito') (veredito as Record<string, number>)[k] = v;
+    else (alerta as Record<string, number>)[k] = v;
+  }
+  if (veredito.cedo >= veredito.firme) {
+    erros.push('cedo precisa ser menor que firme');
+    veredito.cedo = LIMITES_ZERAR.cedo;
+    veredito.firme = LIMITES_ZERAR.firme;
+  }
+  if (veredito.sobra >= veredito.zera) {
+    erros.push('sobra precisa ser menor que zera');
+    veredito.sobra = LIMITES_ZERAR.sobra;
+    veredito.zera = LIMITES_ZERAR.zera;
+  }
+  return { veredito, alerta, erros };
+}
+
+export function avaliarZerar(i: { fracao: number; cotasAVenda: number; valorAVenda: number; previsao: Previsao | null }, l: LimitesZerar = LIMITES_ZERAR): AvaliacaoZerar {
   const maturidade = i.fracao >= l.firme ? 'firme' : 'cedo';
   if (i.cotasAVenda <= 0) {
     return { veredito: 'deve-zerar', recomendacao: 'bom-para-abrir', maturidade, chanceZerar: 1, pctValorSobra: 0, explicacao: 'Nada à venda agora: tudo o que entrou já vendeu.' };

@@ -60,6 +60,9 @@ describe('alertas: vendas, zerar, resultado, prêmio', () => {
     const agora = new Date('2026-11-22T15:00:00Z');
     expect(vaiZerar({ restantes: 30, vendidasUltimaHora: 10, fechaEm: new Date(agora.getTime() + 4 * 3_600_000), agora })).toEqual({ zera: true, horas: 3 });
     expect(vaiZerar({ restantes: 30, vendidasUltimaHora: 5, fechaEm: new Date(agora.getTime() + 4 * 3_600_000), agora }).zera).toBe(false);
+    // só nas 6 h finais (prompt v2): com 8 h pela frente não avisa, mesmo que o ritmo dê
+    expect(vaiZerar({ restantes: 30, vendidasUltimaHora: 10, fechaEm: new Date(agora.getTime() + 8 * 3_600_000), agora })).toEqual({ zera: false, horas: null });
+    expect(vaiZerar({ restantes: 30, vendidasUltimaHora: 10, fechaEm: new Date(agora.getTime() + 8 * 3_600_000), agora }, 10).zera).toBe(true);
     let e = acompanharZerar(undefined, true, agora);
     expect(e.avisar).toBe(false);
     e = acompanharZerar(e.estado, true, new Date(agora.getTime() + 44 * 60_000));

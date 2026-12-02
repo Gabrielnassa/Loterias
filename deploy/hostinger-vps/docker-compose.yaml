@@ -105,6 +105,8 @@ services:
       VITRINE_ORDEM: ${VITRINE_ORDEM:-fila-chegada}
       # administradores: com eles, só a loja aprovada recebe alertas (mesmo valor da web)
       RADAR_ADMINS: ${RADAR_ADMINS:-}
+      # limiares do "Vai zerar?" e dos alertas (JSON; ver VARIAVEIS.md)
+      RADAR_LIMITES_ZERAR: ${RADAR_LIMITES_ZERAR:-}
     volumes:
       - sessao_caixa:/sessao
       - observacoes:/app/apps/worker/observacoes
@@ -139,6 +141,7 @@ services:
       ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
       RADAR_EMBED_ORIGENS: ${RADAR_EMBED_ORIGENS:-}
       RADAR_ADMINS: ${RADAR_ADMINS:-}
+      RADAR_LIMITES_ZERAR: ${RADAR_LIMITES_ZERAR:-}
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

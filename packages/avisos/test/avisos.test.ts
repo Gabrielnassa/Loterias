@@ -122,7 +122,7 @@ const URL_TESTE = process.env.DATABASE_URL_TESTE;
     expect((await repo.notificacoes(u!.id as string)).map((n) => n.categoria).sort()).toEqual(['monitorada-abertura', 'pagina', 'premio', 'premio', 'resultado', 'venda']);
   });
 
-  it('"vai zerar" do mercado: sinal forte nas 3 h finais, mantido 20 min, uma vez por concurso', async () => {
+  it('"vai zerar" do mercado: sinal forte nas 6 h finais, mantido 45 min, uma vez por concurso', async () => {
     const repo = new RepositorioAvisosPostgres(sql);
     const g = new GeradorDeAlertas(sql, repo, enviar);
     const agora = horarioSP(2026, 11, 23, 18, 0);
@@ -133,11 +133,15 @@ const URL_TESTE = process.env.DATABASE_URL_TESTE;
                           first_seen_at, last_seen_at, fila, fila_calculada, pos_entrada_calc_brasil, pos_entrada_calc_uf, pos_entrada_calc_cidade)
       values ('q1', (select id from lotericas where codigo_caixa = '5555'), (select id from concursos where numero = 6900), 1, 7, 50, 10, 500, 40,
               ${horarioSP(2026, 11, 23, 9, 0).toISOString()}::timestamptz, now(), 1, 1, 1, 1, 1) returning id`;
-    await sql`insert into eventos_bolao (bolao_id, tipo, em, quantidade) values (${b!.id}, 'venda', ${horarioSP(2026, 11, 23, 17, 30).toISOString()}::timestamptz, 100)`;
+    await sql`insert into eventos_bolao (bolao_id, tipo, em, quantidade) values
+      (${b!.id}, 'venda', ${horarioSP(2026, 11, 23, 17, 30).toISOString()}::timestamptz, 100),
+      (${b!.id}, 'venda', ${horarioSP(2026, 11, 23, 18, 30).toISOString()}::timestamptz, 100)`;
     expect((await g.rodar(agora))['zerar-forte']).toBe(0);
-    const c = await g.rodar(new Date(agora.getTime() + 21 * 60_000));
+    // 21 min mantido não basta mais (era 20): só depois de 45 min seguidos
+    expect((await g.rodar(new Date(agora.getTime() + 21 * 60_000)))['zerar-forte']).toBe(0);
+    const c = await g.rodar(new Date(agora.getTime() + 46 * 60_000));
     expect(c['zerar-forte']).toBe(1);
     expect(pushes.at(-1)!.titulo).toBe('Quina 6900 deve zerar: bom momento para abrir bolão');
-    expect((await g.rodar(new Date(agora.getTime() + 30 * 60_000)))['zerar-forte']).toBe(0);
+    expect((await g.rodar(new Date(agora.getTime() + 55 * 60_000)))['zerar-forte']).toBe(0);
   });
 });

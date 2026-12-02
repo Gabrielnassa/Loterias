@@ -225,6 +225,21 @@ export default async function VaiZerar() {
       ) : (
         <p className="cartao text-sm text-zinc-500">Nenhum concurso à venda agora (ou ainda sem histórico para prever).</p>
       )}
+      <details className="cartao text-sm">
+        <summary className="cursor-pointer font-medium">Como o veredito é decidido</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-600 dark:text-zinc-300">
+          <li>Ainda cedo: antes de {fmtPct(r.config.veredito.cedo)} da janela de vendas. Firme a partir de {fmtPct(r.config.veredito.firme)}.</li>
+          <li>Deve zerar (bom para abrir): em {fmtPct(r.config.veredito.zera)} ou mais dos concursos parecidos o que está à venda teria vendido.</li>
+          <li>
+            Deve sobrar: só em {fmtPct(r.config.veredito.sobra)} ou menos zeraria; evite abrir quando a sobra prevista passa de {fmtPct(r.config.veredito.evitar)} do R$ à venda.
+          </li>
+          <li>
+            Alerta &quot;pode zerar&quot;: só nas {r.config.alerta.janelaH} h finais e quando a previsão se mantém por {r.config.alerta.manterMin} min seguidos.
+          </li>
+        </ul>
+        <p className="mt-2 text-xs text-zinc-500">Quem instala o sistema pode mudar esses números em RADAR_LIMITES_ZERAR. O acerto do modelo em concursos passados aparece em cada loteria (backtest).</p>
+        {r.config.erros.length ? <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Configuração ignorada: {r.config.erros.join('; ')}.</p> : null}
+      </details>
       <p className="text-xs text-zinc-500">
         Estimativa a partir das leituras da vitrine pública e de concursos fechados parecidos (mesma loteria, mesma altura da janela). Não é garantia: o resultado de cada concurso depende do que as lotéricas ainda vão
         colocar à venda.
