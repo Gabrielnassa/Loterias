@@ -4,15 +4,18 @@ Atualizado em 02/12/2026. Fontes: observações no portal com um navegador real 
 [`docs/fonte-caixa.md`](../fonte-caixa.md)), uma foto real da vitrine de São Paulo (só agregados em
 [`docs/observacoes/`](../observacoes/)), o adaptador `caixa-navegador` e os testes dele contra um portal falso.
 
-## Veredito: **viável com limites**, condicionado a dois pontos que só uma pessoa resolve
+## Veredito: **viável com limites, coleta real em espera até um parecer jurídico**
 
 | Condição | Estado |
 | --- | --- |
 | A lista geral da vitrine **exige login** | CONFIRMADA (21/11/2026). Decidido pelo dono em 21/11/2026: conta **dedicada** ao sistema, login feito por uma pessoa; sem conta, só o link público de cada lotérica |
-| Termos de uso do portal sobre acesso automatizado | **PENDENTE**: não foi possível ler o texto daqui (o portal responde 403 fora do Brasil e o texto não está indexado). Uma pessoa precisa abri-lo no portal e guardar uma cópia (passo abaixo) |
+| Termos de uso sobre acesso automatizado | LIDOS em 02/12/2026 (os gerais do site da CAIXA, que o rodapé do portal linka): **não proíbem nem autorizam** robôs ou coleta. A cláusula de direitos sobre o conteúdo é ampla. Ver o item 2 |
+| `robots.txt` do portal | **Não existe** (404, conferido do Brasil em 02/12/2026): nenhuma regra publicada para robôs |
+| Termo próprio do Loterias Online (o "li e aceito" do cadastro) | **PENDENTE**: não foi achado; deve estar no fluxo de criar conta |
 
-Enquanto os termos não forem lidos, **não ligue a coleta real** (`FONTE=caixa-*`). O sistema funciona com dados
-simulados, e o painel avisa.
+**Decisão até o parecer: a coleta real fica desligada** (`FONTE=simulada`). Nada proíbe de forma expressa, mas
+também não há autorização, e a cláusula de direitos sobre o conteúdo pode ser usada contra quem coleta dados. Pelo
+critério combinado (impacto jurídico = parar e perguntar), o caso vai a um advogado antes de ligar a coleta.
 
 ## 1. Leitura sem login
 
@@ -21,7 +24,8 @@ simulados, e o painel avisa.
 | `#/bolao-caixa/{modalidade}` (lista geral) | Não: volta para a home | Sim: cidade da conta → resto da UF → resto do Brasil (presumido) |
 | `#/bolao-caixa/{código da lotérica}` (link público da lotérica) | Sim, depois da pergunta de idade | Sim |
 
-Antes de tudo, quem não está logado passa pela pergunta "Você tem mais de 18 anos?" e pelo aceite de termos.
+Antes de tudo, quem não está logado passa pela pergunta "Você tem mais de 18 anos?" (rota `#/termos-de-uso`, que,
+apesar do nome, não mostra texto de termos: depois da resposta o portal vai para a página inicial).
 **O sistema nunca responde isso nem faz login sozinho**: uma pessoa prepara a sessão uma vez
 (`pnpm caixa:preparar-sessao`, `deploy/hostinger-vps/preparar-sessao-vnc.sh` ou a opção 3 do `Radar.bat`), e o
 coletor só reaproveita os cookies. Nunca se usa a conta pessoal de ninguém.
@@ -29,21 +33,46 @@ coletor só reaproveita os cookies. Nunca se usa a conta pessoal de ninguém.
 Consequência para o produto: sem a conta dedicada, a colocação na vitrine (cidade, UF, Brasil) **não existe**; dá
 para acompanhar só as lotéricas cujo código for informado (fila e hora de entrada dos bolões delas).
 
-## 2. Termos de uso (PENDENTE)
+## 2. Termos de uso (lidos em 02/12/2026)
 
-Tentativas em 02/12/2026: o portal (`loteriasonline.caixa.gov.br`) responde 403 a acessos de fora do Brasil, e a
-busca na web não encontrou o texto oficial. Os resultados trazem só material de terceiros, sem valor para esta
-decisão. Por isso o resumo pedido não pode ser feito daqui.
+**De onde veio o texto.** O endereço `#/termos-de-uso` do portal só mostra a pergunta de idade. O link "Termos de
+Uso" do rodapé do Loterias Online leva aos **termos gerais do site da CAIXA** (caixa.gov.br, última atualização em
+13/09/2016). A leitura foi feita do Brasil, num navegador comum, e o texto não foi copiado para o repositório.
 
-O que fazer (uma pessoa, no Brasil, uns 10 minutos):
+**O que importa para o Radar:**
 
-1. Abrir o portal, chegar à tela de termos de uso (aparece no 1º acesso e no cadastro) e salvar o texto em PDF.
-2. Guardar o PDF **fora do git** (em `docs/levantamentos/`, que o `.gitignore` já ignora) e me avisar.
-3. Eu resumo o que o texto diz sobre acesso automatizado, coleta, uso de dados e contas. Se proibir, o coletor
-   fica desligado e o caso vai para um advogado antes de qualquer outra coisa.
+| Ponto | O que diz | Peso |
+| --- | --- | --- |
+| Aceite por uso | Usar o site já é aceitar os termos e as mudanças futuras; quem não concorda deve parar de usar | Médio: a conta dedicada aceita os termos ao usar |
+| Direitos sobre o conteúdo | Textos, imagens, marcas e outras informações são da CAIXA e protegidos por lei; "uso não autorizado poderá gerar penalidades previstas em lei", sem dizer o que é uso autorizado | **Alto**: é a cláusula que a CAIXA poderia usar contra quem coleta dados |
+| Limite de responsabilidade | A CAIXA não responde por falhas causadas por "mau uso do site", sem definir mau uso | Baixo |
+| Cookies, privacidade, links de terceiros | Sem relação com acesso automático | — |
+| Robôs, acesso automatizado, coleta de dados | **Nada**: nem permite, nem proíbe | — |
 
-O risco jurídico já estava anotado como "validar com advogado antes de vender" (`docs/fonte-caixa.md`, item 15).
-Ele vale mesmo para uso próprio.
+**robots.txt:** não existe (404). Nenhuma regra publicada para robôs.
+
+**Ainda falta ver:** se o Loterias Online tem um termo próprio, o da caixinha "li e aceito" na hora de criar conta.
+Ele pode ser mais específico que o geral. Quem abrir a tela de criar conta pode colar o texto aqui; ele também vai ao
+advogado.
+
+### Perguntas para o advogado
+
+1. A cláusula de direitos sobre o conteúdo ("uso não autorizado poderá gerar penalidades") alcança ler, com um
+   navegador comum e uma conta própria, as informações que a vitrine mostra a qualquer apostador, guardar o histórico
+   e calcular estimativas (venda, sobra, colocação) para uso interno da lotérica?
+2. Muda alguma coisa por ser o portal de um banco público (CAIXA) e por o acesso ser automatizado, mesmo em ritmo
+   baixo, sem contornar bloqueio, sem login de terceiros e parando em qualquer bloqueio ou captcha?
+3. Uso próprio (só as lotéricas do dono) e venda do sistema a outras lotéricas têm riscos diferentes?
+4. Há restrição contratual para a lotérica permissionária (contrato com a CAIXA, normas do Marketplace de Bolões)
+   que se aplique a ferramentas de terceiros que leem a vitrine?
+5. Mostrar dados de lotéricas concorrentes (vendas estimadas, colocação, horários) a quem usa o sistema exige algum
+   cuidado (concorrência, LGPD para dados de pessoa jurídica, nome fantasia)?
+6. O que o termo próprio do Loterias Online (quando aparecer) acrescenta?
+
+O que já está garantido no sistema e pode ir junto: só leitura (nunca compra, publica nem altera nada); a pergunta
+de idade e o login são feitos por uma pessoa; conta dedicada, nunca a de outra pessoa; o parâmetro cifrado do site
+nunca é reproduzido; ritmo mínimo de 3 s entre ações; parada automática em 401, 403, captcha ou desafio; nenhum dado
+de apostador; números de terceiros sempre marcados como estimativa.
 
 ## 3. Como a vitrine é montada (o que o navegador carrega)
 
@@ -76,14 +105,14 @@ disfarçar o navegador.
 gravada (`pnpm observar-abertura`) mede o tempo de cada leitura e confirma ou reduz esse ritmo.
 
 Identificação honesta: o coletor é um navegador comum com a sessão de uma conta dedicada, sem se passar por outra
-pessoa. O portal não oferece um canal para robôs se identificarem (o `robots.txt` também está bloqueado fora do
-Brasil). Se os termos exigirem algo diferente, a regra muda aqui.
+pessoa. O portal não oferece um canal para robôs se identificarem e não publica `robots.txt` (404). Se o advogado ou um
+termo próprio do Loterias Online exigirem algo diferente, a regra muda aqui.
 
 ## 5. Riscos
 
 | Risco | Efeito | Mitigação |
 | --- | --- | --- |
-| Termos proibirem acesso automatizado | Coleta real inviável | Ler os termos antes de ligar (item 2); advogado se houver dúvida |
+| Cláusula de direitos sobre o conteúdo usada contra a coleta | Coleta real inviável ou com risco jurídico | Parecer de advogado antes de ligar (item 2) |
 | Conta dedicada bloqueada ou sessão expirada | Coleta para | Alerta no painel; uma pessoa refaz a sessão; nunca usar conta pessoal |
 | Mudança no portal (rotas, campos, `q`) | Leituras falham | Validação com zod e alerta de mudança de formato; o adaptador é isolado |
 | Desafio anti-robô | Coleta para | Parar e avisar; nunca resolver captcha |
@@ -94,6 +123,7 @@ Brasil). Se os termos exigirem algo diferente, a regra muda aqui.
 
 ## 6. Próximos passos desta fase
 
-1. Uma pessoa salva os termos de uso (item 2) → resumo aqui → decisão de ligar ou não a coleta real.
-2. Com os termos liberando: criar a conta dedicada, preparar a sessão e gravar uma abertura real
+1. Achar o termo próprio do Loterias Online (tela de criar conta) e levar os dois textos e as perguntas do item 2
+   a um advogado.
+2. Com o parecer liberando: criar a conta dedicada, preparar a sessão e gravar uma abertura real
    (`pnpm observar-abertura`) para medir o ritmo e a ordem dentro da fila.

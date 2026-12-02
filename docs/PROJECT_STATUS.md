@@ -9,12 +9,13 @@ contra o código e lista o que falta, sem refazer o que já está pronto. Decis�
 [`DECISIONS.md`](DECISIONS.md); regras com status em [`BUSINESS_RULES.md`](BUSINESS_RULES.md); limitações em
 [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md). O detalhe de cada regra implementada continua no `CLAUDE.md`.
 
-## Fase 0 (portão): **bloqueada nos termos de uso**
+## Fase 0 (portão): **coleta real em espera até um parecer jurídico**
 
 [`collector/FEASIBILITY.md`](collector/FEASIBILITY.md): viável com limites. A lista geral exige login (resolvido
-em 21/11/2026 com conta dedicada, login feito por uma pessoa). Os **termos de uso ainda não foram lidos**: o
-portal recusa acesso de fora do Brasil. Uma pessoa precisa salvar o texto em PDF. Até lá, a coleta real fica
-desligada.
+em 21/11/2026 com conta dedicada, login feito por uma pessoa). Os termos gerais da CAIXA (que o portal linka) foram
+lidos em 02/12/2026: não falam de robôs nem de coleta, mas a cláusula de direitos sobre o conteúdo é ampla; o portal
+não tem `robots.txt`. Falta achar o termo próprio do Loterias Online (cadastro). A coleta real fica desligada até um
+advogado responder às perguntas do item 2 do FEASIBILITY.
 
 ## Módulos
 
@@ -68,7 +69,8 @@ O tempo para esgotar (G6) já existia. Os 4 workflows ficaram verdes.
 
 ## Próxima tarefa
 
-1. **Gabriel**: salvar os termos de uso do portal em PDF (FEASIBILITY, item 2) e aprovar a Fase 0.
+1. **Gabriel**: achar o termo próprio do Loterias Online (tela de criar conta) e levar os termos e as perguntas do
+   FEASIBILITY (item 2) a um advogado. Com o parecer, decidir se a coleta real liga.
 2. **Gabriel**: dizer onde a CAIXA publica o ranking oficial dos concursos especiais (G6), se publica.
 3. Com os termos liberando: conta dedicada, sessão (`Radar.bat` opção 3 ou `preparar-sessao-vnc.sh`), 1ª abertura
    gravada (`pnpm observar-abertura`) e 7 dias de coleta para os critérios do MVP.

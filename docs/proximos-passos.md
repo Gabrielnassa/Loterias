@@ -332,3 +332,10 @@ Início no celular, corrigidos) e G15 (documentos). Migrações 0024 a 0027. A d
 do contexto (corrigido: sempre `@/lib/...` para módulos que a demo troca).
 
 Pendente com o Gabriel: termos de uso em PDF (Fase 0), ranking oficial dos especiais (fonte), aprovar a Fase 0.
+
+### Sessão 14, termos de uso (02/12/2026)
+
+Lidos (do Brasil, num navegador comum) os termos gerais do site da CAIXA, que o rodapé do Loterias Online linka
+(última atualização 13/09/2016): nada sobre robôs ou coleta; cláusula ampla de direitos sobre o conteúdo ("uso não
+autorizado poderá gerar penalidades"); `#/termos-de-uso` é só a pergunta de idade; sem `robots.txt` (404). Coleta
+real em espera até parecer de advogado; perguntas no FEASIBILITY, item 2. Falta o termo próprio do cadastro.

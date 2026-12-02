@@ -4,8 +4,8 @@ Atualizado em 02/12/2026.
 
 ## Dados
 
-- **Sem coleta real até agora.** Tudo o que aparece vem da simulação, e o painel avisa "dados simulados". Os
-  termos de uso do portal ainda não foram lidos (`collector/FEASIBILITY.md`).
+- **Sem coleta real até agora.** Tudo o que aparece vem da simulação, e o painel avisa "dados simulados". A coleta
+  real espera um parecer jurídico sobre os termos da CAIXA (`collector/FEASIBILITY.md`, item 2).
 - A lista geral da vitrine exige login. Sem a conta dedicada, não há colocação na vitrine, só os bolões das
   lotéricas informadas.
 - Fora do Brasil, a CAIXA recusa tudo (portal e resultados): o sistema precisa rodar no Brasil.
