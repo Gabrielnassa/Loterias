@@ -26,3 +26,5 @@ observacoes/
 RELATORIO_*.html
 *raio-x*.zip
 docs/levantamentos/
+# inventário de outro sistema (prompt mestre v2 pede em docs/reverse-engineering/): fica só na máquina
+docs/reverse-engineering/

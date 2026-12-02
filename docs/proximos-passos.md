@@ -306,3 +306,16 @@ público") e achou o VPS caro. Feito o kit `deploy/computador` (LEIAME.md dentro
 
 Próximo: o Gabriel instalar o Docker Desktop, baixar o zip, rodar o `Radar.bat` e contar o que apareceu (primeiro
 teste num Windows de verdade). Depois, opção 3 para os dados reais com a conta dedicada.
+
+## Sessão 14 (02/12/2026) — prompt mestre v2
+
+O Gabriel mandou um "prompt mestre v2" (sistema do zero, NestJS + Prisma, Fase 0 como portão). Como o sistema já
+existe, nada foi refeito: a arquitetura atual fica (`docs/DECISIONS.md`, D1) e o prompt foi mapeado contra o código
+em `docs/PROJECT_STATUS.md` (lacunas G1..G15). Feito: `docs/collector/FEASIBILITY.md` (viável com limites; lista
+geral exige login, resolvido com conta dedicada; **termos de uso não lidos**: o portal recusa acesso de fora do
+Brasil e o texto não está indexado), `BUSINESS_RULES.md` com status, `KNOWN_LIMITATIONS.md`. O inventário da
+Fase 01 não veio junto; `docs/reverse-engineering/` entrou no `.gitignore` (material de outro sistema não vai para
+o repositório público). Achado: o custo do scrypt (N=2^14) está abaixo do recomendado (G11b).
+
+Próximo: esperar a aprovação da Fase 0 e as respostas (termos em PDF, G2 balcão na franquia, G5 coordenadas,
+G6 ranking oficial); depois G11b, G1, G3, G4, G7, G8, G9, G11.

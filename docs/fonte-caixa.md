@@ -89,7 +89,7 @@ da lotérica **não exige login**. Antes de tudo, quem não está logado passa p
 | 12 | Limites (429, ETag) | Não observado. O adaptador usa ritmo baixo (3 s entre ações por padrão) e backoff |
 | 13 | Abertura 21:45 | Não observado ainda |
 | 14 | Fila dinâmica? | Ainda não sabemos: guardamos `fila_observada_entrada` e `fila_observada` (atual); se divergirem, a fila é dinâmica |
-| 15 | Termos de uso | Validar com advogado antes de vender (SPEC, Riscos) |
+| 15 | Termos de uso | **Pendente**: ler antes de ligar a coleta real e validar com advogado ([`collector/FEASIBILITY.md`](collector/FEASIBILITY.md)) |
 
 ## Modos de coleta decididos (21/11/2026)
 

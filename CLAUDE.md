@@ -32,7 +32,8 @@ os textos, as artes ou o código do oLoterico.
 | `.github/workflows` | `pages.yml` (demo em /Loterias), `site-demo.yml` (demo na raiz → branch órfão `site-demo`, com `.htaccess`), `imagens.yml` (ghcr.io/…/radar-web, radar-worker, radar-migrate + teste do compose), `pacotes.yml` (release com os .zip) |
 | `integracoes/wordpress` | Plugin WordPress (`radar-loterico/`, `radar-loterico.zip`, `empacotar.sh`): shortcodes lendo a API pública com chave |
 | `docs/producao.md` | Checklist "colocar no ar" (VPS, DNS, e-mail, Asaas, VAPID, conta da CAIXA, WordPress, demo) |
-| `docs/proximos-passos.md` | Ponto de retomada entre sessões |
+| `docs/PROJECT_STATUS.md` | Estado por módulo (M1 a M7 do prompt mestre v2), lacunas G1..G15 e próxima tarefa; com `DECISIONS.md`, `BUSINESS_RULES.md` (CONFIRMADA / INFERIDA / PENDENTE), `KNOWN_LIMITATIONS.md` e `collector/FEASIBILITY.md` (Fase 0: viável com limites; termos de uso pendentes) |
+| `docs/proximos-passos.md` | Ponto de retomada entre sessões | (sessões); o `PROJECT_STATUS.md` é o estado por módulo |
 
 ## Comandos
 
