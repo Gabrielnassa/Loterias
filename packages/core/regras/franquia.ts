@@ -1,6 +1,6 @@
 import { FRANQUIA_FIM, FRANQUIA_INICIO } from '../dominio/constantes';
 import { noDiaSP } from '../tempo/fuso';
-import { centavos } from '../util/estatistica';
+import { deCentavos, emCentavos } from '../util/estatistica';
 
 /**
  * Franquia diária: teto em R$ (valor sem tarifa) que a lotérica pode subir por dia.
@@ -34,11 +34,11 @@ export function franquiaUsada(boloes: readonly BolaoParaFranquia[], dia: string)
     if (t < inicio.getTime() || t >= fim.getTime()) continue;
     if (b.estornado) continue;
     const naInternet = b.cotasDigitais === null || b.cotasDigitais === undefined ? b.cotasTotal : Math.min(b.cotasTotal, Math.max(0, b.cotasDigitais));
-    total += naInternet * b.valorCotaBase;
+    total += naInternet * emCentavos(b.valorCotaBase); // centavos inteiros
   }
-  return centavos(total);
+  return deCentavos(total);
 }
 
 export function franquiaDisponivel(limite: number, usado: number): number {
-  return centavos(Math.max(0, limite - usado));
+  return deCentavos(Math.max(0, emCentavos(limite) - emCentavos(usado)));
 }

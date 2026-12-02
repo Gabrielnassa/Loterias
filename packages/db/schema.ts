@@ -385,6 +385,16 @@ export const contaLocalizacoes = pgTable(
   (t) => [primaryKey({ columns: [t.contaId, t.lotericaCodigo] })],
 );
 
+export const auditoria = pgTable('auditoria', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  em: tz('em').notNull().defaultNow(),
+  contaId: uuid('conta_id'),
+  usuarioId: uuid('usuario_id'),
+  acao: text('acao').notNull(),
+  alvo: text('alvo'),
+  detalhes: jsonb('detalhes').notNull().default({}),
+});
+
 export const membros = pgTable(
   'membros',
   {
@@ -609,6 +619,7 @@ export const todasAsTabelas = {
   contas,
   contaLojas,
   contaLocalizacoes,
+  auditoria,
   membros,
   convites,
   tokensLogin,

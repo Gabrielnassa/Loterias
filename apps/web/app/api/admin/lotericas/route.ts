@@ -1,6 +1,8 @@
 import { ErroAdmin, decidirLoja, lojasParaAprovar } from '@/lib/admin-lotericas';
 import { lerCorpo, querJson } from '@/lib/contas/http';
 import { contexto } from '@/lib/contexto';
+import { auditar } from '@/lib/contas/auditoria';
+import { repositorioContas } from '@/lib/contas/ativo';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +27,7 @@ export async function POST(req: Request) {
     querJson(req) ? Response.json(Object.fromEntries(new URLSearchParams(q)), { status }) : Response.redirect(new URL(`/admin/lotericas?${q}`, req.url), 303);
   try {
     const r = await decidirLoja(ctx.usuario.email, d);
+    await auditar(repositorioContas(), { contaId: d.conta ?? null, usuarioId: ctx.usuario.id, acao: r === 'aprovada' ? 'loja-aprovada' : 'loja-recusada', alvo: d.codigo ?? null, detalhes: r === 'recusada' ? { motivo: d.motivo ?? null } : {} });
     return voltar(`ok=${r}`, 200);
   } catch (e) {
     if (e instanceof ErroAdmin) return voltar(`erro=${encodeURIComponent(e.message)}`, /administra/.test(e.message) ? 403 : 400);

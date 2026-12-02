@@ -31,8 +31,7 @@ Atualizado em 02/12/2026.
 
 ## Técnico
 
-- O domínio calcula dinheiro com `number` arredondado a centavos (o banco usa `numeric`); a proposta de centavos
-  inteiros é a lacuna G13.
-- Sem trilha de auditoria (G11) e sem e2e com Playwright nas telas (G12).
+- Estimativas (previsão de sobra, sugestões, médias) calculam com `number`; as regras contábeis usam centavos inteiros.
+- Sem e2e com Playwright nas telas (G12).
 - O `radar.ps1` do kit do computador foi testado no PowerShell 7 com Docker, ainda não num Windows de verdade.
 - Imagens Docker só para Intel/AMD (Mac com processador Apple não testado; servidores ARM precisariam de outra imagem).

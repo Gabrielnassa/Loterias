@@ -4,7 +4,7 @@ import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { repositorioContas } from '@/lib/contas/ativo';
 import { painelEquipe } from '@/lib/contas/equipe';
 import { contexto } from '@/lib/contexto';
-import { fmtDataCurta, fmtMoeda } from '@/lib/formato';
+import { fmtDataCurta, fmtHora, fmtMoeda } from '@/lib/formato';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Equipe e lojas' };
@@ -284,6 +284,28 @@ export default async function Equipe({ searchParams }: Props) {
         </section>
       ) : null}
 
+      {gestor ? (
+        <section id="atividade" className="cartao space-y-2">
+          <h2 className="text-base font-semibold">Atividade da conta</h2>
+          <p className="text-sm text-zinc-500">As últimas ações sensíveis: entradas, senha, equipe, lojas, estornos e correções. Só o responsável e os sócios veem.</p>
+          {p.atividade.length ? (
+            <table className="tabela text-sm">
+              <tbody>
+                {p.atividade.map((a, i) => (
+                  <tr key={i}>
+                    <td className="tabular whitespace-nowrap text-zinc-500">
+                      {fmtDataCurta(a.em)} {fmtHora(a.em)}
+                    </td>
+                    <td>{a.texto}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-sm text-zinc-500">Nada registrado ainda.</p>
+          )}
+        </section>
+      ) : null}
       <section className="cartao text-sm text-zinc-600 dark:text-zinc-400">
         <h2 className="mb-2 font-semibold text-zinc-900 dark:text-zinc-100">Papéis</h2>
         <ul className="list-inside list-disc space-y-1">

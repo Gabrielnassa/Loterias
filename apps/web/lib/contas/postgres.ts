@@ -1,4 +1,4 @@
-import type { Papel, PlanoId, StatusAssinatura } from '@radar/core';
+import type { Papel, PlanoId, RegistroAuditoria, StatusAssinatura } from '@radar/core';
 import type { Sql } from '@radar/db';
 import type { Assinatura, ChaveApi, Cobranca, Conta, Convite, LojaDaConta, LojaParaAprovar, Membro, RepositorioContas, Sessao, TokenLogin, Usuario } from './tipos';
 
@@ -152,6 +152,15 @@ export class RepositorioContasPostgres implements RepositorioContas {
   }
   async removerLoja(contaId: string, codigo: string) {
     await this.sql`delete from conta_lojas where conta_id = ${contaId} and loterica_codigo = ${codigo}`;
+  }
+  async registrarAuditoria(r: Omit<RegistroAuditoria, 'em'> & { em?: Date }) {
+    await this.sql`
+      insert into auditoria (em, conta_id, usuario_id, acao, alvo, detalhes)
+      values (${(r.em ?? new Date()).toISOString()}::timestamptz, ${r.contaId}, ${r.usuarioId}, ${r.acao}, ${r.alvo}, ${JSON.stringify(r.detalhes)}::text::jsonb)`;
+  }
+  async auditoria(contaId: string, limite: number): Promise<RegistroAuditoria[]> {
+    const rs = await this.sql`select em, conta_id, usuario_id, acao, alvo, detalhes from auditoria where conta_id = ${contaId} order by em desc, id desc limit ${limite}`;
+    return rs.map((r) => ({ em: data(r.em)!, contaId: r.conta_id as string, usuarioId: (r.usuario_id as string | null) ?? null, acao: r.acao as RegistroAuditoria['acao'], alvo: (r.alvo as string | null) ?? null, detalhes: (r.detalhes ?? {}) as RegistroAuditoria['detalhes'] }));
   }
   async lojasPendentes(): Promise<LojaParaAprovar[]> {
     const linhas = await this.sql`

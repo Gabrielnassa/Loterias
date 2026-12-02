@@ -13,6 +13,7 @@ import {
 } from '@radar/core';
 import { enviarEmail, mostrarLinkNaTela } from '@/lib/email';
 import { conferirSenha, hashSenha, precisaRegravar } from './senha';
+import { auditar } from './auditoria';
 import { estadoDoConvite } from './equipe';
 import { hashToken, novoToken } from './token';
 import type { RepositorioContas, Usuario } from './tipos';
@@ -78,6 +79,7 @@ export async function usarLink(repo: RepositorioContas, token: string, agora: Da
   barrarExclusao(u);
   if (!u.emailVerificadoEm) await repo.atualizarUsuario(u.id, { emailVerificadoEm: agora });
   const contas = await repo.contasDoUsuario(u.id);
+  await auditar(repo, { contaId: contas[0]?.conta.id ?? null, usuarioId: u.id, acao: 'login-link', detalhes: { aparelho } }, agora);
   return { token: await criarSessao(repo, u.id, contas[0]?.conta.id ?? null, agora, aparelho), voltar: voltaSegura(t.voltar) };
 }
 
@@ -102,6 +104,7 @@ export async function entrarComSenha(repo: RepositorioContas, d: { email: string
   // hash antigo (custo menor): regrava com o custo atual, agora que a senha foi conferida
   if (precisaRegravar(u.senhaHash)) await repo.atualizarUsuario(u.id, { senhaHash: await hashSenha(d.senha) });
   const contas = await repo.contasDoUsuario(u.id);
+  await auditar(repo, { contaId: contas[0]?.conta.id ?? null, usuarioId: u.id, acao: 'login-senha', detalhes: { aparelho } }, agora);
   return criarSessao(repo, u.id, contas[0]?.conta.id ?? null, agora, aparelho);
 }
 
@@ -152,6 +155,7 @@ export async function cadastrar(repo: RepositorioContas, d: DadosCadastro, base:
   for (const l of lojas) await repo.salvarLoja({ contaId: conta.id, codigo: l.codigo, nome: l.nome, franquiaLimite: 8000 });
   await repo.salvarMembro({ contaId: conta.id, usuarioId: u.id, papel: 'responsavel', telas: null, lojas: null });
   await repo.salvarAssinatura(assinaturaInicial(conta.id, agora));
+  await auditar(repo, { contaId: conta.id, usuarioId: u.id, acao: 'conta-criada', alvo: empresa, detalhes: { lojas: lojas.map((l) => l.codigo).join(', ') } }, agora);
   if (d.indicacao) await registrarIndicacao(repo, d.indicacao, conta.id).catch(() => false);
   return mandarLink(repo, email, '/', base, agora, 'Confirme seu e-mail no Radar Lotérico', `Olá, ${nome}! Para confirmar o e-mail e entrar na conta "${empresa}", abra o link:`);
 }
@@ -165,6 +169,7 @@ export async function definirSenha(repo: RepositorioContas, u: Pick<Usuario, 'id
   if (p) throw new ErroAcesso(p);
   await repo.atualizarUsuario(u.id, { senhaHash: await hashSenha(d.nova) });
   await repo.encerrarSessoesDoUsuario(u.id, sessaoAtual ? await hashToken(sessaoAtual) : undefined);
+  for (const c of await repo.contasDoUsuario(u.id)) await auditar(repo, { contaId: c.conta.id, usuarioId: u.id, acao: 'senha-trocada' });
 }
 
 /**

@@ -28,7 +28,7 @@ desligada.
 | M6 Mídias e site | testado | `apps/web/lib/artes.ts`, `/minha/midias`, `/minha/site`, `app/(site)/[slug]` | Artes saem sob demanda (sempre com o último resultado); aviso "arte pronta" depois do sorteio é opcional |
 | M7 Apoio | testado | `/calendario`, `/simulador`, `/notificacoes`, `/equipe`, `/planos` | Taxa de 35% do simulador a conferir no manual de produtos vigente |
 | Fora do escopo do prompt (gestão da loja) | testado | `/gestao/*` | Já tinha sido pedido antes; fica como está |
-| Segurança | testado | `apps/web/lib/contas`, `middleware.ts` | G11 trilha de auditoria; G11b custo do hash de senha (ver DECISIONS D2) |
+| Segurança | testado | `apps/web/lib/contas`, `middleware.ts`, auditoria (migração 0027), aprovação de lotérica | — (G1, G11 e G11b feitos em 02/12) |
 | Testes | testado | ~600 testes (vitest: 444 no core, 102 na web, mais worker, banco e avisos), integração com Postgres, CI sobe os dois compose | G12 e2e com Playwright na aplicação |
 | Documentação | em implementação | `docs/` | G15 `DATA_MODEL.md`, `API_SPECIFICATION.md` (OpenAPI), `PERMISSION_MATRIX.md`, `TEST_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `collector/OPERATIONS.md` |
 
@@ -45,10 +45,10 @@ desligada.
 | G7 | ✅ 02/12 — "Pode zerar" só com a previsão mantida 45 min e nas 6 h finais (os dois alertas) | Ajuste de alerta | Feito |
 | G8 | ✅ 02/12 — Limiares em `RADAR_LIMITES_ZERAR`, explicados na tela | Configuração | Feito |
 | G9 | ✅ 02/12 — Prêmio do próximo concurso informado no Panorama até o oficial sair | Tela + dado | Feito |
-| G11 | Trilha de auditoria (login, troca de senha, equipe, plano, exclusão, estorno) | Segurança | Não |
+| G11 | ✅ 02/12 — Trilha de auditoria (Equipe › Atividade da conta) | Segurança | Feito |
 | G11b | ✅ 02/12 — scrypt N=2^17, regravado no próximo login | Segurança | Feito |
 | G12 | e2e com Playwright nas telas principais | Teste | Não |
-| G13 | Dinheiro sem ponto flutuante no domínio | Arquitetura | Ver DECISIONS (proposta: centavos inteiros nas funções financeiras) |
+| G13 | ✅ 02/12 — Regras financeiras e franquia em centavos inteiros (DECISIONS D3) | Arquitetura | Feito |
 | G15 | Documentos que faltam | Documentação | Não |
 
 ## Critérios do MVP (M1 a M3)

@@ -1,4 +1,5 @@
 import { avaliarExclusao, CONFIRMACAO_EXCLUSAO, confirmacaoValida, dataDaExclusao } from '@radar/core';
+import { auditar } from './auditoria';
 import type { RepositorioContas } from './tipos';
 
 /** Sem dependência do Node: roda no servidor e na demonstração (que executa as rotas da API no navegador). */
@@ -18,6 +19,7 @@ export async function pedirExclusaoDaConta(repo: RepositorioContas, usuarioId: s
   const avaliacao = avaliarExclusao(await Promise.all(contas.map(async (c) => ({ nome: c.conta.nome, papel: c.membro.papel, pessoas: (await repo.membros(c.conta.id)).length }))));
   if (!avaliacao.ok) throw new ErroExclusao(avaliacao.motivo);
   await repo.atualizarUsuario(usuarioId, { exclusaoPedidaEm: agora });
+  for (const c of contas) await auditar(repo, { contaId: c.conta.id, usuarioId, acao: 'exclusao-pedida' }, agora);
   await repo.encerrarSessoesDoUsuario(usuarioId);
   return { excluiEm: dataDaExclusao(agora), contasApagadas: avaliacao.contasApagadas };
 }

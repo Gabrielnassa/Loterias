@@ -28,12 +28,14 @@ o OWASP recomenda; ~0,3 s e ~130 MB por hash). Até 02/12/2026 era N=2^14: esses
 regravados com o custo novo no próximo login com senha (`precisaRegravar`). O Argon2id exigiria um módulo nativo a
 mais nas imagens; o formato `scrypt$N$r$p$...` permite trocar depois do mesmo jeito.
 
-## D3. Dinheiro (02/12/2026, revisar)
+## D3. Dinheiro (02/12/2026)
 
-Hoje o banco guarda `numeric(12,2)`, mas o domínio calcula com `number` do JavaScript e arredonda a centavos em
-cada passo (`centavos()`, tarifa truncada por cota). Os testes cobrem os casos observados no portal. O prompt pede
-dinheiro sem ponto flutuante. Proposta (G13): as funções financeiras (`regras/financeiro.ts`, `franquia.ts`,
-conferência e sugestões) passam a operar em centavos inteiros por dentro, sem mudar as telas nem o banco.
+O banco guarda `numeric` (nunca float). As regras financeiras (`regras/financeiro.ts` e `regras/franquia.ts`:
+tarifa, comissão, sobra, lucro, recebido, break-even, soma de resultados e franquia) calculam em **centavos
+inteiros** por dentro: valores viram centavos na entrada (`emCentavos`), taxas viram milionésimos e o produto é
+inteiro (`taxaSobreCentavos`, truncar ou arredondar), e só a saída volta para reais (`deCentavos`). As telas e o
+banco não mudaram. Estimativas estatísticas (previsão, sugestões, médias) continuam em `number`: não são valores
+contábeis.
 
 ## D4. Retenção e agregação dos snapshots
 

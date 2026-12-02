@@ -7,7 +7,7 @@ import { pedirExclusaoDaConta } from '@/lib/contas/exclusao';
 import { decidirLoja as decidirLojaAdmin, lojasParaAprovar } from '@/lib/admin-lotericas';
 import { excluirContasPendentes } from '@radar/db/exclusao';
 import { definirRepositorioContas } from '@/lib/contas/ativo';
-import { alterarMembro, convidar, ErroEquipe, removerLoja, removerMembro, salvarLoja } from '@/lib/contas/equipe';
+import { alterarMembro, convidar, ErroEquipe, painelEquipe, removerLoja, removerMembro, salvarLoja } from '@/lib/contas/equipe';
 import { estadoVazio, lerEstadoContas, RepositorioContasMemoria } from '@/lib/contas/memoria';
 import { RepositorioContasPostgres } from '@/lib/contas/postgres';
 import { conferirSenha, precisaRegravar } from '@/lib/contas/senha';
@@ -74,6 +74,26 @@ function suiteContas(nome: string, criarRepo: () => Promise<RepositorioContas>) 
         if (antes === undefined) delete process.env.RADAR_ADMINS;
         else process.env.RADAR_ADMINS = antes;
       }
+    });
+
+    it('auditoria: cadastro, login, senha, equipe e lojas ficam registrados; colaborador não vê', async () => {
+      // pessoa própria: o limite de tentativas de senha é por e-mail e vale para o processo todo
+      const cad = await cadastrar(repo, { nome: 'Dona Teste', email: 'auditoria@exemplo.com', senha: 'senha-boa-1', empresa: 'Grupo Teste', lojas: '2894' }, BASE, agora);
+      const sess = await usarLink(repo, tokenDoLink(cad.linkDev), agora, 'teste');
+      const token = sess.token;
+      const ctx = (await contextoDoToken(repo, token, agora))!;
+      await definirSenha(repo, ctx.usuario, { atual: 'senha-boa-1', nova: 'nova-senha-9' }, token);
+      await entrarComSenha(repo, { email: 'auditoria@exemplo.com', senha: 'nova-senha-9' }, agora, 'teste');
+      await convidar(repo, ctx, { email: 'colab@exemplo.com', papel: 'colaborador', telas: ['minha-boloes'] }, BASE, agora);
+      await salvarLoja(repo, ctx, { codigo: '7777', nome: 'Loja Sete' });
+      const r = await repo.auditoria(ctx.conta!.id, 50);
+      expect(r.map((x) => x.acao).sort()).toEqual(['conta-criada', 'convite-enviado', 'login-link', 'login-senha', 'loja-salva', 'senha-trocada'].sort());
+      expect(JSON.stringify(r)).not.toMatch(/nova-senha|senha-boa/);
+      const p = await painelEquipe(repo, ctx, agora);
+      expect(p.atividade.find((a) => a.acao === 'convite-enviado')!.texto).toBe('Dona Teste convidou colab@exemplo.com (papel: colaborador)');
+      expect(p.atividade.find((a) => a.acao === 'senha-trocada')!.texto).toBe('Dona Teste trocou a senha');
+      const colab = { ...ctx, papel: 'colaborador' as const };
+      expect((await painelEquipe(repo, colab, agora)).atividade).toEqual([]);
     });
 
     it('aprovação: só administrador decide', async () => {

@@ -1,3 +1,4 @@
+import type { RegistroAuditoria } from '@radar/core';
 import type { Assinatura, Papel } from '@radar/core';
 
 export type { Assinatura };
@@ -122,6 +123,9 @@ export interface RepositorioContas {
   lojas(contaId: string): Promise<LojaDaConta[]>;
   salvarLoja(l: Omit<LojaDaConta, 'verificadaEm'> & { verificadaEm?: Date | null }): Promise<void>;
   removerLoja(contaId: string, codigo: string): Promise<void>;
+  /** Trilha de auditoria (core/contas/auditoria.ts): grava uma ação e lê as últimas da conta. */
+  registrarAuditoria(r: Omit<RegistroAuditoria, 'em'> & { em?: Date }): Promise<void>;
+  auditoria(contaId: string, limite: number): Promise<RegistroAuditoria[]>;
   /** Lojas sem decisão (todas as contas), mais antigas primeiro. */
   lojasPendentes(): Promise<LojaParaAprovar[]>;
   decidirLoja(contaId: string, codigo: string, d: { aprovar: boolean; motivo?: string | null; por: string; agora: Date }): Promise<boolean>;

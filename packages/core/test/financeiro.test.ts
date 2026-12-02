@@ -185,3 +185,26 @@ describe('break-even em cotas e % (grupo de bolões, como no oLoterico)', () => 
     expect(breakEvenGrupo([{ ...BASE, cotasVendidasInternet: 0, estornado: true }]).cotasTotal).toBe(0);
   });
 });
+
+describe('dinheiro em centavos inteiros (sem ponto flutuante)', () => {
+  it('taxa sobre centavos: truncar e arredondar sem erro de binário', async () => {
+    const { emCentavos, taxaSobreCentavos, deCentavos } = await import('../util/estatistica');
+    expect(emCentavos(20.16)).toBe(2016);
+    expect(emCentavos(0.1 + 0.2)).toBe(30);
+    expect(emCentavos(-0.004)).toBe(0);
+    expect(taxaSobreCentavos(2016, 0.35, 'truncar')).toBe(705); // 7,056 -> 7,05
+    expect(taxaSobreCentavos(2000, 0.35, 'truncar')).toBe(700); // exato, sem virar 6,99
+    expect(taxaSobreCentavos(432, 0.35, 'truncar')).toBe(151);
+    expect(taxaSobreCentavos(100000, 0.0861, 'arredondar')).toBe(8610);
+    expect(taxaSobreCentavos(5, 0.0861, 'arredondar')).toBe(0);
+    expect(deCentavos(0)).toBe(0);
+    expect(Object.is(deCentavos(-0), -0)).toBe(false);
+  });
+
+  it('somar mil resultados de R$ 0,10 dá R$ 100,00 exatos; tarifa de R$ 20,00 é 7,00', () => {
+    const r = resultadoBolao({ cotasTotal: 1, valorCotaBase: 0.29, cotasVendidasInternet: 1 }); // tarifa 0,10
+    expect(r.tarifa).toBe(0.1);
+    expect(somarResultados(Array.from({ length: 1000 }, () => r)).tarifa).toBe(100);
+    expect(resultadoBolao({ cotasTotal: 10, valorCotaBase: 20, cotasVendidasInternet: 10 }).tarifa).toBe(70);
+  });
+});

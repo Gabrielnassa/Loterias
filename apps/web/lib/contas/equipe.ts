@@ -12,8 +12,8 @@ import {
   validarMudancaDePapel,
   NOME_PAPEL,
   type EstadoConvite,
-  type Papel,
-} from '@radar/core';
+  type Papel, textoAuditoria } from '@radar/core';
+import { auditar } from './auditoria';
 import { enviarEmail } from '@/lib/email';
 import type { ContextoSessao } from './sessao';
 import { hashToken, novoToken } from './token';
@@ -74,6 +74,7 @@ export async function convidar(repo: RepositorioContas, ctx: ContextoSessao | nu
     expiraEm: new Date(agora.getTime() + PRAZO_CONVITE_DIAS * 86_400_000),
   });
   const link = `${base}/convite/${token}`;
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'convite-enviado', alvo: email, detalhes: { papel } }, agora);
   await enviarEmail({
     para: email,
     assunto: `${ctx.usuario.nome} convidou você para "${ctx.conta.nome}" no Radar Lotérico`,
@@ -88,6 +89,7 @@ export async function cancelarConvite(repo: RepositorioContas, ctx: ContextoSess
   if (!c) throw new ErroEquipe('convite não encontrado');
   if (!podeConvidar(ctx.papel, c.papel)) throw new ErroEquipe('você não pode cancelar este convite');
   await repo.marcarConvite(id, { canceladoEm: agora });
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'convite-cancelado', alvo: c.email }, agora);
 }
 
 export interface DadosMembro {
@@ -107,8 +109,10 @@ export async function alterarMembro(repo: RepositorioContas, ctx: ContextoSessao
   if (!PAPEIS.includes(papel)) throw new ErroEquipe('papel inválido');
   const problema = validarMudancaDePapel(ctx.papel, alvo.papel, papel);
   if (problema) throw new ErroEquipe(problema);
+  const nomeAlvo = (await repo.usuarioPorId(alvo.usuarioId))?.nome ?? null;
   if (papel === 'responsavel') {
     await repo.transferirResponsavel(ctx.conta.id, ctx.usuario.id, alvo.usuarioId);
+    await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'membro-alterado', alvo: nomeAlvo, detalhes: { de: alvo.papel, para: 'responsavel' } });
     return;
   }
   if (ctx.papel === 'socio' && papel !== 'colaborador') throw new ErroEquipe('sócio só gerencia colaboradores');
@@ -119,6 +123,7 @@ export async function alterarMembro(repo: RepositorioContas, ctx: ContextoSessao
     telas: papel === 'colaborador' ? telasValidas(d.telas) : null,
     lojas: papel === 'colaborador' ? await lojasValidas(repo, ctx.conta.id, d.lojas) : null,
   });
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'membro-alterado', alvo: nomeAlvo, detalhes: { de: alvo.papel, para: papel } });
 }
 
 export async function removerMembro(repo: RepositorioContas, ctx: ContextoSessao | null, usuarioId: string): Promise<void> {
@@ -126,12 +131,15 @@ export async function removerMembro(repo: RepositorioContas, ctx: ContextoSessao
   if (usuarioId === ctx.usuario.id) {
     if (ctx.papel === 'responsavel') throw new ErroEquipe('o responsável não sai da conta: transfira a responsabilidade antes');
     await repo.removerMembro(ctx.conta.id, usuarioId);
+    await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'membro-removido', alvo: ctx.usuario.nome, detalhes: { saiu: true } });
     return;
   }
   const alvo = await repo.membro(ctx.conta.id, usuarioId);
   if (!alvo) throw new ErroEquipe('membro não encontrado');
   if (!podeGerenciarMembro({ papel: ctx.papel, usuarioId: ctx.usuario.id }, alvo)) throw new ErroEquipe('você não pode remover esta pessoa');
+  const nomeAlvo = (await repo.usuarioPorId(usuarioId))?.nome ?? null;
   await repo.removerMembro(ctx.conta.id, usuarioId);
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'membro-removido', alvo: nomeAlvo });
 }
 
 function exigirGestor(ctx: ContextoSessao & { papel: Papel }) {
@@ -151,6 +159,7 @@ export async function salvarLoja(repo: RepositorioContas, ctx: ContextoSessao | 
     throw new ErroEquipe(`o plano ${ctx.plano.nome} permite ${ctx.plano.limites.lojas} ${ctx.plano.limites.lojas === 1 ? 'lotérica' : 'lotéricas'}: troque de plano em Plano`);
   }
   await repo.salvarLoja({ contaId: ctx.conta.id, codigo, nome: d.nome?.trim() || atual?.nome || `Lotérica ${codigo}`, franquiaLimite: Math.round(franquia * 100) / 100 });
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'loja-salva', alvo: codigo, detalhes: { franquia: Math.round(franquia * 100) / 100 } });
   return codigo;
 }
 
@@ -160,6 +169,7 @@ export async function removerLoja(repo: RepositorioContas, ctx: ContextoSessao |
   const lojas = await repo.lojas(ctx.conta.id);
   if (lojas.length <= 1) throw new ErroEquipe('a conta precisa de ao menos uma lotérica');
   await repo.removerLoja(ctx.conta.id, codigo);
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'loja-removida', alvo: codigo });
 }
 
 export async function renomearConta(repo: RepositorioContas, ctx: ContextoSessao | null, nome: string): Promise<void> {
@@ -167,6 +177,7 @@ export async function renomearConta(repo: RepositorioContas, ctx: ContextoSessao
   if (ctx.papel !== 'responsavel') throw new ErroEquipe('só o responsável muda o nome da conta');
   if (nome.trim().length < 2) throw new ErroEquipe('nome curto demais');
   await repo.renomearConta(ctx.conta.id, nome.trim());
+  await auditar(repo, { contaId: ctx.conta.id, usuarioId: ctx.usuario.id, acao: 'conta-renomeada', alvo: nome.trim() });
 }
 
 /** Cria mais uma conta (outra empresa) com a pessoa como responsável. */
@@ -186,7 +197,18 @@ export async function criarOutraConta(repo: RepositorioContas, ctx: ContextoSess
 export async function painelEquipe(repo: RepositorioContas, ctx: ContextoSessao | null, agora: Date) {
   exigirConta(ctx);
   const [conta, lojas, membros, convites] = await Promise.all([repo.conta(ctx.conta.id), repo.lojas(ctx.conta.id), repo.membros(ctx.conta.id), repo.convites(ctx.conta.id)]);
+  // trilha de auditoria: só quem gerencia a conta (responsável e sócios) vê
+  const nomes = new Map(membros.map((m) => [m.usuarioId, m.usuario.nome]));
+  const atividade =
+    ctx.papel === 'colaborador'
+      ? []
+      : (await repo.auditoria(ctx.conta.id, 50).catch(() => [])).map((r) => ({
+          em: r.em,
+          acao: r.acao,
+          texto: textoAuditoria(r, r.acao === 'loja-aprovada' || r.acao === 'loja-recusada' ? 'Um administrador do sistema' : r.usuarioId ? (nomes.get(r.usuarioId) ?? 'Alguém que saiu da conta') : 'O sistema'),
+        }));
   return {
+    atividade,
     conta: conta!,
     lojas,
     membros: membros.map((m) => ({

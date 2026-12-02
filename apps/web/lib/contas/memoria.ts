@@ -1,3 +1,4 @@
+import type { RegistroAuditoria } from '@radar/core';
 import type { Assinatura, ChaveApi, Cobranca, Conta, Convite, LojaDaConta, LojaParaAprovar, Membro, RepositorioContas, Sessao, TokenLogin, Usuario } from './tipos';
 
 /** Estado serializável (a demonstração guarda no localStorage do navegador). */
@@ -5,6 +6,8 @@ export interface EstadoContas {
   usuarios: Usuario[];
   contas: Conta[];
   lojas: LojaDaConta[];
+  /** Opcional: estados antigos (demo no navegador) não têm. */
+  auditoria?: RegistroAuditoria[];
   membros: Membro[];
   convites: Convite[];
   tokens: TokenLogin[];
@@ -17,7 +20,7 @@ export interface EstadoContas {
 
 export const estadoVazio = (): EstadoContas => ({ usuarios: [], contas: [], lojas: [], membros: [], convites: [], tokens: [], sessoes: [] });
 
-const DATAS = new Set(['criadoEm', 'emailVerificadoEm', 'verificadaEm', 'expiraEm', 'aceitoEm', 'canceladoEm', 'usadoEm', 'vistoEm', 'testeAte', 'pagoAte', 'canceladaEm', 'pagoEm', 'recebidoEm', 'ultimoUsoEm', 'revogadaEm', 'recusadaEm']);
+const DATAS = new Set(['criadoEm', 'emailVerificadoEm', 'verificadaEm', 'expiraEm', 'aceitoEm', 'canceladoEm', 'usadoEm', 'vistoEm', 'testeAte', 'pagoAte', 'canceladaEm', 'pagoEm', 'recebidoEm', 'ultimoUsoEm', 'revogadaEm', 'recusadaEm', 'em']);
 
 /** JSON -> estado (datas voltam a ser Date). */
 export function lerEstadoContas(json: string): EstadoContas {
@@ -89,6 +92,19 @@ export class RepositorioContasMemoria implements RepositorioContas {
   async removerLoja(contaId: string, codigo: string) {
     this.estado.lojas = this.estado.lojas.filter((x) => !(x.contaId === contaId && x.codigo === codigo));
     this.mudou();
+  }
+  async registrarAuditoria(r: Omit<RegistroAuditoria, 'em'> & { em?: Date }) {
+    (this.estado.auditoria ??= []).push({ ...r, em: r.em ?? new Date(), detalhes: { ...r.detalhes } });
+    // a demo guarda no navegador: só os 500 mais recentes
+    if (this.estado.auditoria.length > 500) this.estado.auditoria.splice(0, this.estado.auditoria.length - 500);
+    this.mudou();
+  }
+  async auditoria(contaId: string, limite: number): Promise<RegistroAuditoria[]> {
+    return (this.estado.auditoria ?? [])
+      .filter((r) => r.contaId === contaId)
+      .sort((a, b) => b.em.getTime() - a.em.getTime())
+      .slice(0, limite)
+      .map((r) => ({ ...r, detalhes: { ...r.detalhes } }));
   }
   async lojasPendentes(): Promise<LojaParaAprovar[]> {
     return this.estado.lojas
