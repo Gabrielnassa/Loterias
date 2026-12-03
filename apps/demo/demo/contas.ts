@@ -24,6 +24,12 @@ async function semear(r: RepositorioContasMemoria): Promise<{ usuarioId: string;
   const lotericas = (fonteDeDados() as FonteSimuladaRaioX).historico().lotericas;
   const conta = await r.criarConta('Lotéricas da Demonstração');
   for (const l of lotericas.slice(0, 2)) await r.salvarLoja({ contaId: conta.id, codigo: l.codigoCaixa, nome: l.nome, franquiaLimite: 8000 });
+  // as lojas vêm por nome; a demonstração começa na 1ª lotérica da simulação (a "sua": rápida e frequente)
+  try {
+    if (!localStorage.getItem('radar-loja')) localStorage.setItem('radar-loja', lotericas[0]!.codigoCaixa);
+  } catch {
+    // sem armazenamento: fica a 1ª por nome
+  }
   const agora = new Date();
   const voce = await r.criarUsuario({ email: 'voce@demonstracao.radar', nome: 'Você (demonstração)', emailVerificadoEm: agora });
   const socia = await r.criarUsuario({ email: 'socia@demonstracao.radar', nome: 'Sócia Exemplo', emailVerificadoEm: agora });
