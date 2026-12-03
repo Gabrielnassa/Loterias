@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { CascaPainel } from '@/components/moldura/CascaPainel';
 import { Icone } from '@/components/moldura/icones';
 import { RegistrarSW } from '@/components/RegistrarSW';
 import { menuPara } from '@/lib/navegacao';
+import { CascaDemo } from '@demo/CascaDemo';
 import { FaixaDemo } from '@demo/FaixaDemo';
 import { FaixaEspecial } from '@/components/FaixaEspecial';
 
@@ -36,9 +36,9 @@ export default function LayoutPainel({ children }: { children: ReactNode }) {
   );
   return (
     <>
-      <CascaPainel grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<><FaixaDemo /><FaixaEspecial agora={new Date()} /></>} leitura={{ coletor: false, em: null }} buscarLotericas>
+      <CascaDemo grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<><FaixaDemo /><FaixaEspecial agora={new Date()} /></>} leitura={{ coletor: false, em: null }} buscarLotericas>
         {children}
-      </CascaPainel>
+      </CascaDemo>
       <RegistrarSW />
     </>
   );
