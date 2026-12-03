@@ -1,12 +1,15 @@
 /** Formatação para a interface (sem depender do core: pode ir para componentes de cliente). */
 const FUSO = 'America/Sao_Paulo';
 const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const horaMin = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const dataCurta = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit' });
 const dataLonga = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const inteiro = new Intl.NumberFormat('pt-BR');
 
 export const fmtHora = (d: Date | string) => hora.format(new Date(d));
+/** Hora sem segundos ("20:00"), para horários marcados (sorteio, fechamento). */
+export const fmtHoraMin = (d: Date | string) => horaMin.format(new Date(d));
 export const fmtDataCurta = (d: Date | string) => dataCurta.format(typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T15:00:00Z`) : new Date(d));
 export const fmtDataLonga = (d: Date | string) => dataLonga.format(new Date(d));
 export const fmtMoeda = (v: number) => moeda.format(v);

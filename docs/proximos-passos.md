@@ -376,3 +376,9 @@ Próximo: aplicar a comparação da tela interna de bolões (visão por concurso
 empate na barra de vendas, internet x balcão, melhor posição nos 3 escopos, chance de esgotar, esgotado e esconder
 estornados).
 
+Feito: Bolões MKP › "Por concurso" (`?visao=concurso`) com um cartão por concurso (`resumoPorConcurso` no core +
+`CartaoConcursoMkp`): os em aberto primeiro (o que fecha antes no topo) com contagem até o fechamento, barra
+internet/balcão/sobra com a marca do empate, melhor colocação em cidade/UF/Brasil, faixa da cota, recebido, lucro em
+aberto, cada bolão com a chance de esgotar e o selo esgotado/sobrou; estornados fora das contas e escondidos
+(`&estornados=1` mostra).
+

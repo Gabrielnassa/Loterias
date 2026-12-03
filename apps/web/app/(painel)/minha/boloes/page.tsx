@@ -4,7 +4,8 @@ import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { diaSP } from '@radar/core';
+import { diaSP, resumoPorConcurso } from '@radar/core';
+import { CartaoConcursoMkp } from '@/components/CartaoConcursoMkp';
 import { fmtDataCurta, fmtHora, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { boloesMkp, detalheBolaoMkp, MinhaIndisponivel } from '@/lib/minha';
 import { DetalheBolao } from '@/components/DetalheBolao';
@@ -38,21 +39,9 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
   const hojeSP = diaSP(fonteDeDados().agora());
   const deHoje = total.filter((l) => diaSP(l.entradaEm) === hojeSP);
   const porConcurso = sp.visao === 'concurso';
-  const grupos = [...new Set(d.linhas.map((l) => `${l.modalidade}|${l.concurso}`))].map((k) => {
-    const ls = d.linhas.filter((l) => `${l.modalidade}|${l.concurso}` === k);
-    const ok = ls.filter((l) => !l.estornado);
-    return {
-      chave: k,
-      modalidade: ls[0]!.modalidade,
-      concurso: ls[0]!.concurso,
-      linhas: ls,
-      vendidas: ok.reduce((s, l) => s + l.vendidasInternet + l.vendidasBalcao, 0),
-      cotas: ok.reduce((s, l) => s + l.cotasTotal, 0),
-      recebido: ok.reduce((s, l) => s + l.recebido, 0),
-      lucro: ok.reduce((s, l) => s + l.lucro, 0),
-      aVenda: ok.filter((l) => l.status === 'a_venda').length,
-    };
-  });
+  const mostrarEstornados = sp.estornados === '1';
+  const resumos = porConcurso ? resumoPorConcurso(d.linhas) : [];
+  const linkEstornados = `?${new URLSearchParams({ loja: d.loterica.codigoCaixa, dias: String(dias), visao: 'concurso', ...(mostrarEstornados ? {} : { estornados: '1' }) })}`;
   return (
     <div className="space-y-6">
       {detalhe ? <DetalheBolao d={detalhe} fechar={fecharDetalhe} /> : sp.bolao ? <p className="cartao text-sm text-zinc-500">Bolão não encontrado entre os da loja.</p> : null}
@@ -121,7 +110,8 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
         </section>
       ) : null}
 
-      {d.breakEven.length ? (
+      {/* na visão por concurso o empate já vem em cada cartão */}
+      {d.breakEven.length && !porConcurso ? (
         <section className="cartao">
           <h2 className="mb-2 font-semibold">Break-even dos bolões à venda</h2>
           <ul className="flex flex-wrap gap-3 text-sm">
@@ -171,43 +161,20 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
           </div>
         </div>
         {porConcurso ? (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {grupos.map((g) => (
-              <div key={g.chave} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">
-                    {NOME_MODALIDADE[g.modalidade]} {g.concurso}
-                  </h3>
-                  <span className={`text-sm font-semibold ${g.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>{fmtMoeda(g.lucro)}</span>
-                </div>
-                <p className="text-[12.5px] text-zinc-500">
-                  {g.linhas.length} {g.linhas.length === 1 ? 'bolão' : 'bolões'} · {g.aVenda} à venda · {g.vendidas}/{g.cotas} cotas vendidas · recebido {fmtMoeda(g.recebido)}
-                </p>
-                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                  <span className="block h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: `${g.cotas ? Math.round((g.vendidas / g.cotas) * 100) : 0}%` }} />
-                </span>
-                <ul className="mt-3 divide-y divide-zinc-100 text-[13px] dark:divide-zinc-800">
-                  {g.linhas.map((l) => {
-                    const c = l.colocacaoAtual ?? l.colocacaoEntrada;
-                    return (
-                      <li key={l.id} className={`flex flex-wrap items-center justify-between gap-2 py-1.5 ${l.estornado ? 'opacity-50' : ''}`}>
-                        <a className="codigo link text-xs" href={linkBolao(l.id)} title="Ver o detalhe do bolão">
-                          {l.formato}
-                        </a>
-                        <span className="tabular">
-                          {l.vendidasInternet + l.vendidasBalcao}/{l.cotasTotal}
-                        </span>
-                        <span className="tabular text-zinc-500">{fmtMoeda(l.valorCota)}</span>
-                        <span className="tabular text-zinc-500">{c ? `UF ${c.uf.posicao}º p${c.uf.pagina}` : '—'}</span>
-                        <span className={`tabular ${l.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtMoeda(l.lucro)}</span>
-                        <span className="text-xs text-zinc-500">{l.estornado ? 'estornado' : l.status === 'a_venda' ? 'à venda' : 'encerrado'}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {resumos.map((r) => (
+              <CartaoConcursoMkp
+                key={r.chave}
+                r={r}
+                linhas={d.linhas.filter((l) => l.modalidade === r.modalidade && l.concurso === r.concurso)}
+                breakEven={d.breakEven.find((b) => b.modalidade === r.modalidade && b.concurso === r.concurso)?.breakEven ?? null}
+                chance={(id) => extras.porBolao.get(id)?.chance ?? null}
+                linkBolao={linkBolao}
+                mostrarEstornados={mostrarEstornados}
+                linkEstornados={linkEstornados}
+              />
             ))}
-            {grupos.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nenhum bolão no período.</p> : null}
+            {resumos.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nenhum bolão no período.</p> : null}
           </div>
         ) : null}
         <div className={`overflow-x-auto ${porConcurso ? 'hidden' : ''}`}>

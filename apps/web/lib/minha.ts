@@ -89,6 +89,7 @@ interface LinhaBolao {
   slug: ModalidadeSlug;
   numero: number;
   sorteio_em: Date | string | null;
+  fecha_em: Date | string | null;
   first_seen_at: Date | string;
   jogos: number;
   dezenas: number;
@@ -114,7 +115,7 @@ interface LinhaBolao {
 
 async function carregarBoloes(sql: Sql, codigo: string, desde: Date, ate?: Date, id?: number): Promise<LinhaBolao[]> {
   return sql<LinhaBolao[]>`
-    select b.id, b.id_caixa, m.slug, c.numero, c.sorteio_em, b.first_seen_at, b.jogos, b.dezenas, b.cotas_total, b.cotas_digitais,
+    select b.id, b.id_caixa, m.slug, c.numero, c.sorteio_em, c.fecha_em, b.first_seen_at, b.jogos, b.dezenas, b.cotas_total, b.cotas_digitais,
            b.cotas_disponiveis, b.valor_cota, b.tarifa_cota, b.contem_residuo, b.valor_ultima_cota,
            coalesce(b.sobra_corrigida, b.sobra_final) as sobra_final, b.sobra_final as sobra_lida, b.sobra_corrigida, b.estornado,
            b.status, b.fila, b.concurso_id,
@@ -225,6 +226,8 @@ export async function boloesMkp(fonte: FonteDadosRaioX, o: { dias?: number; loja
         fila: l.fila,
         colocacaoEntrada: colocacao(l.pos_brasil, l.pos_uf, l.pos_cidade),
         colocacaoAtual: atuais.get(String(l.id)) ?? null,
+        fechaEm: data(l.fecha_em),
+        sorteioEm: data(l.sorteio_em),
       };
     }),
   };
@@ -273,6 +276,8 @@ async function boloesMkpPelaVitrine(fonte: FonteDadosRaioX, loterica: MinhaLoter
         fila: b.fila,
         colocacaoEntrada: null as ColocacaoPorEscopo | null,
         colocacaoAtual: atuais.get(b.id) ?? null,
+        fechaEm: c.fechaEm,
+        sorteioEm: c.sorteioEm,
       });
     }
   }
