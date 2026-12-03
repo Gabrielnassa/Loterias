@@ -73,6 +73,12 @@ Servidor no Brasil, porque a CAIXA bloqueia fora do país. Dois caminhos documen
 do dono para uso próprio (`deploy/computador`). Sem hospedagem compartilhada nem WordPress para o sistema: o
 WordPress só mostra dados pelo plugin.
 
+Decisão do dono em 03/12/2026: **por enquanto, só a demonstração no GitHub Pages** (nada instalado), até consolidar a
+marca; depois, o VPS da Hostinger no Brasil. A demonstração roda no navegador com dados simulados refeitos todo dia
+(`pages.yml`, 06:17 em São Paulo); os servidores do GitHub ficam fora do Brasil, então dados reais da CAIXA, e-mail,
+push e cobrança só chegam com o VPS. O GitHub desliga agendamentos de repositório público depois de 60 dias sem
+commits: se a demonstração parar de se atualizar, reativar em Actions.
+
 ## D9. Gestão da loja física
 
 O prompt v2 deixa caixa, TFL, contas a pagar e conciliação fora do escopo inicial. Esse módulo já tinha sido pedido

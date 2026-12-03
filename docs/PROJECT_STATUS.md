@@ -71,8 +71,10 @@ G1 a G15 com teste e commit. Os 4 workflows verdes, inclusive o e2e contra o kit
 
 ## Próxima tarefa
 
-1. **Gabriel**: instalar o kit (`radar-no-computador.zip`, Docker Desktop, dois cliques no `Radar.bat`) e dizer o
-   que apareceu (1º teste num Windows de verdade).
+Decisão de 03/12/2026: por enquanto só a demonstração no GitHub Pages, até consolidar a marca (DECISIONS D8).
+
+1. **Gabriel**: quando a marca estiver firme, contratar o VPS da Hostinger no Brasil e seguir
+   `deploy/hostinger-vps/LEIAME.md` (ou `docs/producao.md`).
 2. **Gabriel**: ler `#/termo-de-uso` (do Brasil) e os termos do Marketplace no Conexão Parceiros; decidir se liga.
-3. Ligando: conta dedicada, sessão (`Radar.bat` opção 3), 1ª abertura gravada (`pnpm observar-abertura`) e 7 dias
-   de coleta para os critérios do MVP.
+3. Ligando, no VPS: conta dedicada, sessão (`preparar-sessao-vnc.sh`), 1ª abertura gravada
+   (`pnpm observar-abertura`) e 7 dias de coleta para os critérios do MVP.

@@ -351,3 +351,11 @@ publica ranking oficial de lotéricas nos especiais. Tarifa "até 35%" confirmad
 (inclusive o e2e contra o kit).
 
 Próximo: o Gabriel instalar o kit no Windows e contar o que apareceu; ler os termos e decidir se liga a coleta.
+
+### Sessão 15, hospedagem (03/12/2026)
+
+O Gabriel não quer instalar nada agora: fica só a demonstração no GitHub Pages até consolidar a marca; depois, VPS
+da Hostinger no Brasil (DECISIONS D8). A demonstração se refaz todo dia (agendamento conferido: rodou em 30/11, 02/12
+e 03/12). Dados reais não rodam no GitHub (servidores fora do Brasil; a CAIXA recusa e não se contorna).
+
+Próximo: nada a fazer no código até a Hostinger; então seguir `deploy/hostinger-vps/LEIAME.md`.
