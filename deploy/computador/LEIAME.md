@@ -69,6 +69,10 @@ A conta serve mesmo sendo só você: notificações no celular, monitoradas e a 
 
 ## 5. Dados reais da CAIXA
 
+Antes de ligar, leia os termos do Loterias Online (<https://www.loteriasonline.caixa.gov.br/silce-web/#/termo-de-uso>)
+e os do Marketplace no portal Conexão Parceiros. Ligar a leitura da vitrine é decisão sua; os pontos a pensar estão
+em `docs/collector/FEASIBILITY.md`, no repositório.
+
 1. `Radar.bat` › **opção 3**. Abre uma aba com um navegador que roda dentro do Radar (<http://localhost:6080>).
 2. Nessa aba, **você mesmo** responde a pergunta de idade e, para a lista completa da vitrine, faz o login com uma
    conta **dedicada** ao Radar (crie uma conta da CAIXA só para isso; nunca use a conta pessoal de alguém).

@@ -1,21 +1,24 @@
 # Fase 0: viabilidade do coletor da vitrine de bolões da CAIXA
 
-Atualizado em 02/12/2026. Fontes: observações no portal com um navegador real (21/11/2026, registradas em
+Atualizado em 03/12/2026. Fontes: observações no portal com um navegador real (21/11/2026, registradas em
 [`docs/fonte-caixa.md`](../fonte-caixa.md)), uma foto real da vitrine de São Paulo (só agregados em
 [`docs/observacoes/`](../observacoes/)), o adaptador `caixa-navegador` e os testes dele contra um portal falso.
 
-## Veredito: **viável com limites, coleta real em espera até um parecer jurídico**
+## Veredito: **viável com limites; ligar a coleta real é decisão do dono**
 
 | Condição | Estado |
 | --- | --- |
 | A lista geral da vitrine **exige login** | CONFIRMADA (21/11/2026). Decidido pelo dono em 21/11/2026: conta **dedicada** ao sistema, login feito por uma pessoa; sem conta, só o link público de cada lotérica |
 | Termos de uso sobre acesso automatizado | LIDOS em 02/12/2026 (os gerais do site da CAIXA, que o rodapé do portal linka): **não proíbem nem autorizam** robôs ou coleta. A cláusula de direitos sobre o conteúdo é ampla. Ver o item 2 |
 | `robots.txt` do portal | **Não existe** (404, conferido do Brasil em 02/12/2026): nenhuma regra publicada para robôs |
-| Termo próprio do Loterias Online (o "li e aceito" do cadastro) | **PENDENTE**: não foi achado; deve estar no fluxo de criar conta |
+| Termo próprio do Loterias Online (o "li e aceito" do cadastro) | **Endereço achado, texto não lido**: o Gabriel não o achou na tela de criar conta (03/12/2026). Fica em `#/termo-de-uso` (no singular; a pergunta de idade é `#/termos-de-uso`). O portal recusa abrir de fora do Brasil (403), então precisa ser aberto do Brasil |
+| Termos do Marketplace para a lotérica (portal Conexão Parceiros) | Pela Circular CAIXA 1.039/2024 (mantido na 1.084/2025, segundo a imprensa do setor), a lotérica **aceita esses termos ao pôr cotas à venda pela 1ª vez**: a loja do dono já os aceitou. Área restrita, não lidos aqui |
 
-**Decisão até o parecer: a coleta real fica desligada** (`FONTE=simulada`). Nada proíbe de forma expressa, mas
-também não há autorização, e a cláusula de direitos sobre o conteúdo pode ser usada contra quem coleta dados. Pelo
-critério combinado (impacto jurídico = parar e perguntar), o caso vai a um advogado antes de ligar a coleta.
+**Decisão: ligar a coleta real é do dono.** O sistema está pronto e só liga quando uma pessoa faz a sessão (opção 3
+do `Radar.bat`); até lá fica `FONTE=simulada`. Nada proíbe de forma expressa, mas também não há autorização, e a
+cláusula de direitos sobre o conteúdo pode ser usada contra quem coleta dados. **Recomendação:** antes de ligar, ler
+o termo do `#/termo-de-uso` e os do Marketplace no Conexão Parceiros e, se der, ouvir um advogado (perguntas no
+item 2).
 
 ## 1. Leitura sem login
 
@@ -51,9 +54,13 @@ Uso" do rodapé do Loterias Online leva aos **termos gerais do site da CAIXA** (
 
 **robots.txt:** não existe (404). Nenhuma regra publicada para robôs.
 
-**Ainda falta ver:** se o Loterias Online tem um termo próprio, o da caixinha "li e aceito" na hora de criar conta.
-Ele pode ser mais específico que o geral. Quem abrir a tela de criar conta pode colar o texto aqui; ele também vai ao
-advogado.
+**Ainda falta ler:**
+
+- O termo próprio do Loterias Online: <https://www.loteriasonline.caixa.gov.br/silce-web/#/termo-de-uso> (só abre do
+  Brasil). Segundo um artigo jurídico de 2019 que o analisa, o cadastro exige CPF, maior de 18 anos e o aceite do
+  termo; o texto atual não está indexado e pode ter mudado. Pode ser mais específico que o geral.
+- Os termos do Marketplace que a lotérica aceitou no portal Conexão Parceiros (área restrita, com o login da loja),
+  e o capítulo de franquia do material de apoio de lá.
 
 ### Perguntas para o advogado
 
@@ -63,11 +70,12 @@ advogado.
 2. Muda alguma coisa por ser o portal de um banco público (CAIXA) e por o acesso ser automatizado, mesmo em ritmo
    baixo, sem contornar bloqueio, sem login de terceiros e parando em qualquer bloqueio ou captcha?
 3. Uso próprio (só as lotéricas do dono) e venda do sistema a outras lotéricas têm riscos diferentes?
-4. Há restrição contratual para a lotérica permissionária (contrato com a CAIXA, normas do Marketplace de Bolões)
-   que se aplique a ferramentas de terceiros que leem a vitrine?
+4. Há restrição contratual para a lotérica permissionária (contrato com a CAIXA, Circulares 1.039/2024 e
+   1.084/2025, termos do Marketplace aceitos no Conexão Parceiros) que se aplique a ferramentas de terceiros que
+   leem a vitrine?
 5. Mostrar dados de lotéricas concorrentes (vendas estimadas, colocação, horários) a quem usa o sistema exige algum
    cuidado (concorrência, LGPD para dados de pessoa jurídica, nome fantasia)?
-6. O que o termo próprio do Loterias Online (quando aparecer) acrescenta?
+6. O que o termo próprio do Loterias Online (`#/termo-de-uso`) acrescenta?
 
 O que já está garantido no sistema e pode ir junto: só leitura (nunca compra, publica nem altera nada); a pergunta
 de idade e o login são feitos por uma pessoa; conta dedicada, nunca a de outra pessoa; o parâmetro cifrado do site
@@ -123,7 +131,7 @@ termo próprio do Loterias Online exigirem algo diferente, a regra muda aqui.
 
 ## 6. Próximos passos desta fase
 
-1. Achar o termo próprio do Loterias Online (tela de criar conta) e levar os dois textos e as perguntas do item 2
-   a um advogado.
-2. Com o parecer liberando: criar a conta dedicada, preparar a sessão e gravar uma abertura real
+1. O dono lê o termo do `#/termo-de-uso` e os do Marketplace no Conexão Parceiros (e, se quiser, leva ao advogado
+   com as perguntas do item 2) e decide se liga.
+2. Ligando: criar a conta dedicada, preparar a sessão (opção 3 do `Radar.bat`) e gravar uma abertura real
    (`pnpm observar-abertura`) para medir o ritmo e a ordem dentro da fila.

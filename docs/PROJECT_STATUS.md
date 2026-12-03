@@ -9,13 +9,14 @@ contra o código e lista o que falta, sem refazer o que já está pronto. Decis�
 [`DECISIONS.md`](DECISIONS.md); regras com status em [`BUSINESS_RULES.md`](BUSINESS_RULES.md); limitações em
 [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md). O detalhe de cada regra implementada continua no `CLAUDE.md`.
 
-## Fase 0 (portão): **coleta real em espera até um parecer jurídico**
+## Fase 0 (portão): **pronto para ligar; a decisão é do dono**
 
 [`collector/FEASIBILITY.md`](collector/FEASIBILITY.md): viável com limites. A lista geral exige login (resolvido
 em 21/11/2026 com conta dedicada, login feito por uma pessoa). Os termos gerais da CAIXA (que o portal linka) foram
 lidos em 02/12/2026: não falam de robôs nem de coleta, mas a cláusula de direitos sobre o conteúdo é ampla; o portal
-não tem `robots.txt`. Falta achar o termo próprio do Loterias Online (cadastro). A coleta real fica desligada até um
-advogado responder às perguntas do item 2 do FEASIBILITY.
+não tem `robots.txt`. Em 03/12/2026: o termo próprio do Loterias Online fica em `#/termo-de-uso` (só abre do Brasil;
+ainda não lido) e a lotérica já aceitou os termos do Marketplace no Conexão Parceiros ao pôr cotas à venda. Ligar a
+coleta real é decisão do dono, na opção 3 do `Radar.bat`; recomendação: ler esses dois termos antes.
 
 ## Módulos
 
@@ -25,9 +26,9 @@ advogado responder às perguntas do item 2 do FEASIBILITY.
 | M2 Minha lotérica | testado | `/minha/boloes`, `/minha/financeiro`, `/minha/conferencia`, `/minha/posicao`, `packages/core/minha`, `packages/core/regras`, `packages/core/conferencia` | G1 aprovação da lotérica por um administrador; G2 franquia sem as cotas do balcão (confirmar); G3 tela de detalhe do bolão |
 | M3 Raio-X de concorrentes | testado | `/`, `/comparar`, `/ranking`, `/ao-vivo`, `/concorrencia`, `/concorrencia/raio`, `/elite`, `/monitoradas`, ficha em `/estatisticas/lotericas/[codigo]`, `packages/core/raio-x` | — (G4 e G5 feitos em 02/12) |
 | M4 Monitoramento e "Vai zerar?" | testado | `/mercado`, `/mercado/vai-zerar`, `/minha/sugestoes`, `packages/core/mercado` (previsão com backtest exibido na tela), alertas em `packages/avisos` | — (G7, G8 e G9 feitos em 02/12) |
-| M5 Estatísticas e filas | testado | `/mercado/filas`, `/estatisticas`, `/mega-da-virada`, ficha da lotérica | G6 ranking OFICIAL da CAIXA nos especiais (fonte desconhecida; hoje é a colocação estimada pelo R$ colocado) |
+| M5 Estatísticas e filas | testado | `/mercado/filas`, `/estatisticas`, `/mega-da-virada`, ficha da lotérica | — (G6 fechado em 03/12: a CAIXA não publica ranking oficial por lotérica; fica a colocação estimada) |
 | M6 Mídias e site | testado | `apps/web/lib/artes.ts`, `/minha/midias`, `/minha/site`, `app/(site)/[slug]` | Artes saem sob demanda (sempre com o último resultado); aviso "arte pronta" depois do sorteio é opcional |
-| M7 Apoio | testado | `/calendario`, `/simulador`, `/notificacoes`, `/equipe`, `/planos` | Taxa de 35% do simulador a conferir no manual de produtos vigente |
+| M7 Apoio | testado | `/calendario`, `/simulador`, `/notificacoes`, `/equipe`, `/planos` | — (tarifa "até 35%" confirmada em 03/12) |
 | Fora do escopo do prompt (gestão da loja) | testado | `/gestao/*` | Já tinha sido pedido antes; fica como está |
 | Segurança | testado | `apps/web/lib/contas`, `middleware.ts`, auditoria (migração 0027), aprovação de lotérica | — (G1, G11 e G11b feitos em 02/12) |
 | Testes | testado | 631 testes (vitest) + e2e com Playwright; integração com Postgres; CI sobe os dois compose e roda o e2e ([`TEST_REPORT.md`](TEST_REPORT.md)) | — |
@@ -42,7 +43,7 @@ advogado responder às perguntas do item 2 do FEASIBILITY.
 | G3 | ✅ 02/12 — Detalhe do bolão (`/minha/boloes?bolao=`) | Tela | Feito ("cota reservada" segue PENDENTE: não aparece na vitrine) |
 | G4 | ✅ 02/12 — Mudança de padrão do concorrente (página da lotérica + alerta semanal para quem monitora) | Regra nova + alerta | Feito |
 | G5 | ✅ 02/12 — Concorrentes por distância (`/concorrencia/raio`): a conta informa a localização (coordenadas ou link do Maps); sem serviço externo, porque a vitrine não traz endereço para geocodificar | Dados | Feito |
-| G6 | Ficha: tempo para esgotar **já existia** (`velocidade.minutosParaEsgotar`); ranking oficial dos especiais segue sem fonte | Fonte | Ranking oficial: **sim** (onde a CAIXA publica?) |
+| G6 | ✅ 03/12 — Tempo para esgotar já existia; a CAIXA **não publica** ranking oficial de lotéricas nos especiais (procurado em 03/12/2026: só listas de ganhadores e números agregados), então a ficha mantém a colocação estimada pelo R$ colocado, marcada como estimativa | Fonte | Fechado |
 | G7 | ✅ 02/12 — "Pode zerar" só com a previsão mantida 45 min e nas 6 h finais (os dois alertas) | Ajuste de alerta | Feito |
 | G8 | ✅ 02/12 — Limiares em `RADAR_LIMITES_ZERAR`, explicados na tela | Configuração | Feito |
 | G9 | ✅ 02/12 — Prêmio do próximo concurso informado no Panorama até o oficial sair | Tela + dado | Feito |
@@ -64,13 +65,14 @@ advogado responder às perguntas do item 2 do FEASIBILITY.
 
 ## Última tarefa concluída
 
-02/12/2026 ("faça tudo"): G1, G2, G3, G4, G5, G7, G8, G9, G11, G11b, G12, G13 e G15, cada um com teste e commit.
-O tempo para esgotar (G6) já existia. Os 4 workflows ficaram verdes.
+03/12/2026: o dono não achou o termo do cadastro; a busca achou o endereço (`#/termo-de-uso`) e o termo do
+Marketplace no Conexão Parceiros; G6 fechado (sem ranking oficial); tarifa "até 35%" confirmada. Antes, em 02/12,
+G1 a G15 com teste e commit. Os 4 workflows verdes, inclusive o e2e contra o kit do computador.
 
 ## Próxima tarefa
 
-1. **Gabriel**: achar o termo próprio do Loterias Online (tela de criar conta) e levar os termos e as perguntas do
-   FEASIBILITY (item 2) a um advogado. Com o parecer, decidir se a coleta real liga.
-2. **Gabriel**: dizer onde a CAIXA publica o ranking oficial dos concursos especiais (G6), se publica.
-3. Com os termos liberando: conta dedicada, sessão (`Radar.bat` opção 3 ou `preparar-sessao-vnc.sh`), 1ª abertura
-   gravada (`pnpm observar-abertura`) e 7 dias de coleta para os critérios do MVP.
+1. **Gabriel**: instalar o kit (`radar-no-computador.zip`, Docker Desktop, dois cliques no `Radar.bat`) e dizer o
+   que apareceu (1º teste num Windows de verdade).
+2. **Gabriel**: ler `#/termo-de-uso` (do Brasil) e os termos do Marketplace no Conexão Parceiros; decidir se liga.
+3. Ligando: conta dedicada, sessão (`Radar.bat` opção 3), 1ª abertura gravada (`pnpm observar-abertura`) e 7 dias
+   de coleta para os critérios do MVP.

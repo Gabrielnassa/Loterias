@@ -1,11 +1,12 @@
 # Limitações conhecidas
 
-Atualizado em 02/12/2026.
+Atualizado em 03/12/2026.
 
 ## Dados
 
 - **Sem coleta real até agora.** Tudo o que aparece vem da simulação, e o painel avisa "dados simulados". A coleta
-  real espera um parecer jurídico sobre os termos da CAIXA (`collector/FEASIBILITY.md`, item 2).
+  real liga quando o dono fizer a sessão (opção 3 do `Radar.bat`); recomendação de ler antes os termos que faltam
+  (`collector/FEASIBILITY.md`).
 - A lista geral da vitrine exige login. Sem a conta dedicada, não há colocação na vitrine, só os bolões das
   lotéricas informadas.
 - Fora do Brasil, a CAIXA recusa tudo (portal e resultados): o sistema precisa rodar no Brasil.
@@ -22,8 +23,8 @@ Atualizado em 02/12/2026.
 
 - Concorrentes por distância dependem da localização que a conta informa (a vitrine não traz endereço); a distância é em
   linha reta, não pelo trajeto.
-- O ranking oficial da CAIXA nos concursos especiais não tem fonte conhecida. A ficha mostra a colocação estimada
-  pelo R$ colocado.
+- A CAIXA não publica ranking oficial de lotéricas nos concursos especiais (procurado em 03/12/2026). A ficha mostra
+  a colocação estimada pelo R$ colocado.
 - Titularidade da lotérica: um administrador aprova à mão (`/admin/lotericas`); o sistema não confere sozinho
   com a CAIXA. Sem administrador configurado (uso próprio), não há aprovação.
 - Artes saem sob demanda, não são publicadas sozinhas nas redes (a postagem automática exige app aprovado na Meta).

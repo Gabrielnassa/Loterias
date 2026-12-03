@@ -339,3 +339,15 @@ Lidos (do Brasil, num navegador comum) os termos gerais do site da CAIXA, que o 
 (última atualização 13/09/2016): nada sobre robôs ou coleta; cláusula ampla de direitos sobre o conteúdo ("uso não
 autorizado poderá gerar penalidades"); `#/termos-de-uso` é só a pergunta de idade; sem `robots.txt` (404). Coleta
 real em espera até parecer de advogado; perguntas no FEASIBILITY, item 2. Falta o termo próprio do cadastro.
+
+## Sessão 15 (03/12/2026) — termo não achado, "faça tudo"
+
+O Gabriel não achou o termo na tela de criar conta. A busca achou o endereço do termo próprio do Loterias Online,
+`#/termo-de-uso` (no singular; o `#/termos-de-uso` é a pergunta de idade). Daqui o portal responde 403 (fora do
+Brasil), então ele precisa abrir do Brasil. Achado também: pelas Circulares CAIXA 1.039/2024 e 1.084/2025, a lotérica
+aceita os termos do Marketplace no Conexão Parceiros ao pôr cotas à venda. FEASIBILITY: ligar a coleta real é decisão
+do dono (pronto na opção 3 do `Radar.bat`), com a recomendação de ler os dois termos antes. G6 fechado: a CAIXA não
+publica ranking oficial de lotéricas nos especiais. Tarifa "até 35%" confirmada. Workflows verdes em 29de87e
+(inclusive o e2e contra o kit).
+
+Próximo: o Gabriel instalar o kit no Windows e contar o que apareceu; ler os termos e decidir se liga a coleta.

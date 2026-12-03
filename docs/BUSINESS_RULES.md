@@ -71,5 +71,5 @@ Onde cada regra está no código: tabela "Como está implementado" do `CLAUDE.md
 
 | Regra | Status | Fonte | Código |
 | --- | --- | --- | --- |
-| Taxa de serviço de 35% sobre a cota | INFERIDA (conferir no manual de produtos vigente da CAIXA) | Prompt v2 | `core/simulador/bolao.ts` |
+| Taxa de serviço de 35% sobre a cota | CONFIRMADA como teto ("até 35%", CAIXA; 03/12/2026). O simulador usa o teto; a tarifa real de cada bolão vem da vitrine | Prompt v2, CAIXA | `core/simulador/bolao.ts` |
 | Cota mínima, cotas e bolão mínimos e máximos por loteria; até 10 jogos por recibo | CONFIRMADA | Páginas oficiais (21/11/2026) | `LIMITES_BOLAO` |
