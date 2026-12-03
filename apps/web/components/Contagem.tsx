@@ -7,15 +7,19 @@ function partes(ms: number) {
   return { d: Math.floor(s / 86_400), h: Math.floor((s % 86_400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 }
 
-/** Contagem regressiva até `alvo` (ISO). `alertaEm`: ms antes do alvo em que fica em destaque. */
-export function Contagem({ alvo, rotulo, alertaEm }: { alvo: string; rotulo?: string; alertaEm?: number }) {
+/**
+ * Contagem regressiva até `alvo` (ISO). `alertaEm`: ms antes do alvo em que fica em destaque. `agora` (ISO):
+ * o instante da tela (servidor ou relógio da demonstração); a contagem anda a partir dele, não do relógio do aparelho.
+ */
+export function Contagem({ alvo, rotulo, alertaEm, agora: referencia }: { alvo: string; rotulo?: string; alertaEm?: number; agora?: string }) {
   const t = new Date(alvo).getTime();
   const [agora, setAgora] = useState<number | null>(null);
   useEffect(() => {
-    setAgora(Date.now());
-    const id = setInterval(() => setAgora(Date.now()), 1000);
+    const desvio = referencia ? new Date(referencia).getTime() - Date.now() : 0;
+    setAgora(Date.now() + desvio);
+    const id = setInterval(() => setAgora(Date.now() + desvio), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [referencia]);
   if (agora === null) return <span className="visor text-2xl font-semibold">—</span>;
   const falta = t - agora;
   const p = partes(falta);

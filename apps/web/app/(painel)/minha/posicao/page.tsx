@@ -61,7 +61,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
             Próxima abertura: {DIAS_SEMANA[dowProxima - 1]} {fmtDataCurta(d.proxima.t0)} às {fmtHora(d.proxima.t0).slice(0, 5)}
           </h2>
           <span className="text-sm">
-            {d.proxima.emAndamento ? 'em andamento' : <Contagem alvo={d.proxima.t0.toISOString()} rotulo="faltam" />}
+            {d.proxima.emAndamento ? 'em andamento' : <Contagem alvo={d.proxima.t0.toISOString()} rotulo="faltam" agora={fonteDeDados().agora().toISOString()} />}
           </span>
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">

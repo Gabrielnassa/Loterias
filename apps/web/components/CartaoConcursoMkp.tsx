@@ -41,7 +41,10 @@ export function CartaoConcursoMkp({
   linkBolao,
   mostrarEstornados,
   linkEstornados,
+  agora,
 }: {
+  /** Instante da tela (a contagem anda a partir dele; na demonstração é o relógio simulado). */
+  agora?: Date;
   r: ResumoConcursoLoja;
   linhas: readonly LinhaDoCartao[];
   breakEven: BreakEven | null;
@@ -64,15 +67,16 @@ export function CartaoConcursoMkp({
             {m.nome} {r.concurso}
           </h3>
           <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400">
-            {r.sorteioEm ? `sorteio ${fmtDataCurta(r.sorteioEm)} às ${fmtHoraMin(r.sorteioEm)}` : 'sorteio sem data'}
-            {r.emAberto && r.fechaEm ? ` · fecha às ${fmtHoraMin(r.fechaEm)}` : ''}
+            {[r.sorteioEm ? `sorteio ${fmtDataCurta(r.sorteioEm)} às ${fmtHoraMin(r.sorteioEm)}` : null, r.emAberto && r.fechaEm ? `fecha ${fmtDataCurta(r.fechaEm)} às ${fmtHoraMin(r.fechaEm)}` : null]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
         <div className="text-right">
           {r.emAberto && r.fechaEm ? (
             <p className="leading-none [&_.visor]:!text-[18px]">
               <span className="mr-1.5 text-[12px] text-zinc-500 dark:text-zinc-400">fecha em</span>
-              <Contagem alvo={r.fechaEm.toISOString()} alertaEm={30 * 60_000} />
+              <Contagem alvo={r.fechaEm.toISOString()} alertaEm={30 * 60_000} {...(agora ? { agora: agora.toISOString() } : {})} />
             </p>
           ) : (
             <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400">{r.emAberto ? 'à venda' : 'encerrado'}</p>

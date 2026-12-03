@@ -36,7 +36,8 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
     baixa: ['pouca visibilidade', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'],
   };
   const total = d.linhas.filter((l) => !l.estornado);
-  const hojeSP = diaSP(fonteDeDados().agora());
+  const agoraTela = fonteDeDados().agora();
+  const hojeSP = diaSP(agoraTela);
   const deHoje = total.filter((l) => diaSP(l.entradaEm) === hojeSP);
   const porConcurso = sp.visao === 'concurso';
   const mostrarEstornados = sp.estornados === '1';
@@ -166,6 +167,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
               <CartaoConcursoMkp
                 key={r.chave}
                 r={r}
+                agora={agoraTela}
                 linhas={d.linhas.filter((l) => l.modalidade === r.modalidade && l.concurso === r.concurso)}
                 breakEven={d.breakEven.find((b) => b.modalidade === r.modalidade && b.concurso === r.concurso)?.breakEven ?? null}
                 chance={(id) => extras.porBolao.get(id)?.chance ?? null}

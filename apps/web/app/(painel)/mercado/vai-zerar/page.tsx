@@ -54,7 +54,7 @@ export default async function VaiZerar() {
                       <p className="text-xs text-zinc-500">
                         fecha {fmtDataCurta(c.fechaEm)} às {fmtHora(c.fechaEm).slice(0, 5)} ·{' '}
                         <span className="[&>span]:!text-xs [&_span]:!text-xs">
-                          <Contagem alvo={c.fechaEm.toISOString()} rotulo="faltam" />
+                          <Contagem alvo={c.fechaEm.toISOString()} rotulo="faltam" agora={r.agora.toISOString()} />
                         </span>
                       </p>
                     ) : null}

@@ -61,7 +61,7 @@ export default async function EstatisticasLoterias({ searchParams }: { searchPar
                       </details>
                     ) : null}
                   </td>
-                  <td className="whitespace-nowrap text-right text-xs [&_.visor]:text-sm">{l.fechaEm && l.fechaEm.getTime() > d.em.getTime() ? <Contagem alvo={l.fechaEm.toISOString()} /> : ''}</td>
+                  <td className="whitespace-nowrap text-right text-xs [&_.visor]:text-sm">{l.fechaEm && l.fechaEm.getTime() > d.em.getTime() ? <Contagem alvo={l.fechaEm.toISOString()} agora={d.em.toISOString()} /> : ''}</td>
                   <td className="text-right">{fmtInt(l.boloes)}</td><td className="text-right">{fmtInt(l.cotas)}</td>
                   <td className="text-right">{fmtMoeda(l.valorInserido)}</td><td className="text-right">{fmtMoeda(l.valorAVenda)}</td><td className="text-right">{fmtInt(l.lotericas)}</td><td className="text-right">{fmtInt(l.lotericasNoCiclo)}</td><td className="text-right">{fmtInt(l.esgotados)}</td>
                 </tr>

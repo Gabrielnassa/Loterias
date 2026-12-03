@@ -249,8 +249,10 @@ async function boloesMkpPelaVitrine(fonte: FonteDadosRaioX, loterica: MinhaLoter
     const atuais = new Map(vitrineAgora(todos, t).map((a) => [a.bolao.id, a.colocacao]));
     for (const b of todos) {
       if (b.loterica.codigoCaixa !== loterica.codigoCaixa || b.entrouEm > t) continue;
-      const disp = disponiveisEm(b, t) ?? b.disponiveisNaEntrada;
-      const minha: BolaoMinha = { id: b.id, modalidade: b.modalidade, concurso: b.concurso, inseridoEm: new Date(b.entrouEm), diaSorteio: null, cotasTotal: b.cotasTotal, cotasDigitais: b.cotasTotal, cotasDisponiveis: disp, valorCotaBase: b.valorCotaBase, sobraFinal: null, estornado: false };
+      // concurso que já fechou (fica na lista por algumas horas): o que restava no fechamento vira sobra
+      const fechou = c.fechaEm !== null && c.fechaEm.getTime() <= t;
+      const disp = disponiveisEm(b, fechou ? c.fechaEm!.getTime() : t) ?? b.disponiveisNaEntrada;
+      const minha: BolaoMinha = { id: b.id, modalidade: b.modalidade, concurso: b.concurso, inseridoEm: new Date(b.entrouEm), diaSorteio: null, cotasTotal: b.cotasTotal, cotasDigitais: b.cotasTotal, cotasDisponiveis: disp, valorCotaBase: b.valorCotaBase, sobraFinal: fechou ? disp : null, estornado: false };
       minhas.push(minha);
       const f = financeiroDoBolao(minha);
       linhas.push({
@@ -260,11 +262,11 @@ async function boloesMkpPelaVitrine(fonte: FonteDadosRaioX, loterica: MinhaLoter
         concurso: b.concurso,
         entradaEm: new Date(b.entrouEm),
         formato: formatarCodigoBolao({ jogos: b.jogos, dezenas: b.dezenas, cotas: b.cotasTotal }),
-        status: disp > 0 ? 'a_venda' : 'esgotado',
+        status: disp === 0 ? 'esgotado' : fechou ? 'encerrado' : 'a_venda',
         estornado: false,
         cotasTotal: b.cotasTotal,
         cotasDigitais: b.cotasTotal,
-        disponiveis: disp,
+        disponiveis: fechou ? 0 : disp,
         vendidasInternet: f.vendidasInternet,
         vendidasBalcao: f.vendidasBalcao,
         valorCota: b.valorCotaBase,

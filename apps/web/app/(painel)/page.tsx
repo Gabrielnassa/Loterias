@@ -80,7 +80,7 @@ export default async function Inicio() {
                   ao vivo
                 </Link>
               ) : (
-                <Contagem alvo={p.abertura.t0.toISOString()} alertaEm={2 * 60_000} />
+                <Contagem alvo={p.abertura.t0.toISOString()} alertaEm={2 * 60_000} agora={p.agora.toISOString()} />
               )}
             </div>
           </div>
