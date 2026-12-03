@@ -25,7 +25,6 @@ import {
   linkComoChegar,
   linkWhatsapp,
   MODALIDADES,
-  noDiaSP,
   openingHoursSchema,
   textoHorarios,
   type ModalidadeSlug,
@@ -209,11 +208,13 @@ export default async function SitePublico({ params, searchParams }: Props) {
           {especial ? (
             <div className="site-cartao flex flex-wrap items-center justify-between gap-3 p-4" style={{ borderColor: 'var(--s-destaque)' }}>
               <div>
-                <div className="font-semibold">{especial.nome}: sorteio em 31/12</div>
+                <div className="font-semibold">
+                  {especial.nome}: sorteio em {especial.quando}
+                </div>
                 <div className="site-suave text-sm">Garanta a sua cota antes que acabe.</div>
               </div>
               <div className="[&_.visor]:!text-xl">
-                <Contagem alvo={noDiaSP(especial.dia, 20, 0).toISOString()} />
+                <Contagem alvo={especial.sorteioEm.toISOString()} />
               </div>
               <a className="site-botao" href={`/${slug}?loteria=mega-sena#boloes`}>
                 Ver bolões da Mega

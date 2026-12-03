@@ -1,3 +1,4 @@
+import { AvisoNotificacoes } from '@/components/AvisoNotificacoes';
 import Link from 'next/link';
 import { diaSP } from '@radar/core';
 import { BuscaLoterica } from '@/components/BuscaLoterica';
@@ -85,6 +86,7 @@ export default async function Inicio() {
           </div>
         </div>
       </header>
+      {ctx ? <AvisoNotificacoes /> : null}
 
       {/* a sua lotérica hoje */}
       {h ? (

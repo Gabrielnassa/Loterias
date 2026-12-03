@@ -1,14 +1,18 @@
 import Link from 'next/link';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { DIAS_SEMANA, fmtDataCurta, fmtHora, NOME_MODALIDADE } from '@/lib/formato';
-import { calendarioDoMes, diaSP, MODALIDADES, proximosSorteios, sorteiosNumerados } from '@radar/core';
+import { calendarioDoMes, diaSP, feriadoSemSorteio, MODALIDADES, proximosSorteios, resumoDoMes, sorteiosNumerados } from '@radar/core';
 import { CompartilharArte } from '@/components/CompartilharArte';
+import { Kpi } from '@/components/Kpi';
+import { textoSobreCor } from '@/lib/cor';
 import { referenciasConcursos } from '@/lib/calendario';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Calendário de sorteios' };
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const LETRA_DIA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+const diaDaSemana = (dia: string) => DIAS_SEMANA[(new Date(`${dia}T15:00:00Z`).getUTCDay() + 6) % 7]!;
 
 export default async function Calendario({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -21,22 +25,49 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const ano = m ? Number(m[1]) : anoH;
   const mes = m ? Number(m[2]) : mesH;
   const dias = calendarioDoMes(ano, mes);
+  const resumo = resumoDoMes(ano, mes, hoje, refs);
   const vazios = dias[0]!.diaSemana - 1;
   const mesStr = (a: number, x: number) => `${x < 1 ? a - 1 : x > 12 ? a + 1 : a}-${String(((x + 11) % 12) + 1).padStart(2, '0')}`;
+  const proxEspecial = resumo.especiais.find((e) => e.dia >= hoje) ?? null;
+  const hojeNoMes = semana[0]!.sorteios;
+  const tiposEspeciais = [...new Set(resumo.especiais.map((e) => `${NOME_MODALIDADE[e.modalidade]}${e.destaque === 'Mega da Virada' ? ' (Virada)' : ` final ${e.destaque.match(/final (\d)/)?.[1] ?? ''}`}`))];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Calendário de sorteios</h1>
-          <p className="text-sm text-zinc-500">Sorteios a partir das 21h (domingo, 11h); bolões do concurso seguinte abrem 45 min depois. Referência: confira feriados e especiais no calendário oficial.</p>
+          <p className="text-sm text-zinc-500">
+            Sorteios a partir das 21h (domingo, 11h); bolões do concurso seguinte abrem 45 min depois. Feriados, especiais e a Virada seguem o cronograma da CAIXA.
+          </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes - 1)}`}>‹</Link>
-          <span className="w-36 text-center font-medium capitalize">{MESES[mes - 1]} {ano}</span>
-          <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes + 1)}`}>›</Link>
-          <a className="botao" href={`/api/calendario?mes=${ano}-${String(mes).padStart(2, '0')}`}>JSON</a>
+          <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes - 1)}`} aria-label="Mês anterior">
+            ‹
+          </Link>
+          <span className="w-36 text-center font-medium capitalize">
+            {MESES[mes - 1]} {ano}
+          </span>
+          <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes + 1)}`} aria-label="Próximo mês">
+            ›
+          </Link>
+          <a className="botao" href={`/api/calendario?mes=${ano}-${String(mes).padStart(2, '0')}`}>
+            JSON
+          </a>
         </div>
       </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi rotulo="Sorteios no mês" valor={resumo.sorteios} detalhe={`${resumo.diasComSorteio} dias com sorteio`} />
+        <Kpi rotulo="Concursos especiais" valor={resumo.especiais.length} detalhe={tiposEspeciais.join(' · ') || 'nenhum neste mês'} />
+        <Kpi
+          rotulo="Próximo especial"
+          valor={proxEspecial ? `${NOME_MODALIDADE[proxEspecial.modalidade]} ${proxEspecial.numero ?? ''}` : '—'}
+          detalhe={proxEspecial ? `${diaDaSemana(proxEspecial.dia).toLowerCase()} ${fmtDataCurta(proxEspecial.dia)} · ${proxEspecial.destaque}` : 'sem especial até o fim do mês'}
+          destaque={Boolean(proxEspecial)}
+        />
+        <Kpi rotulo="Sorteios hoje" valor={hojeNoMes.length} detalhe={hojeNoMes.length ? hojeNoMes.map((s) => NOME_MODALIDADE[s.modalidade]).join(' · ') : 'sem sorteio hoje'} />
+      </div>
+
       <section className="cartao space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Próximos 7 dias</h2>
@@ -49,48 +80,139 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
         </div>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {semana.map((d) => (
-            <li key={d.dia} className="rounded-md border border-zinc-200 p-2 text-sm dark:border-zinc-800">
+            <li key={d.dia} className={`rounded-md border p-2 text-sm ${d.dia === hoje ? 'border-sky-600/50 dark:border-sky-400/50' : 'border-zinc-200 dark:border-zinc-800'}`}>
               <div className="font-semibold">
-                {DIAS_SEMANA[new Date(`${d.dia}T15:00:00Z`).getUTCDay() === 0 ? 6 : new Date(`${d.dia}T15:00:00Z`).getUTCDay() - 1]} {fmtDataCurta(d.dia)}
-                {d.dia === hoje ? <span className="ml-1 text-xs text-zinc-500">hoje</span> : null}
+                {diaDaSemana(d.dia)} {fmtDataCurta(d.dia)}
+                {d.dia === hoje ? <span className="ml-1 text-xs font-normal text-sky-700 dark:text-sky-300">hoje</span> : null}
+                {d.sorteios[0] ? <span className="ml-1 text-xs font-normal text-zinc-500">· {fmtHora(d.sorteios[0].sorteioEm).slice(0, 2)}h</span> : null}
               </div>
               {d.sorteios.length ? (
                 d.sorteios.map((s) => (
                   <div key={s.modalidade} className={`flex items-center gap-1.5 ${s.destaque ? 'font-semibold' : ''}`}>
                     <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: MODALIDADES[s.modalidade].cor }} />
                     {NOME_MODALIDADE[s.modalidade]} {s.numero ?? ''}
-                    {s.destaque ? <span className="rounded bg-amber-100 px-1 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">{s.destaque}</span> : null}
+                    {s.destaque ? <span className="rounded bg-amber-100 px-1 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">{s.especial ?? s.destaque.replace(' (prêmio reforçado)', '')}</span> : null}
                   </div>
                 ))
               ) : (
-                <div className="text-zinc-500">sem sorteio</div>
+                <div className="text-zinc-500">{feriadoSemSorteio(d.dia) ? `feriado (${feriadoSemSorteio(d.dia)}): sem sorteio` : 'sem sorteio'}</div>
               )}
             </li>
           ))}
         </ul>
-        <p className="text-xs text-zinc-500">
-          Número do concurso projetado pela tabela de dias a partir do último concurso conhecido (feriados podem deslocar). Mega-Sena de final 0 ou 5 tem prêmio reforçado.
-        </p>
       </section>
-      <div className="grid grid-cols-7 gap-1 text-xs">
-        {DIAS_SEMANA.map((d) => <div key={d} className="rotulo px-1">{d}</div>)}
-        {Array.from({ length: vazios }, (_, i) => <div key={`v${i}`} />)}
-        {dias.map((d) => (
-          <div key={d.dia} className={`cartao min-h-24 space-y-1 p-1.5 ${d.dia === hoje ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}>
-            <div className="font-semibold">{Number(d.dia.slice(8))}</div>
-            {sorteiosNumerados(d.dia, refs).map((s) => (
-              <div key={s.modalidade} className="flex items-center gap-1" title={`${NOME_MODALIDADE[s.modalidade]} ${s.numero ?? ''} · sorteio ${fmtHora(s.sorteioEm).slice(0, 5)} · bolões abrem ${fmtHora(s.aberturaEm).slice(0, 5)}${s.destaque ? ` · ${s.destaque}` : ''}`}>
-                <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: MODALIDADES[s.modalidade].cor }} />
-                <span className={s.destaque ? 'font-semibold' : ''}>
-                  {s.especial ?? NOME_MODALIDADE[s.modalidade]}
-                  {s.destaque && !s.especial ? ` ${s.numero}` : ''}
+
+      <section className="cartao space-y-3">
+        <div>
+          <h2 className="font-semibold">Quando cada loteria sorteia</h2>
+          <p className="text-xs text-zinc-500">Dias da semana (horário de Brasília) e o próximo concurso a partir de hoje.</p>
+        </div>
+        <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          {resumo.loterias.map((l) => {
+            const mod = MODALIDADES[l.modalidade];
+            return (
+              <li key={l.modalidade} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-zinc-100 pb-2.5 last:border-0 dark:border-zinc-800">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <span className="inline-block size-2.5 shrink-0 rounded-full" style={{ background: mod.cor }} />
+                    {mod.nome}
+                  </div>
+                  <div className="text-xs text-zinc-500">
+                    {l.proximo ? (
+                      <>
+                        próximo: <span className="font-medium text-zinc-700 tabular-nums dark:text-zinc-300">{l.proximo.numero ?? '—'}</span> ·{' '}
+                        {l.proximo.dia === hoje ? 'hoje' : `${diaDaSemana(l.proximo.dia).toLowerCase()} ${fmtDataCurta(l.proximo.dia)}`}
+                        {l.proximo.destaque ? <span className="ml-1 text-amber-800 dark:text-amber-300">· {l.proximo.destaque.replace(' (prêmio reforçado)', ', prêmio reforçado')}</span> : null}
+                      </>
+                    ) : (
+                      'sem sorteio nos próximos 60 dias'
+                    )}
+                  </div>
+                </div>
+                <span className="flex shrink-0 gap-0.5 sm:gap-1" aria-label={`Sorteia: ${l.diasSemana.map((d) => DIAS_SEMANA[d - 1]).join(', ')}`}>
+                  {LETRA_DIA.map((letra, i) => {
+                    const sorteia = l.diasSemana.includes(i + 1);
+                    return (
+                      <span
+                        key={i}
+                        aria-hidden
+                        className={`grid size-5 place-items-center rounded text-[10.5px] font-semibold sm:size-6 sm:text-[11px] ${sorteia ? '' : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'}`}
+                        style={sorteia ? { background: mod.cor, color: textoSobreCor(mod.cor) } : undefined}
+                      >
+                        {letra}
+                      </span>
+                    );
+                  })}
                 </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold capitalize">
+          {MESES[mes - 1]} {ano}
+        </h2>
+        <div className="grid grid-cols-7 gap-1 text-xs">
+          {DIAS_SEMANA.map((d) => (
+            <div key={d} className="rotulo px-1">
+              {d}
+            </div>
+          ))}
+          {Array.from({ length: vazios }, (_, i) => (
+            <div key={`v${i}`} />
+          ))}
+          {dias.map((d) => {
+            const feriado = feriadoSemSorteio(d.dia);
+            return (
+              <div key={d.dia} className={`cartao min-h-24 space-y-1 p-1.5 ${d.dia === hoje ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''} ${feriado ? 'bg-zinc-50 dark:bg-zinc-900/60' : ''}`}>
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="font-semibold">{Number(d.dia.slice(8))}</span>
+                  {feriado ? <span className="truncate text-[10.5px] text-zinc-500">feriado</span> : null}
+                </div>
+                {sorteiosNumerados(d.dia, refs).map((s) => (
+                  <div key={s.modalidade} className="flex items-start gap-1" title={`${NOME_MODALIDADE[s.modalidade]} ${s.numero ?? ''} · sorteio ${fmtHora(s.sorteioEm).slice(0, 5)} · bolões abrem ${fmtHora(s.aberturaEm).slice(0, 5)}${s.destaque ? ` · ${s.destaque}` : ''}`}>
+                    <span className="mt-[5px] inline-block size-2 shrink-0 rounded-full" style={{ background: MODALIDADES[s.modalidade].cor }} />
+                    <span className={`min-w-0 leading-snug break-words ${s.destaque ? 'font-semibold' : ''}`}>
+                      {s.especial ?? NOME_MODALIDADE[s.modalidade]}
+                      {s.destaque ? ` ${s.numero ?? ''}` : ''}
+                    </span>
+                  </div>
+                ))}
+                {d.avisos
+                  .filter((a) => !a.startsWith('Feriado'))
+                  .map((a) => (
+                    <div key={a} className="text-amber-700 dark:text-amber-400">
+                      {a}
+                    </div>
+                  ))}
               </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {resumo.avisos.length ? (
+        <section className="cartao space-y-2">
+          <h2 className="font-semibold">Avisos do mês</h2>
+          <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+            {resumo.avisos.map((a) => (
+              <li key={`${a.dia}${a.texto}`} className="flex gap-3 py-1.5">
+                <span className="w-24 shrink-0 font-medium tabular-nums">
+                  {fmtDataCurta(a.dia)} <span className="font-normal text-zinc-500">{diaDaSemana(a.dia).toLowerCase()}</span>
+                </span>
+                <span>{a.texto}</span>
+              </li>
             ))}
-            {d.avisos.map((a) => <div key={a} className="text-amber-700 dark:text-amber-400">{a}</div>)}
-          </div>
-        ))}
-      </div>
+          </ul>
+        </section>
+      ) : null}
+
+      <p className="text-xs text-zinc-500">
+        Número do concurso projetado pelos dias de sorteio a partir do último concurso conhecido; concursos extras da CAIXA podem deslocar. Prêmio reforçado pelas regras da CAIXA: Mega-Sena de final 0 ou 5,
+        Lotofácil de final 0 e Quina de final 5. As apostas das loterias encerram 1 h antes do sorteio; o cronograma mensal da CAIXA é a referência final.
+      </p>
     </div>
   );
 }

@@ -382,3 +382,17 @@ internet/balcão/sobra com a marca do empate, melhor colocação em cidade/UF/Br
 aberto, cada bolão com a chance de esgotar e o selo esgotado/sobrou; estornados fora das contas e escondidos
 (`&estornados=1` mostra).
 
+### Sessão 15, telas internas do concorrente (03/12/2026)
+
+O Gabriel mandou 175 telas internas do concorrente (ficam só no scratchpad da sessão, nunca no git). Achado mais
+importante: o cronograma de dezembro de 2026 mudou a Mega da Virada (concurso 3.100 em 01/01/2027 às 11h, apostas até
+22h de 31/12, vendas exclusivas desde 16/12), não há sorteio aos sábados (a Lotofácil também passou a domingo) e
+20/11 e 25/12 não têm sorteio; confirmado em notícias e no JSON oficial guardado (a Quina pulou de 7.172 em 19/11
+para 7.173 em 29/11). Feito: `calendario/virada.ts`, feriados, Lotofácil sem sábado, especiais da Lotofácil (final 0)
+e da Quina (final 5), referências de 01-02/12 (os números de 03/12 e os 6 especiais de dezembro batem com os
+oficiais) e a tela do Calendário com KPIs do mês, "quando cada loteria sorteia" e avisos do mês. A faixa do topo, o
+Início, o site, a arte da Virada e a Virada simulada passaram a usar a data certa.
+
+Próximo (da comparação): vídeo do resultado (animação no navegador), aviso de notificações no Início, alerta "pode
+zerar" com o acerto passado ("acertou X de Y"), galeria de premiados/"Saiu aqui!" com link por prêmio.
+

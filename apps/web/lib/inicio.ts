@@ -1,4 +1,4 @@
-import { diaSP, franquiaDisponivel, franquiaUsada, proximaAbertura, resumoDaLojaNaVitrine, sorteiosDoDia, type ModalidadeSlug } from '@radar/core';
+import { diasAteAVirada, diaSP, franquiaDisponivel, franquiaUsada, proximaAbertura, proximaVirada, quandoEhAVirada, resumoDaLojaNaVitrine, sorteiosDoDia, type ModalidadeSlug } from '@radar/core';
 import type { FonteDadosRaioX, MinhaLotericaRef } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { fonteMercado, monitoramento } from './mercado';
@@ -108,15 +108,12 @@ export function checklistDoSite(site: ConfigSite | null) {
   return { site, itens, feitos: itens.filter(([, ok]) => ok).length };
 }
 
-/** Próximo concurso especial (Mega da Virada, 31/12 às 20h). Só aparece nos últimos 60 dias. */
-export function proximoEspecial(agora: Date): { nome: string; dia: string; dias: number; href: string } | null {
-  const hoje = diaSP(agora);
-  const ano = Number(hoje.slice(0, 4));
-  const dia = `${ano}-12-31`;
-  const ms = Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`);
-  const dias = Math.round(ms / 86_400_000);
+/** Próximo concurso especial (a Mega da Virada, pelo cronograma: a de 2026 é em 01/01 às 11h). Só nos últimos 60 dias. */
+export function proximoEspecial(agora: Date): { nome: string; dia: string; dias: number; href: string; sorteioEm: Date; quando: string } | null {
+  const v = proximaVirada(agora);
+  const dias = diasAteAVirada(v, diaSP(agora));
   if (dias < 0 || dias > 60) return null;
-  return { nome: 'Mega da Virada', dia, dias, href: '/mega-da-virada' };
+  return { nome: 'Mega da Virada', dia: diaSP(v.sorteioEm), dias, href: '/mega-da-virada', sorteioEm: v.sorteioEm, quando: quandoEhAVirada(v) };
 }
 
 export interface ProximoPremio {

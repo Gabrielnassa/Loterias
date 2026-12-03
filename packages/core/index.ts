@@ -93,3 +93,5 @@ export * from './loteca/marcacao';
 export * from './calendario/sorteios';
 export * from './apresentacao/dia';
 export * from './calendario/especiais';
+export * from './calendario/virada';
+export * from './calendario/mes';

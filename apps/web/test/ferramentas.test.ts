@@ -10,7 +10,10 @@ describe('calendário, simulador de bolões e Loteca (web)', () => {
   it('calendário do mês pela API', async () => {
     const j = await (await getCalendario(req('/api/calendario?mes=2026-12'))).json();
     expect(j.dados.dias).toHaveLength(31);
-    expect(j.dados.dias[30].sorteios.some((s: { especial?: string }) => s.especial === 'Mega da Virada')).toBe(true);
+    // Natal sem sorteio; a Virada de 2026 sorteia em 01/01/2027 às 11h
+    expect(j.dados.dias[24].sorteios).toEqual([]);
+    const jan = await (await getCalendario(req('/api/calendario?mes=2027-01'))).json();
+    expect(jan.dados.dias[0].sorteios.some((s: { especial?: string }) => s.especial === 'Mega da Virada')).toBe(true);
   });
   it('simulador pela API com os limites oficiais', async () => {
     const j = await (await getSimulador(req('/api/simulador?modalidade=dupla-sena&numeros=9&jogos=1&cotas=50&franquia=8000'))).json();

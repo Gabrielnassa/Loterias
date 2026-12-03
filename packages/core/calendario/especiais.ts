@@ -4,9 +4,10 @@ import { sorteiosDoDia, type SorteioDoDia } from './sorteios';
 
 /**
  * Número de cada concurso no calendário e os concursos especiais. O número é PROJETADO a partir de um concurso
- * conhecido (do banco, ou os de referência abaixo, dos resultados oficiais conferidos em 21/11/2026), contando os
- * dias de sorteio da tabela: feriados e mudanças da CAIXA podem deslocar. Especiais: Mega-Sena de final 0 ou 5
- * (concursos com prêmio reforçado) e a Mega da Virada (31/12).
+ * conhecido (do banco, ou os de referência abaixo: números públicos dos concursos de 01 e 02/12/2026), contando os
+ * dias de sorteio da tabela (sem os feriados de `virada.ts`): concursos extras e mudanças da CAIXA podem deslocar
+ * (ex.: a Quina parou de 20 a 28/11/2026). Especiais (prêmio reforçado pelas regras da CAIXA): Mega-Sena de final 0
+ * ou 5, Lotofácil de final 0, Quina de final 5 e a Mega da Virada.
  */
 export interface ReferenciaConcurso {
   modalidade: ModalidadeSlug;
@@ -16,14 +17,15 @@ export interface ReferenciaConcurso {
 }
 
 export const REFERENCIAS_CONCURSO: readonly ReferenciaConcurso[] = [
-  { modalidade: 'mega-sena', numero: 3088, dia: '2026-11-19' },
-  { modalidade: 'lotofacil', numero: 3834, dia: '2026-11-19' },
-  { modalidade: 'quina', numero: 7172, dia: '2026-11-19' },
-  { modalidade: 'dupla-sena', numero: 3034, dia: '2026-11-18' },
-  { modalidade: 'lotomania', numero: 3001, dia: '2026-11-18' },
-  { modalidade: 'timemania', numero: 2470, dia: '2026-11-19' },
-  { modalidade: 'dia-de-sorte', numero: 1352, dia: '2026-11-19' },
-  { modalidade: 'mais-milionaria', numero: 408, dia: '2026-11-18' },
+  { modalidade: 'mega-sena', numero: 3093, dia: '2026-12-01' },
+  { modalidade: 'lotofacil', numero: 3844, dia: '2026-12-02' },
+  { modalidade: 'quina', numero: 7176, dia: '2026-12-02' },
+  { modalidade: 'dupla-sena', numero: 3039, dia: '2026-12-02' },
+  { modalidade: 'lotomania', numero: 3006, dia: '2026-12-02' },
+  { modalidade: 'timemania', numero: 2475, dia: '2026-12-01' },
+  { modalidade: 'dia-de-sorte', numero: 1362, dia: '2026-12-02' },
+  { modalidade: 'mais-milionaria', numero: 412, dia: '2026-12-02' },
+  { modalidade: 'super-sete', numero: 929, dia: '2026-12-02' },
 ];
 
 const sorteia = (modalidade: ModalidadeSlug, dia: string) => sorteiosDoDia(dia).sorteios.some((s) => s.modalidade === modalidade);
@@ -43,10 +45,14 @@ export function numeroProjetado(ref: ReferenciaConcurso, dia: string, limiteDias
   return null;
 }
 
-/** Especial do concurso: Mega-Sena de final 0 ou 5 (o 31/12 já vem marcado como Mega da Virada). */
+/** Especial do concurso pelo final do número (o da Virada já vem marcado pelo calendário). */
 export function especialDoConcurso(modalidade: ModalidadeSlug, numero: number | null): string | null {
-  if (modalidade !== 'mega-sena' || numero === null) return null;
-  return numero % 10 === 0 ? 'final 0 (prêmio reforçado)' : numero % 10 === 5 ? 'final 5 (prêmio reforçado)' : null;
+  if (numero === null) return null;
+  const f = numero % 10;
+  if (modalidade === 'mega-sena' && (f === 0 || f === 5)) return `final ${f} (prêmio reforçado)`;
+  if (modalidade === 'lotofacil' && f === 0) return 'final 0 (prêmio reforçado)';
+  if (modalidade === 'quina' && f === 5) return 'final 5 (prêmio reforçado)';
+  return null;
 }
 
 export interface SorteioNumerado extends SorteioDoDia {

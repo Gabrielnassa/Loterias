@@ -3,7 +3,10 @@ import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import satori from 'satori';
 import { MODALIDADES, type JogoEmDestaque, type ModalidadeSlug } from '@radar/core';
+import { contraste, luminancia } from './cor';
 import { NOME_MODALIDADE } from './formato';
+
+export { contraste, luminancia };
 
 /**
  * Gerador de artes (Fase 5) com Satori -> SVG -> PNG (resvg), 1080 x 1080 para Instagram/WhatsApp.
@@ -80,26 +83,6 @@ function escurecer(hex: string, f = 0.55): string {
   return `rgb(${c(16)}, ${c(8)}, ${c(0)})`;
 }
 
-function rgb(cor: string): [number, number, number] {
-  const m = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(cor);
-  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
-  const n = parseInt(cor.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-/** Luminância relativa (WCAG) de uma cor #rrggbb ou rgb(r, g, b). */
-export function luminancia(cor: string): number {
-  const lin = (v: number) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const [r, g, b] = rgb(cor);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-/** Contraste WCAG entre duas cores (1 a 21). */
-export function contraste(a: string, b: string): number {
-  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p) as [number, number];
-  return (x + 0.05) / (y + 0.05);
-}
 /** Texto sobre a cor da loteria: branco quando dá contraste de texto grande (≥ 3), senão tinta (Lotomania, Timemania, Super Sete). */
 export const textoSobre = (cor: string) => (contraste('#ffffff', cor) >= 3 ? '#ffffff' : T.tinta);
 /** A cor da loteria como texto sobre o papel claro; as claras demais escurecem até dar contraste ≥ 3. */
@@ -502,8 +485,10 @@ export function arteSemana(d: DadosSemana, marca: Marca): No {
 }
 
 export interface DadosVirada {
-  /** Dias até 31/12 (0 = hoje). */
+  /** Dias até o dia do sorteio (0 = hoje). */
   dias: number;
+  /** "01/01 às 11h" (cronograma da CAIXA). */
+  quando: string;
   ano: number;
   premioEstimado: number | null;
   /** A menor cota com tarifa entre os bolões da Virada à venda na loja (opcional). */
@@ -516,12 +501,12 @@ export function arteVirada(d: DadosVirada, marca: Marca): No {
   const corpo = h(
     'div',
     { flexDirection: 'column', alignItems: 'center', textAlign: 'center' },
-    h('div', { fontSize: 40, fontWeight: 600, color: 'rgba(255,255,255,0.75)' }, d.dias === 0 ? 'É hoje, às 20h' : 'Faltam'),
+    h('div', { fontSize: 40, fontWeight: 600, color: 'rgba(255,255,255,0.75)' }, d.dias === 0 ? `É hoje, ${d.quando.replace(/^.* às /, 'às ')}` : 'Faltam'),
     d.dias === 0 ? null : h('div', { fontSize: 230, fontWeight: 700, lineHeight: 1, letterSpacing: -8, color: ouro }, String(d.dias)),
     d.dias === 0 ? null : h('div', { fontSize: 44, fontWeight: 600, marginTop: 4 }, d.dias === 1 ? 'dia para a Virada' : 'dias para a Virada'),
     d.premioEstimado ? h('div', { fontSize: 32, marginTop: 34, color: 'rgba(255,255,255,0.75)' }, 'Prêmio estimado') : null,
     d.premioEstimado ? h('div', { fontSize: 76, fontWeight: 700, letterSpacing: -2, color: ouro }, brl(d.premioEstimado)) : null,
     h('div', { fontSize: 34, fontWeight: 600, marginTop: d.premioEstimado ? 26 : 40 }, d.cotaDesde ? `Cotas de bolão a partir de ${brl(d.cotaDesde)}` : 'Garanta a sua cota de bolão'),
   );
-  return moldura(ouro, `Mega da Virada ${d.ano}`, 'A maior do ano', 'Sorteio em 31/12 às 20h', corpo, marca, { escuro: true });
+  return moldura(ouro, `Mega da Virada ${d.ano}`, 'A maior do ano', `Sorteio em ${d.quando}`, corpo, marca, { escuro: true });
 }

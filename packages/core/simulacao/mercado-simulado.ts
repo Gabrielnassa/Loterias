@@ -2,6 +2,7 @@ import type { ModalidadeSlug } from '../dominio/modalidades';
 import type { BolaoHistorico } from '../mercado/estatisticas';
 import type { BolaoMercado } from '../mercado/vitrine';
 import { horarioSP } from '../tempo/fuso';
+import { proximaVirada } from '../calendario/virada';
 import { gerarAberturaSimulada, type AberturaSimulada, type BolaoVerdade } from './abertura-simulada';
 import type { HistoricoSimulado } from './historico';
 
@@ -120,14 +121,15 @@ function hash(s: string): number {
 }
 
 /**
- * Mega da Virada SIMULADA do ano de `agora`: vendas desde o início de novembro até 31/12, sorteio
- * às 20h. Prêmio e datas são de demonstração (no banco vêm de `concursos`).
+ * Mega da Virada SIMULADA (a próxima a sortear, pelo cronograma de `calendario/virada.ts`): vendas desde o início
+ * de novembro até 3 h antes do fim das apostas. Prêmio e bolões são de demonstração (no banco vêm de `concursos`).
  */
 export function megaDaViradaSimulada(h: HistoricoSimulado, agora: Date): ConcursoSimulado & { sim: AberturaSimulada } {
-  const ano = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(agora));
+  const v = proximaVirada(agora);
+  const ano = v.ano;
   const abreEm = horarioSP(ano, 11, 3, 8, 0);
-  const fechaEm = horarioSP(ano, 12, 31, 17, 0);
-  const sorteioEm = horarioSP(ano, 12, 31, 20, 0);
+  const fechaEm = new Date(Math.min(v.apostasAte.getTime(), v.sorteioEm.getTime()) - 3 * 3_600_000);
+  const sorteioEm = v.sorteioEm;
   const janela = fechaEm.getTime() - abreEm.getTime();
   const r = { x: hash(`virada|${ano}`) };
   const proximo = () => {
@@ -142,7 +144,7 @@ export function megaDaViradaSimulada(h: HistoricoSimulado, agora: Date): Concurs
       atrasoPrimeiroS: ((p.velocidade === 'relampago' ? 0.02 : p.velocidade === 'rapida' ? 0.1 : 0.3) + proximo() * 0.5) * (janela / 1000) * 0.6,
       nBoloes: Math.max(2, Math.round(p.boloesMedio * 3 * (0.5 + proximo()))),
     }));
-  const sim = gerarAberturaSimulada({ semente: hash(`virada-sim|${ano}`), t0: abreEm, fechaEm, modalidade: 'mega-sena', concurso: 2950 + (ano - 2026), participantes });
+  const sim = gerarAberturaSimulada({ semente: hash(`virada-sim|${ano}`), t0: abreEm, fechaEm, modalidade: 'mega-sena', concurso: v.concurso ?? 3100 + (ano - 2026) * 110, participantes });
   return {
     id: `virada-${ano}`,
     modalidade: 'mega-sena',

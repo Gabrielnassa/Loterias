@@ -32,8 +32,9 @@ describe('resumoDoDia', () => {
     for (const s of r.sorteios) expect(s.sorteioEm.getTime()).toBe(sp('2026-12-06T11:00:00').getTime());
   });
 
-  it('31/12 traz a Mega da Virada como especial e sábado avisa da Loteca', () => {
-    expect(resumoDoDia(sp('2026-12-31T10:00:00')).especial).toBe('Mega da Virada');
+  it('a Virada de 2026 (01/01/2027) vem como especial e sábado avisa da Loteca', () => {
+    expect(resumoDoDia(sp('2027-01-01T09:00:00')).especial).toBe('Mega da Virada');
+    expect(resumoDoDia(sp('2026-12-31T10:00:00')).especial).toBeNull();
     expect(resumoDoDia(sp('2026-12-05T10:00:00')).avisos).toContain('Loteca: apostas até 14h');
   });
 });

@@ -72,7 +72,7 @@ export const MENU: GrupoMenu[] = [
       { href: '/mercado/vitrine', titulo: 'Bolões abertos', busca: 'vitrine à venda bolões das lotéricas página posição' },
       { href: '/mercado/filas', titulo: 'Filas', busca: 'fila páginas formatos faixas' },
       { href: '/estatisticas', titulo: 'Estatísticas', busca: 'panorama loterias lotéricas top 10 ficha' },
-      { href: '/mega-da-virada', titulo: 'Mega da Virada', busca: 'especial 31 dezembro' },
+      { href: '/mega-da-virada', titulo: 'Mega da Virada', busca: 'especial virada 31 dezembro 1 janeiro' },
     ],
   },
   {

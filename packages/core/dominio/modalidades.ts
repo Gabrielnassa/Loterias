@@ -3,7 +3,8 @@
  *
  * Preços da aposta simples e dias de sorteio conferidos nas páginas oficiais
  * (loterias.caixa.gov.br/Paginas/{Modalidade}.aspx) em 21/11/2026: sorteios a partir das 21h e, aos
- * domingos, a partir das 11h. A Lotofácil não informa os dias na página (mantido seg a sáb).
+ * domingos, a partir das 11h. A Lotofácil não informa os dias na página: seg a sex e domingo, como as
+ * outras (sem sorteio no sábado no cronograma de dez/2026 e nos resultados oficiais de nov/2026).
  * O horário de fechamento das cotas ainda é referência; a fonte da verdade é o que o Marketplace devolver.
  */
 
@@ -44,7 +45,7 @@ export const MODALIDADES: Record<ModalidadeSlug, Modalidade> = {
   },
   lotofacil: {
     slug: 'lotofacil', nome: 'Lotofácil', cor: '#930089',
-    dezenasApostaSimples: 15, precoApostaSimples: 3.5, diasSorteio: [1, 2, 3, 4, 5, 6],
+    dezenasApostaSimples: 15, precoApostaSimples: 3.5, diasSorteio: [1, 2, 3, 4, 5, 7],
     horarioFechamento: { hora: 20, minuto: 0 },
   },
   quina: {

@@ -1,4 +1,4 @@
-import { diaSP, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
+import { diasAteAVirada, diaSP, proximaVirada, quandoEhAVirada, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
 import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, arteVirada, ESTILOS_BALCAO, FAIXAS_MARCA, type EstiloBalcao, type FaixaMarca, type Marca, type TipoArte } from './artes';
 import type { FonteDadosRaioX } from './dados';
@@ -64,18 +64,19 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
   const marca: Marca = { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}`, logo, faixa: (FAIXAS_MARCA as readonly string[]).includes(o.faixa ?? '') ? (o.faixa as FaixaMarca) : 'completa', frase: o.frase?.replace(/\s+/g, ' ').trim().slice(0, 60) || null };
   const sql = fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null;
   if (tipo === 'virada') {
-    const hoje = diaSP(fonte.agora());
-    const ano = Number(hoje.slice(0, 4));
-    const dias = Math.max(0, Math.round((Date.parse(`${ano}-12-31T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86_400_000));
+    const v = proximaVirada(fonte.agora());
+    const ano = v.ano;
+    const diaVirada = diaSP(v.sorteioEm);
+    const dias = Math.max(0, diasAteAVirada(v, diaSP(fonte.agora())));
     let premio: number | null = null;
     if (sql) {
       const [r] = await sql<{ p: string | null }[]>`select c.premio_estimado::text as p from concursos c join modalidades m on m.id = c.modalidade_id
-        where m.slug = 'mega-sena' and c.especial and c.sorteio_em >= ${`${ano}-12-31`}::date order by c.sorteio_em limit 1`.catch(() => []);
+        where m.slug = 'mega-sena' and c.especial and c.sorteio_em >= ${diaVirada}::date order by c.sorteio_em limit 1`.catch(() => []);
       premio = r?.p ? Number(r.p) || null : null;
     }
-    const daVirada = site ? (await boloesDoSite(fonte, site).catch(() => [])).filter((b) => b.modalidade === 'mega-sena' && b.sorteioEm && diaSP(new Date(b.sorteioEm)).endsWith('-12-31')) : [];
+    const daVirada = site ? (await boloesDoSite(fonte, site).catch(() => [])).filter((b) => b.modalidade === 'mega-sena' && b.sorteioEm && diaSP(new Date(b.sorteioEm)) === diaVirada) : [];
     const cotaDesde = daVirada.length ? Math.min(...daVirada.map((b) => b.valorCota)) : null;
-    return { demonstracao: false, no: arteVirada({ dias, ano, premioEstimado: premio, cotaDesde }, marca) };
+    return { demonstracao: false, no: arteVirada({ dias, ano, quando: quandoEhAVirada(v), premioEstimado: premio, cotaDesde }, marca) };
   }
   if (tipo === 'resultado') {
     const mod: ModalidadeSlug = o.modalidade && ehModalidade(o.modalidade) ? o.modalidade : 'mega-sena';

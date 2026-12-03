@@ -57,7 +57,7 @@ export default async function Notificacoes({ searchParams }: Props) {
       </div>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
-      <section className="cartao space-y-3">
+      <section id="este-aparelho" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Este aparelho</h2>
         <PushAparelho chavePublica={await chavePublicaVapid()} aparelhos={aparelhos.map((a) => ({ id: a.id, endpoint: a.endpoint }))} />
         <p className="text-xs text-zinc-500">

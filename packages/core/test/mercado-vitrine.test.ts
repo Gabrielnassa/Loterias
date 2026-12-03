@@ -133,7 +133,7 @@ describe('estatísticas com o histórico simulado', () => {
     for (const c of av) expect(c.abreEm.getTime()).toBeLessThanOrEqual(agora.getTime());
     const virada = megaDaViradaSimulada(h, agora);
     expect(virada.especial).toBe(true);
-    expect(diaSP(virada.sorteioEm!)).toBe('2026-12-31');
+    expect(diaSP(virada.sorteioEm!)).toBe('2027-01-01'); // a Virada de 2026 sorteia em 01/01 às 11h
     const r = retratoMercado(vitrineSimulada(virada.sim, agora), agora, { fechaEm: virada.fechaEm });
     expect(r.boloes).toBeGreaterThan(50);
     expect(virada.sim.boloes.some((b) => b.chegadaEm.getTime() > agora.getTime())).toBe(true); // ainda vai receber bolões

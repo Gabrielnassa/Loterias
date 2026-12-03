@@ -1,6 +1,7 @@
 import {
   backtestPrevisao,
   diaSP,
+  proximaVirada,
   fichaLoterica,
   listasEliteTop,
   preverPorParecidos,
@@ -105,7 +106,7 @@ class MercadoSimulado implements FonteMercado {
   }
   private virada(em: Date) {
     const h = this.f.historico();
-    return cacheado(this.cache as Map<string, { em: number; v: Promise<ReturnType<typeof megaDaViradaSimulada>> }>, `virada|${diaSP(em).slice(0, 4)}`, async () => megaDaViradaSimulada(h, em), 3_600_000);
+    return cacheado(this.cache as Map<string, { em: number; v: Promise<ReturnType<typeof megaDaViradaSimulada>> }>, `virada|${proximaVirada(em).ano}`, async () => megaDaViradaSimulada(h, em), 3_600_000);
   }
   async concursosAVenda(em: Date): Promise<ConcursoMercado[]> {
     return concursosAVendaSimulados(this.f.historico(), em).map((c) => ({ chave: c.id, modalidade: c.modalidade, concurso: c.concurso, abreEm: c.abreEm, fechaEm: c.fechaEm, sorteioEm: null, especial: false, premioEstimado: null }));

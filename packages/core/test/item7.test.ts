@@ -95,17 +95,19 @@ describe('Loteca: probabilidades e melhor marcação', () => {
 });
 
 describe('calendário de sorteios', () => {
-  it('domingo às 11h (abertura 11:45); sábado avisa a Loteca; 31/12 é a Mega da Virada', () => {
+  it('domingo às 11h (abertura 11:45); sábado avisa a Loteca; a Virada de 2026 é em 01/01 às 11h', () => {
     const dom = sorteiosDoDia('2026-11-22');
-    expect(dom.sorteios.map((s) => s.modalidade).sort()).toEqual(['dia-de-sorte', 'mega-sena', 'quina', 'timemania']);
+    // a Lotofácil 3.835 foi sorteada nesse domingo (resultado oficial guardado nas fixtures)
+    expect(dom.sorteios.map((s) => s.modalidade).sort()).toEqual(['dia-de-sorte', 'lotofacil', 'mega-sena', 'quina', 'timemania']);
     expect(dom.sorteios[0]!.sorteioEm).toEqual(horarioSP(2026, 11, 22, 11, 0));
     expect(dom.sorteios[0]!.aberturaEm).toEqual(horarioSP(2026, 11, 22, 11, 45));
     const sab = sorteiosDoDia('2026-11-21');
     expect(sab.avisos).toContain('Loteca: apostas até 14h');
-    const virada = sorteiosDoDia('2026-12-31');
-    const mega = virada.sorteios.filter((s) => s.modalidade === 'mega-sena');
-    expect(mega).toHaveLength(1);
-    expect(mega[0]).toMatchObject({ especial: 'Mega da Virada', sorteioEm: horarioSP(2026, 12, 31, 20, 0) });
+    const virada = sorteiosDoDia('2027-01-01');
+    expect(virada.sorteios).toHaveLength(1);
+    expect(virada.sorteios[0]).toMatchObject({ modalidade: 'mega-sena', especial: 'Mega da Virada', sorteioEm: horarioSP(2027, 1, 1, 11, 0), aberturaEm: horarioSP(2027, 1, 1, 11, 45) });
+    // anos sem data confirmada seguem a regra antiga
+    expect(sorteiosDoDia('2027-12-31').sorteios.find((s) => s.modalidade === 'mega-sena')).toMatchObject({ especial: 'Mega da Virada', sorteioEm: horarioSP(2027, 12, 31, 20, 0) });
     expect(calendarioDoMes(2026, 2)).toHaveLength(28);
     expect(calendarioDoMes(2026, 11)[0]!.dia).toBe('2026-11-01');
   });
