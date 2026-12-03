@@ -7,6 +7,8 @@ describe('site público: endereço e links', () => {
     expect(slugDoNome('  Lotérica Ação & Sorte!! ')).toBe('loterica-acao-sorte');
     expect(slugValido('coli-loterias')).toBe(true);
     expect(slugValido('mercado')).toBe(false);
+    // rotas fixas do painel, do acesso e da apresentação nunca viram endereço de lotérica
+    for (const r of ['conheca', 'entrar', 'cadastro', 'planos', 'gestao', 'ajuda']) expect(slugValido(r)).toBe(false);
     expect(slugValido('Coli')).toBe(false);
   });
   it('WhatsApp com DDI e mensagem do pedido; link público da CAIXA', () => {

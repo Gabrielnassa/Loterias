@@ -49,7 +49,7 @@ export const TELAS: readonly Tela[] = [
 export const ROTAS_LIVRES = ['/conta', '/notificacoes', '/sem-permissao', '/minha', '/status', '/comunicados', '/ajuda', '/admin', '/api/conta', '/api/notificacoes', '/api/push', '/api/status', '/api/comunicados'];
 
 /** Rotas públicas (sem login): entrar, cadastro, convite, webhooks, site público e a API pública (com chave). */
-export const ROTAS_PUBLICAS = ['/entrar', '/cadastro', '/convite', '/api/auth', '/api/webhooks', '/api/site', '/api/publica'];
+export const ROTAS_PUBLICAS = ['/conheca', '/entrar', '/cadastro', '/convite', '/api/auth', '/api/webhooks', '/api/site', '/api/publica'];
 
 export const TELAS_PADRAO_COLABORADOR = ['raio-x', 'minha-boloes', 'minha-conferencia', 'minha-cronometro', 'ferramentas', 'gestao-caixa', 'gestao-fiados'] as const;
 

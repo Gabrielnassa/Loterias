@@ -359,3 +359,20 @@ da Hostinger no Brasil (DECISIONS D8). A demonstração se refaz todo dia (agend
 e 03/12). Dados reais não rodam no GitHub (servidores fora do Brasil; a CAIXA recusa e não se contorna).
 
 Próximo: nada a fazer no código até a Hostinger; então seguir `deploy/hostinger-vps/LEIAME.md`.
+
+### Sessão 15, apresentação contra a concorrência (03/12/2026)
+
+O Gabriel mandou as telas da página de entrada de um concorrente e da tela interna de bolões dele e pediu uma
+página "do zero, com tudo melhorado". Feita a `/conheca` (web e demo), com identidade própria: abre com "O bolão
+certo, na hora certa, na página certa.", a faixa de hoje (sorteios e contagem até a abertura), o Raio-X real com
+dados simulados, o dia da lotérica de 05:00 a 23:00 com atalhos para as telas, a vitrine desenhada (zona quente,
+filas, página do seu bolão, colocação nos 3 escopos), o "ao vivo" da abertura, vender pelo site e artes, a loja
+física, confiança (estimativa marcada, previsão com o próprio erro, sem senha da CAIXA, sem dado de apostador),
+preços abertos e perguntas. Diferenças para o concorrente: cadastro aberto (sem convite), preço visível, teste de 14
+dias sem cartão, imagens do produto de verdade (não ilustração genérica) e números com origem. Sem conta, `/` leva
+para lá; e2e confere (redirecionamento, título e celular sem rolagem lateral).
+
+Próximo: aplicar a comparação da tela interna de bolões (visão por concurso com contagem até o sorteio, marca do
+empate na barra de vendas, internet x balcão, melhor posição nos 3 escopos, chance de esgotar, esgotado e esconder
+estornados).
+

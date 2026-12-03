@@ -27,6 +27,7 @@ describe('contas: telas e rotas', () => {
     expect(telaDaRota('/loterica-trevo-de-ouro')).toBeNull();
   });
   it('públicas, livres, de tela e desconhecidas (site da lotérica)', () => {
+    expect(classificarRota('/conheca').acesso).toBe('publica');
     expect(classificarRota('/entrar').acesso).toBe('publica');
     expect(classificarRota('/api/auth/link').acesso).toBe('publica');
     expect(classificarRota('/api/webhooks/asaas').acesso).toBe('publica');

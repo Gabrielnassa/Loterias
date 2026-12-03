@@ -90,4 +90,5 @@ export * from './simulador/bolao';
 export * from './simulador/acertos';
 export * from './loteca/marcacao';
 export * from './calendario/sorteios';
+export * from './apresentacao/dia';
 export * from './calendario/especiais';

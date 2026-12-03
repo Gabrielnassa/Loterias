@@ -52,6 +52,21 @@ async function tela(p, caminho, o = {}) {
   const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
 
+  // 0. sem conta: a raiz mostra a apresentação, que cabe no celular
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle', timeout: 90_000 });
+  if (!/\/conheca\/?$/.test(new URL(p.url()).pathname)) falhou(`sem conta, "/" foi para ${p.url()} (esperava /conheca)`);
+  else ok('sem conta, "/" leva à apresentação');
+  await tela(p, '/conheca', { titulo: /bolão certo/, contem: ['Criar conta grátis', 'Preço aberto'] });
+  {
+    const anon = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    const pa = await anon.newPage();
+    await pa.goto(`${BASE}/conheca`, { waitUntil: 'networkidle' });
+    const larg = await pa.evaluate(() => document.documentElement.scrollWidth);
+    if (larg > 390 + 2) falhou(`/conheca no celular: a página tem ${larg}px de largura (tela de 390)`);
+    else ok('/conheca no celular sem rolagem lateral');
+    await anon.close();
+  }
+
   // 1. cadastro e entrada pelo link (como uma pessoa faria)
   await p.goto(`${BASE}/cadastro`, { waitUntil: 'networkidle' });
   await p.fill('input[name=nome]', 'Pessoa E2E');

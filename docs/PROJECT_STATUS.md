@@ -65,7 +65,9 @@ coleta real é decisão do dono, na opção 3 do `Radar.bat`; recomendação: le
 
 ## Última tarefa concluída
 
-03/12/2026: o dono não achou o termo do cadastro; a busca achou o endereço (`#/termo-de-uso`) e o termo do
+03/12/2026: página de apresentação `/conheca` (web e demo), feita contra a página de entrada de um concorrente:
+cadastro aberto, preço visível, telas reais com dados simulados; sem conta, `/` leva a ela (e2e confere).
+Antes, no mesmo dia: o dono não achou o termo do cadastro; a busca achou o endereço (`#/termo-de-uso`) e o termo do
 Marketplace no Conexão Parceiros; G6 fechado (sem ranking oficial); tarifa "até 35%" confirmada. Antes, em 02/12,
 G1 a G15 com teste e commit. Os 4 workflows verdes, inclusive o e2e contra o kit do computador.
 

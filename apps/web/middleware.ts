@@ -6,7 +6,8 @@ import { CABECALHO_CONTEXTO, codificarContexto, contextoDoToken, COOKIE_SESSAO, 
 
 /**
  * Porteiro do painel (Fase 6). Com as contas ligadas:
- * - rotas públicas (entrar, cadastro, convite, webhooks, site da lotérica) passam;
+ * - rotas públicas (apresentação, entrar, cadastro, convite, webhooks, site da lotérica) passam;
+ * - sem sessão, a raiz "/" vai para a apresentação (/conheca); as outras telas, para /entrar;
  * - o resto exige sessão; cada tela exige a permissão (papel/telas do membro); sem permissão vai para
  *   /sem-permissao (API: 401/403 em JSON);
  * - o contexto da sessão segue para as páginas num cabeçalho interno (o do navegador é descartado);
@@ -59,6 +60,8 @@ export async function middleware(req: NextRequest) {
 
   if (!ctx) {
     if (api) return comQuadro(NextResponse.json({ erro: 'entre primeiro' }, { status: 401 }));
+    // quem chega sem sessão na raiz conhece o produto antes de entrar
+    if (caminho === '/' && !req.nextUrl.search) return comQuadro(NextResponse.redirect(new URL('/conheca', req.url)));
     const u = new URL('/entrar', req.url);
     u.searchParams.set('voltar', caminho + req.nextUrl.search);
     return comQuadro(NextResponse.redirect(u));

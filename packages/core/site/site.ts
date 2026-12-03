@@ -15,6 +15,9 @@ import { centavos } from '../util/estatistica';
 export const ROTAS_RESERVADAS = new Set([
   'api', 'minha', 'mercado', 'estatisticas', 'mega-da-virada', 'ranking', 'comparar', 'ao-vivo', 'aberturas', 'lotericas',
   'sitemap.xml', 'robots.txt', 'favicon.ico', '_next', 'calendario', 'simulador', 'loteca', 'admin', 'login',
+  // telas do painel, de acesso e a apresentação (uma rota fixa vence o [slug] e o site ficaria inacessível)
+  'conheca', 'entrar', 'cadastro', 'convite', 'conta', 'equipe', 'planos', 'gestao', 'notificacoes', 'monitoradas',
+  'ajuda', 'comunicados', 'concorrencia', 'elite', 'status', 'sem-permissao', 'manifest.webmanifest',
 ]);
 
 export function slugDoNome(nome: string): string {
