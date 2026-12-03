@@ -266,7 +266,7 @@ async function boloesMkpPelaVitrine(fonte: FonteDadosRaioX, loterica: MinhaLoter
         estornado: false,
         cotasTotal: b.cotasTotal,
         cotasDigitais: b.cotasTotal,
-        disponiveis: fechou ? 0 : disp,
+        disponiveis: disp,
         vendidasInternet: f.vendidasInternet,
         vendidasBalcao: f.vendidasBalcao,
         valorCota: b.valorCotaBase,
