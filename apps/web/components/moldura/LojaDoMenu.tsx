@@ -19,21 +19,30 @@ export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: str
   const codigos = lojas.map((l) => l.codigoCaixa);
   const atual = lojaAtual(codigos, params.get('loja'), guardada);
 
+  // relê quando as lojas chegam (na demonstração a conta é montada no navegador depois do 1º desenho)
+  const chaveLojas = codigos.join(',');
   useEffect(() => {
     try {
       setGuardada(localStorage.getItem(CHAVE));
     } catch {
       // sem armazenamento: vale a URL
     }
-  }, []);
+  }, [chaveLojas]);
+
+  /** O endereço atual com outra loja, sem perder os outros filtros (?visao=, período...). */
+  const comLoja = (codigo: string) => {
+    const q = new URLSearchParams(params.toString());
+    q.set('loja', codigo);
+    return `${caminho}?${q.toString()}`;
+  };
 
   // nas telas da loja sem ?loja=, aplica a loja escolhida no menu
   useEffect(() => {
     if (!guardada || params.get('loja') || !caminho.startsWith('/minha')) return;
     const escolhida = lojaAtual(codigos, null, guardada);
-    if (escolhida && escolhida !== codigos[0]) router.replace(`${caminho}?loja=${escolhida}`);
+    if (escolhida && escolhida !== codigos[0]) router.replace(comLoja(escolhida));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guardada, caminho]);
+  }, [guardada, caminho, chaveLojas]);
 
   if (!lojas.length) return null;
   const trocar = (codigo: string) => {
@@ -43,7 +52,7 @@ export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: str
       // só nesta navegação
     }
     setGuardada(codigo);
-    if (caminho.startsWith('/minha')) router.push(`${caminho}?loja=${codigo}`);
+    if (caminho.startsWith('/minha')) router.push(comLoja(codigo));
     else router.refresh();
   };
   return (
