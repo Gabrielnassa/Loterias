@@ -59,6 +59,19 @@ export async function artePremioDoSite(fonte: FonteDadosRaioX, site: ConfigSite,
   return arteSaiuAqui({ modalidade: p.modalidade, concurso: p.concurso, descricao, valor: p.valor ?? 0 }, marca);
 }
 
+/**
+ * Loterias com resultado guardado até `ate` (AAAA-MM-DD). Sem banco: null (as artes usam o exemplo marcado). Com banco,
+ * a tela de Mídias só oferece a arte de resultado dessas loterias: nunca o exemplo da Mega com o nome de outra loteria.
+ */
+export async function modalidadesComResultado(fonte: FonteDadosRaioX, ate: string): Promise<Set<ModalidadeSlug> | null> {
+  if (fonte.tipo !== 'postgres') return null;
+  const sql = (fonte as FontePostgresRaioX).sql;
+  const rs = await sql<{ slug: ModalidadeSlug }[]>`
+    select distinct m.slug from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
+    where r.data_apuracao <= ${ate}::date`;
+  return new Set(rs.map((r) => r.slug));
+}
+
 /** Monta a arte pedida para a lotérica do dono. `demonstracao` = dados de exemplo (sem banco ou sem prêmio). */
 export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: OpcoesArte = {}) {
   const loterica = await minhaLoterica(fonte, o.loja);

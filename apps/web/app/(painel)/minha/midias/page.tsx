@@ -2,7 +2,7 @@ import { diaSP, ehModalidade, MODALIDADES, sorteiosDoDia, somarDias, type Modali
 import { CompartilharArte } from '@/components/CompartilharArte';
 import { Indisponivel } from '@/components/Indisponivel';
 import { VideoResultado } from '@/components/VideoResultado';
-import { dadosDoVideo } from '@/lib/artes-dados';
+import { dadosDoVideo, modalidadesComResultado } from '@/lib/artes-dados';
 import { ESTILOS_BALCAO } from '@/lib/artes';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
@@ -65,7 +65,11 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
     if (sorteiosDoDia(d).sorteios.length) diasComSorteio.push(d);
   }
   const dia = sp.dia && diasComSorteio.includes(sp.dia) ? sp.dia : diasComSorteio[0]!;
-  const doDia = sorteiosDoDia(dia).sorteios.map((s) => s.modalidade).filter((m) => m !== 'loteca');
+  // com o banco, só as loterias que já têm resultado guardado (sem ele não há arte de verdade para mostrar)
+  const comResultado = await modalidadesComResultado(fonte, dia).catch(() => null);
+  const doDia = sorteiosDoDia(dia)
+    .sorteios.map((s) => s.modalidade)
+    .filter((m) => m !== 'loteca' && (!comResultado || comResultado.has(m)));
   // vídeo do resultado: a loteria escolhida, senão a 1ª do dia que já tem resultado
   const pedida = sp.vmod && (doDia as string[]).includes(sp.vmod) ? (sp.vmod as ModalidadeSlug) : null;
   let modVideo: ModalidadeSlug = pedida ?? doDia[0] ?? 'mega-sena';
@@ -137,6 +141,7 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
         </form>
         {fonte.tipo === 'postgres' ? (
           <>
+            {doDia.length ? null : <p className="text-sm text-zinc-500">Nenhum resultado guardado para este dia ainda. O coletor busca os resultados a cada 10 minutos depois do sorteio.</p>}
             <div className="grid gap-4 md:grid-cols-3">
               {doDia.map((m) => (
                 <Arte key={m} url={q('resultado', `&modalidade=${m}&data=${dia}`)} titulo={`${NOME_MODALIDADE[m]} · ${fmtDataCurta(dia)}`} nome={`resultado-${m}-${dia}`} />

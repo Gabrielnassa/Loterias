@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { conferirBolao, premioDaAposta, velocidadeNaAbertura } from '../conferencia/premios';
+import { conferirBolao, premioDaAposta, rotulosFaixasSomados, velocidadeNaAbertura } from '../conferencia/premios';
 import { normalizarResultadoCaixa, type ResultadoOficial } from '../conferencia/resultado';
 import { FormatoInesperadoError } from '../fonte/erros';
 
@@ -62,5 +62,15 @@ describe('abriu rápido?', () => {
     expect(velocidadeNaAbertura(59.9)).toBe('rapido');
     expect(velocidadeNaAbertura(60)).toBe('medio');
     expect(velocidadeNaAbertura(130)).toBe('lento');
+  });
+});
+
+describe('rótulos das faixas somados', () => {
+  const f = (sorteio: 1 | 2, faixa: number, descricao: string, quantidade: number) => ({ sorteio, faixa, descricao, acertos: null, quantidade, valorUnitario: 1, valor: quantidade });
+  it('soma a mesma faixa de jogos diferentes e ordena da maior para a menor', () => {
+    expect(rotulosFaixasSomados([f(1, 5, '11 acertos', 15), f(1, 4, '12 acertos', 1), f(1, 5, '11 acertos', 15)])).toEqual(['1× 12 acertos', '30× 11 acertos']);
+  });
+  it('na Dupla Sena o sorteio separa as faixas', () => {
+    expect(rotulosFaixasSomados([f(2, 4, '4 acertos', 1), f(1, 4, '4 acertos', 2), f(2, 4, '4 acertos', 1)], true)).toEqual(['2× 1º sorteio: 4 acertos', '2× 2º sorteio: 4 acertos']);
   });
 });

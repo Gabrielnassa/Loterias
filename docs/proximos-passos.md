@@ -432,6 +432,19 @@ Prazo de 365 dias; respeita as escolhas do site (premiados e Saiu aqui! desligad
 ou prêmio fora da galeria = 404. Com dados simulados no banco, as páginas avisam e saem da busca (noindex). Na
 demonstração não aparece (prêmios só com o banco).
 
+Feito (5): design sem cara de IA, em duas etapas (capturas antes/depois de 19 telas no rascunho da sessão). Base:
+peças do painel na camada `components` do Tailwind (antes venciam qualquer utilidade: o título das colunas numéricas não
+alinhava à direita, selos coloridos saíam cinza, botões compactos não encolhiam); cartão só com borda e canto de 6 px;
+indicadores numa faixa única com linhas finas; selo de canto reto; sem sombra em botão/campo; sem animação de entrada
+de tela; negativo com "−" (o hífen quebrava a linha entre o sinal e o valor); código do bolão sem quebra. Telas: Início
+com a loja no título (sem "Boa madrugada"), listas e tabela no lugar de caixas dentro de caixas, atalhos em lista;
+aviso de notificações sem borda colorida e ícone em quadrado; break-even e preços em tabela; veredito do Vai zerar? como
+texto (parecia botão); Conferência soma a mesma faixa de jogos diferentes (`rotulosFaixasSomados`); site público com
+cantos menores, sem sombra, prêmios em poucas palavras e fatos no lugar de "Garanta a sua cota"; /conheca sem círculos
+decorativos, faixa de números grandes, cartões com bolinha e chamada escura, títulos diretos ("Planos e preços",
+"Perguntas frequentes"). De passagem: em Mídias, com o banco, a arte de resultado só aparece para loterias com resultado
+guardado (antes saía o exemplo da Mega com o nome de outra loteria).
+
 Ambiente novo: o Postgres local pede senha; os testes de integração usam um usuário local de teste
 (`DATABASE_URL_TESTE=postgres://radar:radar-local@localhost:5432/postgres`), criado só neste container.
 

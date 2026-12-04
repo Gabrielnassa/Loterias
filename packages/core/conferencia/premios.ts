@@ -346,3 +346,18 @@ const MESES_EXIBICAO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junh
 export function rotuloFaixa(f: PremioFaixa, dupla = false): string {
   return `${f.quantidade}× ${dupla ? `${f.sorteio}º sorteio: ` : ''}${f.descricao}`;
 }
+
+/**
+ * Rótulos das faixas de um bolão somando a mesma faixa de jogos diferentes, da maior para a menor:
+ * três jogos com "15× 11 acertos" viram um "45× 11 acertos". Na Dupla Sena o sorteio separa as faixas.
+ */
+export function rotulosFaixasSomados(faixas: readonly PremioFaixa[], dupla = false): string[] {
+  const grupos = new Map<string, PremioFaixa>();
+  for (const f of faixas) {
+    const k = `${dupla ? f.sorteio : 1}|${f.faixa}|${f.descricao}`;
+    const g = grupos.get(k);
+    if (g) grupos.set(k, { ...g, quantidade: g.quantidade + f.quantidade, valor: centavos(g.valor + f.valor) });
+    else grupos.set(k, f);
+  }
+  return [...grupos.values()].sort((a, b) => a.sorteio - b.sorteio || a.faixa - b.faixa).map((f) => rotuloFaixa(f, dupla));
+}

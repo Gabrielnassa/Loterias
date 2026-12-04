@@ -11,10 +11,10 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Vai zerar?' };
 
 const VEREDITO: Record<VereditoZerar, { titulo: string; cor: string }> = {
-  'deve-zerar': { titulo: 'Deve zerar', cor: 'border-emerald-500/60 bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200' },
-  'em-aberto': { titulo: 'Em aberto', cor: 'border-amber-500/60 bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200' },
-  'deve-sobrar': { titulo: 'Deve sobrar', cor: 'border-rose-500/60 bg-rose-50 text-rose-900 dark:bg-rose-500/10 dark:text-rose-200' },
-  'ainda-cedo': { titulo: 'Ainda cedo', cor: 'border-zinc-400/60 bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' },
+  'deve-zerar': { titulo: 'Deve zerar', cor: 'text-emerald-700 dark:text-emerald-400' },
+  'em-aberto': { titulo: 'Em aberto', cor: 'text-amber-700 dark:text-amber-300' },
+  'deve-sobrar': { titulo: 'Deve sobrar', cor: 'text-rose-700 dark:text-rose-400' },
+  'ainda-cedo': { titulo: 'Ainda cedo', cor: 'text-zinc-600 dark:text-zinc-400' },
 };
 
 const RECOMENDACAO: Record<RecomendacaoAbrir, string> = {
@@ -59,7 +59,8 @@ export default async function VaiZerar() {
                       </p>
                     ) : null}
                   </div>
-                  <span className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${v.cor}`}>
+                  <span className={`text-right text-[15px] leading-tight font-semibold ${v.cor}`}>
+                    <span className="rotulo block font-normal">veredito</span>
                     {v.titulo}
                   </span>
                 </div>
