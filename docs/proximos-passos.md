@@ -479,3 +479,13 @@ fiados vencidos até hoje ainda não foram cobrados hoje, o total e o maior atra
 no texto (o push passa por serviços de terceiros; os nomes ficam na tela). Preferência por aparelho e aba "Avisos" da
 central. Testado no core e no PostgreSQL (antes das 9h nada; uma vez por dia; colaborador sem Fiados não recebe).
 
+Telas que só aparecem com login (Gestão, Equipe, Conta, Monitoradas, Notificações, Comunicados, Status, Planos,
+Raio, Conferência e Mídias com banco), capturadas com uma conta nova no PostgreSQL local:
+- Gestão › Fluxo e despesas: os 4 números eram cartões soltos e o "Resultado (DRE)" zerado aparecia em verde; agora
+  é a faixa de indicadores, com vermelho só no negativo (`Kpi negativo`; zero e positivo em tinta). O Início e os
+  Bolões MKP passaram a usar a mesma propriedade (o número longo volta a encolher na célula estreita);
+- abas da Gestão eram botões com o ativo cheio de azul: agora sublinhadas como as da Minha lotérica, debaixo do título;
+- Status do coletor: o círculo com o tempo desde a leitura virou texto ("Última leitura … · há X min") e o gráfico
+  vazio todo hachurado em rosa virou "Nenhuma leitura nas últimas 24 horas" (sem dados = hachura cinza).
+As outras telas já estavam no padrão.
+

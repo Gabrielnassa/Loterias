@@ -52,11 +52,11 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Kpi rotulo="Lucro de hoje" destaque valor={<span className={deHoje.reduce((s, l) => s + l.lucro, 0) < 0 ? 'text-rose-600 dark:text-rose-400' : ''}>{fmtMoeda(deHoje.reduce((s, l) => s + l.lucro, 0))}</span>} detalhe={`${deHoje.length} ${deHoje.length === 1 ? 'bolão' : 'bolões'} de hoje · em aberto até fecharem`} />
+        <Kpi rotulo="Lucro de hoje" destaque valor={fmtMoeda(deHoje.reduce((s, l) => s + l.lucro, 0))} negativo={deHoje.reduce((s, l) => s + l.lucro, 0) < 0} detalhe={`${deHoje.length} ${deHoje.length === 1 ? 'bolão' : 'bolões'} de hoje · em aberto até fecharem`} />
         <Kpi rotulo="Franquia de hoje" valor={fmtMoeda(d.franquia.usado)} detalhe={`de ${fmtMoeda(d.franquia.limite)} · disponível ${fmtMoeda(d.franquia.disponivel)}`} />
         <Kpi rotulo="Bolões à venda" valor={ativos.length} detalhe={`${ativos.reduce((s, l) => s + l.disponiveis, 0)} cotas disponíveis`} />
         <Kpi rotulo={`Recebido (${dias} dias)`} valor={fmtMoeda(total.reduce((s, l) => s + l.recebido, 0))} detalhe={`internet ${total.reduce((s, l) => s + l.vendidasInternet, 0)} · balcão ${total.reduce((s, l) => s + l.vendidasBalcao, 0)} cotas`} />
-        <Kpi rotulo={`Lucro (${dias} dias)`} valor={fmtMoeda(total.reduce((s, l) => s + l.lucro, 0))} detalhe="tarifa − sobra + comissão" />
+        <Kpi rotulo={`Lucro (${dias} dias)`} valor={fmtMoeda(total.reduce((s, l) => s + l.lucro, 0))} negativo={total.reduce((s, l) => s + l.lucro, 0) < 0} detalhe="tarifa − sobra + comissão" />
       </div>
 
       {poucaVisibilidade.length ? (

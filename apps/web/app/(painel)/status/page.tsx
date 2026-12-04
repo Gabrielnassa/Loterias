@@ -7,11 +7,11 @@ import { fmtDataCurta, fmtHora, fmtInt, fmtPct, NOME_MODALIDADE } from '@/lib/fo
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Status do coletor' };
 
-const ESTADO: Record<SaudeColetor['estado'], { titulo: string; texto: string; cor: string; anel: string }> = {
-  ok: { titulo: 'Em dia', texto: 'O coletor está lendo a vitrine normalmente.', cor: 'text-sky-700 dark:text-sky-400', anel: 'border-sky-600 dark:border-sky-400' },
-  atrasado: { titulo: 'Atrasado', texto: 'Mais de 5 minutos sem leitura nova: os números do painel podem estar velhos.', cor: 'text-amber-700 dark:text-amber-300', anel: 'border-amber-500' },
-  parado: { titulo: 'Parado', texto: 'Mais de 30 minutos sem leitura. Veja os erros abaixo e o log do serviço worker (sessão da CAIXA expirada? bloqueio?).', cor: 'text-rose-700 dark:text-rose-300', anel: 'border-rose-500' },
-  'sem-leituras': { titulo: 'Sem leituras', texto: 'O coletor ainda não registrou nenhuma leitura. Ele está no ar?', cor: 'text-rose-700 dark:text-rose-300', anel: 'border-rose-500' },
+const ESTADO: Record<SaudeColetor['estado'], { titulo: string; texto: string; cor: string }> = {
+  ok: { titulo: 'Em dia', texto: 'O coletor está lendo a vitrine normalmente.', cor: 'text-sky-700 dark:text-sky-400' },
+  atrasado: { titulo: 'Atrasado', texto: 'Mais de 5 minutos sem leitura nova: os números do painel podem estar velhos.', cor: 'text-amber-700 dark:text-amber-300' },
+  parado: { titulo: 'Parado', texto: 'Mais de 30 minutos sem leitura. Veja os erros abaixo e o log do serviço worker (sessão da CAIXA expirada? bloqueio?).', cor: 'text-rose-700 dark:text-rose-300' },
+  'sem-leituras': { titulo: 'Sem leituras', texto: 'O coletor ainda não registrou nenhuma leitura. Ele está no ar?', cor: 'text-rose-700 dark:text-rose-300' },
 };
 
 function idade(s: number | null) {
@@ -33,7 +33,7 @@ function GraficoHoras({ s }: { s: SaudeColetor }) {
     <svg viewBox={`0 0 ${largura} ${A + 22}`} className="h-auto w-full" role="img" aria-label="Leituras por hora nas últimas 24 horas">
       <defs>
         <pattern id="hachura" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="5" className="stroke-rose-400/50" strokeWidth="2" />
+          <line x1="0" y1="0" x2="0" y2="5" className="stroke-zinc-300 dark:stroke-zinc-700" strokeWidth="1.5" />
         </pattern>
       </defs>
       {s.porHora.map((h, i) => {
@@ -93,20 +93,23 @@ export default async function Status() {
         </p>
       </div>
 
-      <section className="cartao flex flex-wrap items-center gap-6">
-        <div className={`relative flex size-20 shrink-0 items-center justify-center rounded-full border-2 ${e.anel}`}>
-          <span className={`absolute inset-2 rounded-full border border-dashed opacity-40 ${e.anel}`} />
-          <span className={`visor text-lg font-bold ${e.cor}`}>{idade(s.idadeS)}</span>
-        </div>
+      <section className="cartao flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
         <div className="min-w-0 flex-1">
-          <p className={`text-xl font-semibold ${e.cor}`}>
-            {e.titulo}
-          </p>
+          <p className={`text-xl font-semibold ${e.cor}`}>{e.titulo}</p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{e.texto}</p>
-          <p className="mt-1 text-sm">
-            Última leitura: <strong className="tabular">{s.ultimaLeitura ? `${fmtDataCurta(s.ultimaLeitura)} ${fmtHora(s.ultimaLeitura)}` : 'nenhuma'}</strong>
-          </p>
         </div>
+        <dl className="text-sm">
+          <dt className="rotulo">Última leitura</dt>
+          <dd className="mt-0.5 tabular">
+            {s.ultimaLeitura ? (
+              <>
+                <strong>{`${fmtDataCurta(s.ultimaLeitura)} ${fmtHora(s.ultimaLeitura)}`}</strong> <span className="text-zinc-500 dark:text-zinc-400">· há {idade(s.idadeS)}</span>
+              </>
+            ) : (
+              'nenhuma'
+            )}
+          </dd>
+        </dl>
       </section>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -130,11 +133,11 @@ export default async function Status() {
               <span className="inline-block size-2.5 rounded-sm bg-rose-500" /> erros
             </span>
             <span className="flex items-center gap-1">
-              <span className="inline-block size-2.5 rounded-sm border border-rose-400/60" /> sem dados
+              <span className="inline-block size-2.5 rounded-sm border border-zinc-300 dark:border-zinc-700" /> sem dados
             </span>
           </p>
         </div>
-        <GraficoHoras s={s} />
+        {s.leituras + s.erros ? <GraficoHoras s={s} /> : <p className="py-6 text-sm text-zinc-500 dark:text-zinc-400">Nenhuma leitura nas últimas {s.janelaH} horas.</p>}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

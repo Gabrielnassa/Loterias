@@ -102,7 +102,7 @@ export default async function Inicio() {
             }
           />
           <Kpi rotulo="Recebido hoje" valor={fmtMoeda(h.recebido)} detalhe={h.origem === 'banco' ? 'internet + balcão' : 'só internet (vitrine)'} />
-          <Kpi rotulo="Resultado hoje" valor={<span className={h.lucro < 0 ? 'text-rose-600 dark:text-rose-400' : ''}>{fmtMoeda(h.lucro)}</span>} detalhe="tarifa − sobra + comissão (parcial)" />
+          <Kpi rotulo="Resultado hoje" valor={fmtMoeda(h.lucro)} negativo={h.lucro < 0} detalhe="tarifa − sobra + comissão (parcial)" />
           <Kpi
             rotulo="Franquia de hoje"
             valor={fmtMoeda(h.franquia.usado)}

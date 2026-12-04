@@ -13,13 +13,6 @@ const ABAS: [string, string, string][] = [
 export function GestaoTopo({ ctx, atual, titulo, subtitulo, loja, todas = false, seletor = true, extra }: { ctx: ContextoSessao; atual: string; titulo: string; subtitulo?: string; loja?: string | null; todas?: boolean; seletor?: boolean; extra?: ReactNode }) {
   return (
     <div className="space-y-3">
-      <nav className="flex flex-wrap gap-2 text-sm">
-        {ABAS.filter(([, , tela]) => ctx.telas.includes(tela)).map(([href, nome]) => (
-          <Link key={href} href={href} className={`rounded-md px-3 py-1.5 ${href === atual ? 'bg-sky-600 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`}>
-            {nome}
-          </Link>
-        ))}
-      </nav>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{titulo}</h1>
@@ -47,6 +40,18 @@ export function GestaoTopo({ ctx, atual, titulo, subtitulo, loja, todas = false,
           {extra}
         </div>
       </div>
+      <nav className="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800" aria-label="Gestão da loja">
+        {ABAS.filter(([, , tela]) => ctx.telas.includes(tela)).map(([href, nome]) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={href === atual ? 'page' : undefined}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${href === atual ? 'border-sky-500 font-medium text-sky-700 dark:text-sky-300' : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
+          >
+            {nome}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

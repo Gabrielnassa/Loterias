@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, nomeCategoria, somarMes } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { GestaoTopo, SemGestao } from '@/components/GestaoNav';
+import { Kpi } from '@/components/Kpi';
 import { contexto } from '@/lib/contexto';
 import { fmtDataCurta, fmtMoeda } from '@/lib/formato';
 import { repositorioGestao } from '@/lib/gestao/ativo';
@@ -65,18 +66,11 @@ export default async function Financeiro({ searchParams }: Props) {
       />
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ['Receitas do mês', p.receitaBruta, ''],
-          ['Despesas e impostos', p.despesasTotal, ''],
-          ['Resultado (DRE)', p.resultado, p.resultado < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'],
-          ['Saldo no fim do mês', p.fluxo.saldoFinal, ''],
-        ].map(([t, v, c]) => (
-          <div key={t as string} className="cartao">
-            <p className="rotulo">{t}</p>
-            <p className={`text-xl font-semibold tabular ${c}`}>{fmtMoeda(v as number)}</p>
-          </div>
-        ))}
+      <section className="grid grid-cols-2 lg:grid-cols-4">
+        <Kpi rotulo="Receitas do mês" valor={fmtMoeda(p.receitaBruta)} />
+        <Kpi rotulo="Despesas e impostos" valor={fmtMoeda(p.despesasTotal)} />
+        <Kpi rotulo="Resultado (DRE)" destaque valor={fmtMoeda(p.resultado)} negativo={p.resultado < 0} />
+        <Kpi rotulo="Saldo no fim do mês" valor={fmtMoeda(p.fluxo.saldoFinal)} negativo={p.fluxo.saldoFinal < 0} />
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
