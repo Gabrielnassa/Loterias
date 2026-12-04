@@ -72,6 +72,37 @@ export function roteiroVideoResultado(o: { bolas: number; bolas2?: number; temPr
   return { duracaoMs: t + PAUSA_FINAL, cabecalho, bolas, bolas2, destaque, proximo };
 }
 
+/** Tempo do valor contando de zero até o total no vídeo de destaque. */
+const CONTAGEM_VALOR = 1800;
+const ENTRADA_DETALHE = 460;
+
+/**
+ * Vídeo de destaque (mesmo formato e trilha do resultado): "Saiu aqui!" (prêmio da loja) e o maior bolão da
+ * Mega da Virada. Ordem: cabeçalho → valor contando até o total (`destaque`) → linhas de detalhe uma a uma (no
+ * lugar das bolas, cada uma com a sua nota na trilha) → chamada final (`proximo`) → pausa.
+ */
+export function roteiroVideoDestaque(o: { detalhes: number; temChamada?: boolean }): RoteiroVideo {
+  const cabecalho = { de: 0, dur: ENTRADA_CABECALHO };
+  const destaque = { de: 800, dur: CONTAGEM_VALOR };
+  let t = destaque.de + destaque.dur + 300;
+  const n = Math.max(0, o.detalhes);
+  const bolas = Array.from({ length: n }, (_, i) => ({ de: t + i * 520, dur: ENTRADA_DETALHE }));
+  if (n) t = bolas[n - 1]!.de + ENTRADA_DETALHE;
+  let proximo: Janela | null = null;
+  if (o.temChamada) {
+    proximo = { de: t + 600, dur: ENTRADA_TEXTO };
+    t = proximo.de + proximo.dur;
+  }
+  return { duracaoMs: t + PAUSA_FINAL, cabecalho, bolas, bolas2: [], destaque, proximo };
+}
+
+/** O valor mostrado enquanto conta (progresso 0..1): reais inteiros desacelerando; o valor exato só no fim. */
+export function valorContando(valor: number, p: number): number {
+  if (p >= 1) return valor;
+  if (p <= 0) return 0;
+  return Math.floor(valor * suavizar(p));
+}
+
 const progresso = (j: Janela | null, t: number) => (!j ? 0 : t <= j.de ? 0 : t >= j.de + j.dur ? 1 : (t - j.de) / j.dur);
 
 /** O estado de cada parte no instante `t` (ms); depois do fim fica tudo no lugar. */

@@ -539,3 +539,9 @@ minuto, painel Elite/Top com franquia e fila média, aviso de página configurá
 Monitoramento, anexo nos comunicados, mais fundos do site, mais aulas, vídeos com trilha própria; depois os P0 de
 dados (JSON bruto da 1ª sessão, coleta do Brasil inteiro, ranking oficial). Decisões do Gabriel: limite de franquia
 da loja, preços, OCR, arte por modelo, chat.
+
+Fim do dia: TODOS os itens de código da seção 9 estão [x] (último: vídeos do "Saiu aqui!" e do maior bolão da
+Virada, com a mesma trilha e o mesmo rodapé do vídeo do resultado; Mídias › Vídeos e demo). Ações do Gabriel na 1ª
+sessão real: `CAIXA_GUARDAR_BRUTO=1` + `pnpm caixa:cacar-campos` (campos de situação, impressas, confirmação e hora
+de inclusão) e `CAIXA_ESCOPOS_NORMAL=brasil` medindo em Status se a varredura acompanha. Continuam [?]: limite de
+franquia da loja, preços e lojas por plano, OCR, arte por modelo e chat.

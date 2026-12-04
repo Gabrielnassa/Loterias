@@ -1,7 +1,7 @@
 import { descreverFaixas, diasAteAVirada, diaSP, tituloDoPremio, type LotericaRef, type PremioGaleria, MODALIDADES, proximaVirada, quandoEhAVirada, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
 import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, arteVirada, ESTILOS_BALCAO, FAIXAS_MARCA, fone, type EstiloBalcao, type FaixaMarca, type Marca, type TipoArte } from './artes';
-import { videoDeDemonstracao, type DadosVideo } from './video';
+import { bolaoDaViradaDeExemplo, videoDeDemonstracao, videoSaiuAqui, videoVirada, type DadosVideo, type DadosVideoDestaque } from './video';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { referenciasConcursos } from './calendario';
@@ -176,9 +176,20 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
       .sort((x, y) => (y.premioEstimado ?? 0) - (x.premioEstimado ?? 0));
     return { demonstracao: false, no: arteAmanha({ dia: diaSemanaCurto(new Date(`${amanha}T15:00:00Z`)), itens }, marca) };
   }
-  // premiado e "Saiu aqui!": o maior prêmio dos bolões da lotérica nos últimos 30 dias; o "Saiu aqui!" também
-  // vale a lista oficial de ganhadores da CAIXA (quando ela informa a lotérica)
-  let premio: { modalidade: ModalidadeSlug; concurso: number; descricao: string; valor: number } | null = null;
+  const premio = await premioDaLoja(fonte, loterica, tipo === 'premiado' ? 'premiado' : 'saiu-aqui');
+  const d = premio ?? PREMIO_DEMO;
+  return { demonstracao: !premio, no: tipo === 'premiado' ? artePremiado(d, marca) : arteSaiuAqui(d, marca) };
+}
+
+type PremioDaLoja = { modalidade: ModalidadeSlug; concurso: number; descricao: string; valor: number; jogos?: ReturnType<typeof jogosEmDestaque> };
+
+/**
+ * Premiado e "Saiu aqui!": o maior prêmio dos bolões da lotérica nos últimos 30 dias; o "Saiu aqui!" também vale a
+ * lista oficial de ganhadores da CAIXA (quando ela informa a lotérica). Só com banco; sem prêmio, null.
+ */
+async function premioDaLoja(fonte: FonteDadosRaioX, loterica: LotericaRef, tipo: 'premiado' | 'saiu-aqui'): Promise<PremioDaLoja | null> {
+  const sql = fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null;
+  let premio: PremioDaLoja | null = null;
   if (sql) {
     const c = await conferenciaMkp(fonte, { dias: 30, loja: loterica.codigoCaixa }).catch(() => null);
     const l = c?.linhas.find((x) => x.premioTotal > 0);
@@ -191,8 +202,7 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
       if (oficial && (!premio || oficial.valor! > premio.valor)) premio = { modalidade: oficial.modalidade, concurso: oficial.concurso, descricao: oficial.ganhadores > 1 ? `${oficial.ganhadores} ganhadores · ${oficial.descricao}` : oficial.descricao, valor: oficial.valor! };
     }
   }
-  const d = premio ?? PREMIO_DEMO;
-  return { demonstracao: !premio, no: tipo === 'premiado' ? artePremiado(d, marca) : arteSaiuAqui(d, marca) };
+  return premio;
 }
 
 /**
@@ -245,4 +255,26 @@ export async function dadosDoVideo(fonte: FonteDadosRaioX, o: Pick<OpcoesArte, '
     return null;
   }
   return videoDeDemonstracao(marca);
+}
+
+/**
+ * Vídeos de destaque (desenho e gravação no navegador, como o do resultado). "Saiu aqui!": o mesmo prêmio da arte
+ * (bolões premiados da loja ou lista oficial, 30 dias); sem prêmio, o exemplo marcado. Virada: o maior bolão da
+ * loja (valor do bolão com tarifa) entre os da Mega da Virada à venda no site; sem nenhum, um exemplo marcado.
+ */
+export async function dadosVideoDestaque(fonte: FonteDadosRaioX, tipo: 'saiu-aqui' | 'virada', o: Pick<OpcoesArte, 'loja' | 'frase'> = {}): Promise<DadosVideoDestaque> {
+  const loterica = await minhaLoterica(fonte, o.loja);
+  const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loterica.codigoCaixa);
+  const contato = [site?.whatsapp ? `WhatsApp ${fone(site.whatsapp)}` : null, site?.instagram ? `@${site.instagram}` : null].filter(Boolean).join('  ·  ') || `${loterica.cidade}/${loterica.uf}`;
+  const marca = { nome: loterica.nome, contato, frase: o.frase?.replace(/\s+/g, ' ').trim().slice(0, 60) || null };
+  if (tipo === 'saiu-aqui') {
+    const premio = await premioDaLoja(fonte, loterica, 'saiu-aqui');
+    return videoSaiuAqui(premio ?? PREMIO_DEMO, marca, !premio);
+  }
+  const v = proximaVirada(fonte.agora());
+  const diaVirada = diaSP(v.sorteioEm);
+  const dias = Math.max(0, diasAteAVirada(v, diaSP(fonte.agora())));
+  const daVirada = site ? (await boloesDoSite(fonte, site).catch(() => [])).filter((b) => b.modalidade === 'mega-sena' && b.sorteioEm && diaSP(new Date(b.sorteioEm)) === diaVirada && b.disponiveis > 0) : [];
+  const maior = daVirada.sort((a, b) => b.valorCota * b.cotasTotal - a.valorCota * a.cotasTotal)[0];
+  return videoVirada(maior ?? bolaoDaViradaDeExemplo(), { ano: v.ano, dias }, marca, !maior);
 }

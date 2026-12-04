@@ -1,6 +1,9 @@
+'use client';
+
+import { useState } from 'react';
 import { CompartilharArte } from '@/components/CompartilharArte';
 import { VideoResultado } from '@/components/VideoResultado';
-import { videoDeDemonstracao } from '@/lib/video';
+import { bolaoDaViradaDeExemplo, videoDeDemonstracao, videoSaiuAqui, videoVirada } from '@/lib/video';
 import { BASE } from './preparar';
 
 const ARTES: [string, string, string][] = [
@@ -15,10 +18,16 @@ const ARTES: [string, string, string][] = [
 ];
 
 /** A lotérica de exemplo da demonstração (a mesma das artes geradas no build). */
-const VIDEO = videoDeDemonstracao({ nome: 'Lotérica Trevo de Ouro', contato: '@exemplo.loterica  ·  São Paulo/SP', frase: null });
+const MARCA = { nome: 'Lotérica Trevo de Ouro', contato: '@exemplo.loterica  ·  São Paulo/SP', frase: null };
+const VIDEOS = [
+  ['Resultado', videoDeDemonstracao(MARCA), 'resultado-mega-sena-3088'],
+  ['Saiu aqui!', videoSaiuAqui({ modalidade: 'mega-sena', concurso: 3088, descricao: 'Quadra', valor: 730.43 }, MARCA, true), 'saiu-aqui'],
+  ['Maior bolão da Virada', videoVirada(bolaoDaViradaDeExemplo(), { ano: 2026, dias: 27 }, MARCA, true), 'maior-bolao-da-virada'],
+] as const;
 
 /** Mídias na demonstração: as artes foram geradas no build (no sistema completo, sob demanda). */
 export default function MidiasDemo() {
+  const [video, setVideo] = useState(0);
   return (
     <div className="space-y-4">
       <p className="cartao text-sm">
@@ -27,10 +36,17 @@ export default function MidiasDemo() {
       </p>
       <section className="cartao space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Vídeo do resultado</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">Feito aqui no navegador, como no sistema completo: as dezenas entram uma a uma e a marca da lotérica fica no rodapé.</p>
+          <h2 className="text-lg font-semibold">Vídeos</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Feitos aqui no navegador, como no sistema completo: resultado, "Saiu aqui!" e o maior bolão da Virada, com a marca da lotérica no rodapé.</p>
         </div>
-        <VideoResultado dados={VIDEO} nomeArquivo="resultado-mega-sena-3088" />
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Escolher o vídeo">
+          {VIDEOS.map(([nome], i) => (
+            <button key={nome} type="button" className={`botao ${i === video ? 'botao-primario' : ''}`} aria-pressed={i === video} onClick={() => setVideo(i)}>
+              {nome}
+            </button>
+          ))}
+        </div>
+        <VideoResultado key={video} dados={VIDEOS[video]![1]} nomeArquivo={VIDEOS[video]![2]} />
       </section>
       <div className="grid gap-4 md:grid-cols-2">
         {ARTES.map(([tipo, titulo, desc]) => (

@@ -76,6 +76,14 @@ na cor delas, sorteiam hoje, mídias prontas, equipe), calendário do mês "abri
 Entrar em duas colunas, Comunicados com "foi útil?" (migração 0028) e Curso com progresso. Detalhe em
 [`proximos-passos.md`](proximos-passos.md), sessão 16.
 
+No mesmo dia, a comparação completa com o concorrente (relatório do Gabriel, fora do git) virou a seção 9 de
+`docs/backlog-paridade.md` e todos os itens de código foram feitos: JSON bruto da 1ª sessão e caça de campos,
+coleta do Brasil fora da abertura com medição em Status, ranking oficial pesquisado (não há página pública), prazo de
+cadastro, tempo por faixa, prêmio editável no plano, previsão minuto a minuto, Elite/Top com franquia que resta,
+aviso de página e som por aparelho, estilos do Monitoramento, anexo nos comunicados (migração 0029), mais fundos do
+site (0030), 28 aulas, trilha própria e vídeos do "Saiu aqui!" e do maior bolão da Virada. Ficam com o Gabriel os
+[?]: limite de franquia da loja, preços e lojas por plano, OCR, arte por modelo e chat.
+
 ## Próxima tarefa
 
 Decisão de 03/12/2026: por enquanto só a demonstração no GitHub Pages, até consolidar a marca (DECISIONS D8).

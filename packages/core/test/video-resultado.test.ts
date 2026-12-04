@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gradeDasBolas, intervaloEntreBolas, quadroDoVideo, quicar, roteiroVideoResultado, suavizar, trilhaDoVideo } from '../midias/video-resultado';
+import { gradeDasBolas, roteiroVideoDestaque, valorContando, intervaloEntreBolas, quadroDoVideo, quicar, roteiroVideoResultado, suavizar, trilhaDoVideo } from '../midias/video-resultado';
 
 describe('vídeo do resultado', () => {
   it('Mega-Sena: 6 bolas a cada 0,55 s, destaque, próximo concurso e pausa no fim', () => {
@@ -86,5 +86,41 @@ describe('vídeo do resultado', () => {
     expect(n.every((x) => x.vol > 0 && x.vol <= 0.25 && x.freq > 100 && x.freq < 2000)).toBe(true);
     // Lotomania (20 dezenas) volta ao começo da escala sem quebrar
     expect(trilhaDoVideo(roteiroVideoResultado({ bolas: 20 })).filter((x) => x.tipo === 'bola')).toHaveLength(20);
+  });
+});
+
+describe('vídeo de destaque (Saiu aqui! e maior bolão da Virada)', () => {
+  it('cabeçalho → valor contando → detalhes um a um → chamada → pausa', () => {
+    const r = roteiroVideoDestaque({ detalhes: 3, temChamada: true });
+    expect(r.bolas2).toEqual([]);
+    expect(r.destaque.de).toBeGreaterThan(r.cabecalho.de);
+    expect(r.bolas).toHaveLength(3);
+    expect(r.bolas[0]!.de).toBeGreaterThanOrEqual(r.destaque.de + r.destaque.dur);
+    expect(r.bolas[1]!.de).toBeGreaterThan(r.bolas[0]!.de);
+    expect(r.proximo!.de).toBeGreaterThan(r.bolas[2]!.de + r.bolas[2]!.dur);
+    expect(r.duracaoMs).toBeGreaterThan(r.proximo!.de + r.proximo!.dur);
+    // sem detalhes nem chamada: termina logo depois do valor
+    const curto = roteiroVideoDestaque({ detalhes: 0 });
+    expect(curto.proximo).toBeNull();
+    expect(curto.duracaoMs).toBeLessThan(r.duracaoMs);
+  });
+
+  it('o valor conta de 0 até o exato, sem passar e sem voltar', () => {
+    expect(valorContando(730.43, 0)).toBe(0);
+    expect(valorContando(730.43, 1)).toBe(730.43);
+    let antes = 0;
+    for (let p = 0.05; p < 1; p += 0.05) {
+      const v = valorContando(730.43, p);
+      expect(v).toBeGreaterThanOrEqual(antes);
+      expect(v).toBeLessThanOrEqual(730);
+      antes = v;
+    }
+  });
+
+  it('a trilha toca uma nota por detalhe e um acorde no valor e na chamada', () => {
+    const r = roteiroVideoDestaque({ detalhes: 2, temChamada: true });
+    const notas = trilhaDoVideo(r);
+    expect(notas.filter((n) => n.tipo === 'bola')).toHaveLength(2);
+    expect(notas.filter((n) => n.tipo === 'acorde').map((n) => n.em)).toEqual(expect.arrayContaining([r.destaque.de, r.proximo!.de]));
   });
 });

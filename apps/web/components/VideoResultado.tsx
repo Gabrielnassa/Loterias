@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { trilhaDoVideo } from '@radar/core';
 import { tocarTrilha } from '@/lib/trilha';
-import { ALTURA_VIDEO, desenharVideo, LARGURA_VIDEO, roteiroDoVideo, type DadosVideo } from '@/lib/video';
+import { ALTURA_VIDEO, descricaoDoVideo, desenharQualquerVideo, ehDestaque, LARGURA_VIDEO, roteiroDoVideo, tituloDoVideo, type QualquerVideo } from '@/lib/video';
 
 /** Formatos que o MediaRecorder pode gravar, na ordem de preferência (MP4 é o que Instagram e WhatsApp aceitam). */
 const FORMATOS = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
@@ -17,10 +17,10 @@ function formatoSuportado(): string | null {
 }
 
 /**
- * Vídeo do resultado gerado neste aparelho: a prévia roda em laço no canvas e "Gravar" grava uma passada inteira
+ * Vídeo (resultado, "Saiu aqui!" ou maior bolão da Virada) gerado neste aparelho: a prévia roda em laço no canvas e "Gravar" grava uma passada inteira
  * (o mesmo desenho) com o MediaRecorder. Nada sai do navegador.
  */
-export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nomeArquivo: string }) {
+export function VideoResultado({ dados, nomeArquivo }: { dados: QualquerVideo; nomeArquivo: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const roteiro = useMemo(() => roteiroDoVideo(dados), [dados]);
   const [estado, setEstado] = useState<Estado>({ fase: 'previa' });
@@ -55,7 +55,7 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
             passada.current.aoTerminar?.();
           }
         } else t %= roteiro.duracaoMs + PAUSA_LACO;
-        desenharVideo(ctx, dados, roteiro, Math.min(t, roteiro.duracaoMs));
+        desenharQualquerVideo(ctx, dados, roteiro, Math.min(t, roteiro.duracaoMs));
         quadro = requestAnimationFrame(laco);
       };
       quadro = requestAnimationFrame(laco);
@@ -132,7 +132,7 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
 
   async function compartilhar(arquivo: File) {
     try {
-      await navigator.share({ files: [arquivo], title: `${dados.nome} ${dados.concurso}` });
+      await navigator.share({ files: [arquivo], title: tituloDoVideo(dados) });
     } catch {
       /* cancelado */
     }
@@ -148,8 +148,8 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
         ref={canvas}
         width={LARGURA_VIDEO}
         height={ALTURA_VIDEO}
-        className="w-[min(100%,270px)] rounded-md border border-zinc-200 bg-[#f7f6f2] dark:border-zinc-800"
-        aria-label={`Prévia do vídeo: ${dados.nome} ${dados.concurso}, ${dados.dezenas.join(', ')}`}
+        className={`w-[min(100%,270px)] rounded-md border border-zinc-200 dark:border-zinc-800 ${ehDestaque(dados) && dados.escuro ? 'bg-[#1c1c1a]' : 'bg-[#f7f6f2]'}`}
+        aria-label={`Prévia do vídeo: ${descricaoDoVideo(dados)}`}
       />
       <div className="min-w-0 max-w-md flex-1 basis-64 space-y-3 text-sm">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
@@ -196,7 +196,9 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
         </div>
         {webm ? <p className="text-[12.5px] text-zinc-500">Este navegador grava em WebM. Para postar no Instagram, grave pelo Chrome atualizado ou pelo Safari (MP4).</p> : null}
         <p className="text-[12.5px] text-zinc-500">O vídeo e a trilha são feitos aqui no aparelho (música gerada pelo Radar, sem direitos de terceiros); nada é enviado para o servidor.</p>
-        {dados.demonstracao ? <p className="text-[12.5px] text-amber-700 dark:text-amber-300">Exemplo com a Mega-Sena 3.088 real: com o coletor ligado, sai o resultado do dia.</p> : null}
+        {dados.demonstracao ? (
+          <p className="text-[12.5px] text-amber-700 dark:text-amber-300">{ehDestaque(dados) ? dados.aviso : 'Exemplo com a Mega-Sena 3.088 real: com o coletor ligado, sai o resultado do dia.'}</p>
+        ) : null}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
-import { gradeDasBolas, MODALIDADES, quadroDoVideo, quicar, roteiroVideoResultado, suavizar, type ModalidadeSlug, type RoteiroVideo } from '@radar/core';
+import { gradeDasBolas, MODALIDADES, quadroDoVideo, quicar, roteiroVideoDestaque, roteiroVideoResultado, simularBolao, suavizar, valorContando, type ModalidadeSlug, type RoteiroVideo } from '@radar/core';
 import { contraste, textoSobreCor } from './cor';
-import { fmtPremio } from './formato';
+import { fmtMoeda, fmtPremio } from './formato';
 
 /**
  * Vídeo do resultado (1080 x 1920, story/reels/status): os dados que a tela manda ao navegador e o desenho de
@@ -53,7 +53,100 @@ export function videoDeDemonstracao(marca: DadosVideo['marca']): DadosVideo {
   };
 }
 
-export const roteiroDoVideo = (d: DadosVideo): RoteiroVideo => roteiroVideoResultado({ bolas: d.dezenas.length, bolas2: d.dezenas2?.length ?? 0, temProximo: !!d.proximo?.premio });
+/**
+ * Vídeo de destaque no mesmo formato: "Saiu aqui!" (o maior prêmio da loja) e o maior bolão da Mega da Virada.
+ * O valor conta até o total, os detalhes entram um a um e a chamada fecha; a mesma trilha e o mesmo rodapé.
+ */
+export interface DadosVideoDestaque {
+  tipo: 'saiu-aqui' | 'virada';
+  /** Rótulo do topo ("Saiu aqui!", "Mega da Virada 2026"). */
+  rotulo: string;
+  titulo: string;
+  cor: string;
+  /** Escuro (tinta + ouro) na Virada, como a arte dela. */
+  escuro: boolean;
+  valor: number;
+  /** Embaixo do valor ("em prêmio", "valor do bolão"). */
+  legenda: string;
+  detalhes: string[];
+  chamada: string | null;
+  /** Linha fixa acima do rodapé. */
+  nota: string;
+  marca: DadosVideo['marca'];
+  demonstracao: boolean;
+  /** O que dizer quando é exemplo. */
+  aviso: string | null;
+}
+
+export type QualquerVideo = DadosVideo | DadosVideoDestaque;
+export const ehDestaque = (d: QualquerVideo): d is DadosVideoDestaque => 'valor' in d;
+
+const OURO = '#e8b44c';
+
+export function videoSaiuAqui(p: { modalidade: ModalidadeSlug; concurso: number; descricao: string; valor: number }, marca: DadosVideo['marca'], demonstracao: boolean): DadosVideoDestaque {
+  const m = MODALIDADES[p.modalidade];
+  return {
+    tipo: 'saiu-aqui',
+    rotulo: 'Saiu aqui!',
+    titulo: `${m.nome} ${p.concurso.toLocaleString('pt-BR')}`,
+    cor: m.cor,
+    escuro: false,
+    valor: p.valor,
+    legenda: 'em prêmio para quem jogou aqui',
+    detalhes: p.descricao.split(' · ').filter(Boolean),
+    chamada: 'Parabéns aos ganhadores!',
+    nota: 'Valores conforme o resultado oficial da CAIXA.',
+    marca,
+    demonstracao,
+    aviso: demonstracao ? 'Exemplo: com o coletor ligado, sai o maior prêmio da loja nos últimos 30 dias (bolões premiados ou a lista oficial de ganhadores).' : null,
+  };
+}
+
+export interface BolaoDaVirada {
+  jogos: number;
+  dezenas: number;
+  cotasTotal: number;
+  disponiveis: number;
+  /** Cota com tarifa (o que o cliente paga). */
+  valorCota: number;
+  premioEstimado?: number | null;
+}
+
+export function videoVirada(b: BolaoDaVirada, o: { ano: number; dias: number }, marca: DadosVideo['marca'], demonstracao: boolean): DadosVideoDestaque {
+  const vendidas = b.cotasTotal - b.disponiveis;
+  return {
+    tipo: 'virada',
+    rotulo: `Mega da Virada ${o.ano}`,
+    titulo: 'O maior bolão da casa',
+    cor: OURO,
+    escuro: true,
+    valor: Math.round(b.valorCota * b.cotasTotal * 100) / 100,
+    legenda: 'valor do bolão',
+    detalhes: [
+      `${b.jogos} ${b.jogos === 1 ? 'jogo' : 'jogos'} de ${b.dezenas} números`,
+      `${b.cotasTotal} cotas de ${fmtMoeda(b.valorCota)}`,
+      ...(b.premioEstimado ? [`Prêmio estimado de ${fmtPremio(b.premioEstimado)}`] : []),
+      vendidas > 0 ? `Restam ${b.disponiveis} ${b.disponiveis === 1 ? 'cota' : 'cotas'}` : 'Todas as cotas à venda',
+    ],
+    chamada: o.dias <= 0 ? 'É hoje! Garanta a sua cota.' : `Faltam ${o.dias} ${o.dias === 1 ? 'dia' : 'dias'}. Garanta a sua cota!`,
+    nota: 'Bolão CAIXA. Cotas sujeitas à disponibilidade.',
+    marca,
+    demonstracao,
+    aviso: demonstracao ? 'Exemplo: ponha um bolão da Mega da Virada à venda e o vídeo sai com o maior deles.' : null,
+  };
+}
+
+/** Bolão de exemplo da Virada (10 jogos de 8 números, 40 cotas), com o preço do simulador. */
+export function bolaoDaViradaDeExemplo(): BolaoDaVirada {
+  const s = simularBolao({ modalidade: 'mega-sena', numeros: 8, jogos: 10, cotas: 40 });
+  return { jogos: 10, dezenas: 8, cotasTotal: 40, disponiveis: 40, valorCota: s.valorCotaComTarifa };
+}
+
+export const roteiroDoVideo = (d: QualquerVideo): RoteiroVideo =>
+  ehDestaque(d) ? roteiroVideoDestaque({ detalhes: d.detalhes.length, temChamada: !!d.chamada }) : roteiroVideoResultado({ bolas: d.dezenas.length, bolas2: d.dezenas2?.length ?? 0, temProximo: !!d.proximo?.premio });
+
+export const tituloDoVideo = (d: QualquerVideo) => (ehDestaque(d) ? `${d.rotulo} · ${d.titulo}` : `${d.nome} ${d.concurso}`);
+export const descricaoDoVideo = (d: QualquerVideo) => (ehDestaque(d) ? `${d.rotulo}: ${d.titulo}, ${fmtMoeda(d.valor)}` : `${d.nome} ${d.concurso}, ${d.dezenas.join(', ')}`);
 
 /** "R$ 45 milhões", "R$ 1,5 milhão", "R$ 800 mil" ou o valor inteiro. */
 export const premioCurto = fmtPremio;
@@ -194,14 +287,20 @@ export function desenharVideo(ctx: CanvasRenderingContext2D, d: DadosVideo, r: R
     texto(ctx, 'prêmio estimado', MARGEM, fio + 240 + dyP, { tam: 32, cor: T.suave, alfa: p });
   }
 
-  // fonte e rodapé da lotérica (fixos)
-  texto(ctx, 'Confira sempre o resultado oficial da CAIXA.', W / 2, ALTURA_VIDEO - ALTURA_RODAPE - 44, { tam: 26, cor: T.suave, alinhar: 'center' });
-  ctx.fillStyle = T.tinta;
+  rodape(ctx, d.marca, 'Confira sempre o resultado oficial da CAIXA.', T.suave);
+}
+
+/** Linha da fonte e rodapé escuro com a marca da lotérica e o 18+ (fixos em todos os vídeos). */
+function rodape(ctx: CanvasRenderingContext2D, marca: DadosVideo['marca'], nota: string, corNota: string, fundo: string = T.tinta) {
+  const W = LARGURA_VIDEO;
+  const util = W - MARGEM * 2;
+  texto(ctx, nota, W / 2, ALTURA_VIDEO - ALTURA_RODAPE - 44, { tam: 26, cor: corNota, alinhar: 'center' });
+  ctx.fillStyle = fundo;
   ctx.fillRect(0, ALTURA_VIDEO - ALTURA_RODAPE, W, ALTURA_RODAPE);
   const yR = ALTURA_VIDEO - ALTURA_RODAPE;
   ctx.font = `700 46px ${FONTE}`;
-  texto(ctx, linhas(ctx, d.marca.nome, util - 140, 1)[0]!, MARGEM, yR + 92, { tam: 46, peso: 700, cor: '#ffffff' });
-  const sub = [d.marca.frase, d.marca.contato].filter(Boolean).join('  ·  ');
+  texto(ctx, linhas(ctx, marca.nome, util - 140, 1)[0]!, MARGEM, yR + 92, { tam: 46, peso: 700, cor: '#ffffff' });
+  const sub = [marca.frase, marca.contato].filter(Boolean).join('  ·  ');
   if (sub) {
     ctx.font = `400 28px ${FONTE}`;
     texto(ctx, linhas(ctx, sub, util - 140, 1)[0]!, MARGEM, yR + 146, { tam: 28, cor: 'rgba(255,255,255,0.72)' });
@@ -215,4 +314,96 @@ export function desenharVideo(ctx: CanvasRenderingContext2D, d: DadosVideo, r: R
   ctx.stroke();
   ctx.restore();
   texto(ctx, '18+', W - MARGEM - 48, yR + 93, { tam: 26, peso: 600, cor: 'rgba(255,255,255,0.72)', alinhar: 'center' });
+}
+
+/** Ajusta o tamanho da fonte para o texto caber na largura (do maior para o menor). */
+function tamanhoQueCabe(ctx: CanvasRenderingContext2D, s: string, largura: number, max: number, min: number, peso = 700): number {
+  for (let tam = max; tam > min; tam -= 4) {
+    ctx.font = `${peso} ${tam}px ${FONTE}`;
+    if (ctx.measureText(s).width <= largura) return tam;
+  }
+  return min;
+}
+
+/** Quadro do instante `t` (ms) do vídeo de destaque ("Saiu aqui!" ou maior bolão da Virada). */
+export function desenharVideoDestaque(ctx: CanvasRenderingContext2D, d: DadosVideoDestaque, r: RoteiroVideo, t: number) {
+  const q = quadroDoVideo(r, t);
+  const W = LARGURA_VIDEO;
+  const util = W - MARGEM * 2;
+  const fundo = d.escuro ? '#1c1c1a' : T.papel;
+  const tinta = d.escuro ? '#ffffff' : T.tinta;
+  const suave = d.escuro ? 'rgba(255,255,255,0.68)' : T.suave;
+  const corValor = d.escuro ? d.cor : corComoTexto(d.cor);
+  ctx.clearRect(0, 0, W, ALTURA_VIDEO);
+  ctx.fillStyle = fundo;
+  ctx.fillRect(0, 0, W, ALTURA_VIDEO);
+  ctx.fillStyle = d.cor;
+  ctx.fillRect(0, 0, W, 16);
+
+  // cabeçalho
+  const c = suavizar(q.cabecalho);
+  const dy = (1 - c) * 28;
+  ctx.save();
+  ctx.globalAlpha = c;
+  ctx.beginPath();
+  ctx.arc(MARGEM + 11, 150 + dy - 12, 11, 0, Math.PI * 2);
+  ctx.fillStyle = d.cor;
+  ctx.fill();
+  ctx.restore();
+  texto(ctx, d.rotulo, MARGEM + 36, 150 + dy, { tam: 34, peso: 600, cor: suave, alfa: c });
+  const tamTitulo = tamanhoQueCabe(ctx, d.titulo, util, 96, 60);
+  texto(ctx, d.titulo, MARGEM, 262 + dy, { tam: tamTitulo, peso: 700, cor: tinta, alfa: c, espaco: -2 });
+
+  // anéis do radar atrás do valor (a marca do Radar), abrindo com o cabeçalho
+  const cy = 660;
+  ctx.save();
+  ctx.strokeStyle = d.cor;
+  ctx.lineWidth = 3;
+  [250, 340, 430].forEach((raio, i) => {
+    ctx.globalAlpha = c * (d.escuro ? 0.22 : 0.16) * (1 - i * 0.25);
+    ctx.beginPath();
+    ctx.arc(W / 2, cy, raio * (0.85 + 0.15 * c), 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // valor contando (o espaço é medido pelo valor final, para o texto não mudar de tamanho)
+  const e = q.destaque;
+  const final = fmtMoeda(d.valor);
+  const tamValor = tamanhoQueCabe(ctx, final, util, 150, 72);
+  if (e > 0) {
+    const atual = e >= 1 ? final : fmtMoeda(valorContando(d.valor, e)).replace(/,\d{2}$/, ',00');
+    texto(ctx, atual, W / 2, cy + tamValor * 0.36, { tam: tamValor, peso: 700, cor: corValor, alinhar: 'center', alfa: Math.min(1, e * 3), espaco: -3 });
+    texto(ctx, d.legenda, W / 2, cy + tamValor * 0.36 + 76, { tam: 40, peso: 600, cor: suave, alinhar: 'center', alfa: Math.min(1, e * 3) });
+  }
+
+  // detalhes um a um
+  let y = 1150;
+  d.detalhes.forEach((s, i) => {
+    const p = suavizar(q.bolas[i] ?? 0);
+    if (p > 0) texto(ctx, s, W / 2, y + (1 - p) * 24, { tam: 46, peso: 600, cor: tinta, alinhar: 'center', alfa: p });
+    y += 72;
+  });
+
+  // chamada
+  const p = suavizar(q.proximo);
+  if (p > 0 && d.chamada) {
+    const fio = Math.max(y + 4, 1420);
+    ctx.save();
+    ctx.globalAlpha = p;
+    ctx.fillStyle = d.escuro ? 'rgba(255,255,255,0.18)' : T.linha;
+    ctx.fillRect(MARGEM, fio, util, 3);
+    ctx.restore();
+    const tamC = tamanhoQueCabe(ctx, d.chamada, util, 64, 40);
+    texto(ctx, d.chamada, W / 2, fio + 90 + (1 - p) * 24, { tam: tamC, peso: 700, cor: corValor, alinhar: 'center', alfa: p, espaco: -1 });
+  }
+
+  // no fundo escuro, o rodapé fica um tom acima para a marca da loja não sumir
+  rodape(ctx, d.marca, d.nota, suave, d.escuro ? '#2c2b28' : T.tinta);
+}
+
+/** Desenha qualquer um dos vídeos. */
+export function desenharQualquerVideo(ctx: CanvasRenderingContext2D, d: QualquerVideo, r: RoteiroVideo, t: number) {
+  if (ehDestaque(d)) desenharVideoDestaque(ctx, d, r, t);
+  else desenharVideo(ctx, d, r, t);
 }

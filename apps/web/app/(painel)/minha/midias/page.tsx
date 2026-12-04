@@ -4,7 +4,7 @@ import { CompartilharArte } from '@/components/CompartilharArte';
 import { IconeMenu } from '@/components/moldura/IconeMenu';
 import { Indisponivel } from '@/components/Indisponivel';
 import { VideoResultado } from '@/components/VideoResultado';
-import { dadosDoVideo, modalidadesComResultado } from '@/lib/artes-dados';
+import { dadosDoVideo, dadosVideoDestaque, modalidadesComResultado } from '@/lib/artes-dados';
 import { ESTILOS_BALCAO } from '@/lib/artes';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
@@ -83,6 +83,15 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
     modVideo = m;
     video = await dadosDoVideo(fonte, { loja: loja.codigoCaixa, modalidade: m, data: dia, frase });
   }
+  // vídeos de destaque: "Saiu aqui!" sempre; o maior bolão da Virada de novembro em diante (como a arte)
+  const temVirada = Number(fonte.agora().toISOString().slice(5, 7)) >= 11;
+  const tiposVideo: ['resultado' | 'saiu-aqui' | 'virada', string][] = [
+    ['resultado', 'Resultado'],
+    ['saiu-aqui', 'Saiu aqui!'],
+    ...(temVirada ? [['virada', 'Maior bolão da Virada'] as ['virada', string]] : []),
+  ];
+  const tipoVideo = tiposVideo.find(([t]) => t === sp.video)?.[0] ?? 'resultado';
+  const destaque = tipoVideo === 'resultado' ? null : await dadosVideoDestaque(fonte, tipoVideo, { loja: loja.codigoCaixa, frase });
   // story: um bolão à venda
   const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loja.codigoCaixa);
   // o que falta da loja no rodapé das artes
@@ -185,25 +194,48 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
         )}
       </section>
 
-      <section className="space-y-3">
+      <section id="video" className="scroll-mt-20 space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Vídeo do resultado</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">As dezenas entram uma a uma, depois o resultado e o prêmio do próximo concurso, com a sua marca no rodapé.</p>
+          <h2 className="text-lg font-semibold">Vídeos</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {tipoVideo === 'resultado'
+              ? 'As dezenas entram uma a uma, depois o resultado e o prêmio do próximo concurso, com a sua marca no rodapé.'
+              : tipoVideo === 'saiu-aqui'
+                ? 'O maior prêmio da loja nos últimos 30 dias: o valor conta até o total, depois a faixa e os parabéns.'
+                : 'O maior bolão da Mega da Virada que você tem à venda: valor, jogos, cotas e os dias que faltam.'}
+          </p>
         </div>
-        {fonte.tipo === 'postgres' && doDia.length > 1 ? (
-          <form method="get" className="flex flex-wrap items-end gap-2">
-            {manter(['vmod'])}
-            {doDia.map((m) => (
-              <button key={m} name="vmod" value={m} className={`botao ${m === modVideo ? 'botao-primario' : ''}`} aria-pressed={m === modVideo} type="submit">
-                {NOME_MODALIDADE[m]}
-              </button>
-            ))}
-          </form>
-        ) : null}
-        {video ? (
-          <VideoResultado dados={video} nomeArquivo={`resultado-${video.modalidade}-${video.concurso}`} />
+        <nav aria-label="Escolher o vídeo" className="flex flex-wrap gap-2">
+          {tiposVideo.map(([t, nome]) => {
+            const ps = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => e[1] !== undefined && e[0] !== 'video'));
+            if (t !== 'resultado') ps.set('video', t);
+            return (
+              <Link key={t} href={`/minha/midias?${ps.toString()}#video`} className={`botao ${t === tipoVideo ? 'botao-primario' : ''}`} aria-current={t === tipoVideo ? 'page' : undefined}>
+                {nome}
+              </Link>
+            );
+          })}
+        </nav>
+        {destaque ? (
+          <VideoResultado dados={destaque} nomeArquivo={destaque.tipo === 'virada' ? 'maior-bolao-da-virada' : 'saiu-aqui'} />
         ) : (
-          <p className="text-sm text-zinc-500">Ainda não há resultado da {NOME_MODALIDADE[modVideo]} até {fmtDataCurta(dia)}. Ele chega pelo coletor uns minutos depois do sorteio.</p>
+          <>
+            {fonte.tipo === 'postgres' && doDia.length > 1 ? (
+              <form method="get" className="flex flex-wrap items-end gap-2">
+                {manter(['vmod'])}
+                {doDia.map((m) => (
+                  <button key={m} name="vmod" value={m} className={`botao ${m === modVideo ? 'botao-primario' : ''}`} aria-pressed={m === modVideo} type="submit">
+                    {NOME_MODALIDADE[m]}
+                  </button>
+                ))}
+              </form>
+            ) : null}
+            {video ? (
+              <VideoResultado dados={video} nomeArquivo={`resultado-${video.modalidade}-${video.concurso}`} />
+            ) : (
+              <p className="text-sm text-zinc-500">Ainda não há resultado da {NOME_MODALIDADE[modVideo]} até {fmtDataCurta(dia)}. Ele chega pelo coletor uns minutos depois do sorteio.</p>
+            )}
+          </>
         )}
       </section>
 
