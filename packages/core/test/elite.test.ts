@@ -52,4 +52,17 @@ describe('listas Elite e Top do Raio-X', () => {
     const d = r.top.find((l) => l.loterica.codigoCaixa === 'D')!;
     expect(d.franquiaMediaRestante).toBeLessThan(8000); // usou 7.300 em 4 das 7 noites
   });
+  it('franquia que resta hoje e resumo de cada grupo', () => {
+    // hoje (22/11, domingo), A já pôs R$ 1.500 às 08:00; um bolão das 10:00 ainda não aconteceu às 09:00
+    const hoje = [
+      { lotericaCodigo: 'A', aberturaId: 'mega-sena-207', modalidade: 'mega-sena' as const, entrouEm: horarioSP(2026, 11, 22, 8, 0), valor: 1500 },
+      { lotericaCodigo: 'A', aberturaId: 'mega-sena-207', modalidade: 'mega-sena' as const, entrouEm: horarioSP(2026, 11, 22, 10, 0), valor: 900 },
+    ];
+    const r2 = listasEliteTop({ aberturas, boloes: [...boloes, ...hoje], lotericas, agora });
+    const a = r2.elite[0]!;
+    expect(a.franquiaRestanteHoje).toBe(8000 - 1500);
+    expect(r2.resumo.elite).toEqual({ lotericas: 1, franquiaRestanteHoje: 6500, filaMedia: { 'mega-sena': 2, lotofacil: 1 } });
+    expect(r2.resumo.top.lotericas).toBe(3);
+    expect(r2.resumo.top.franquiaRestanteHoje).toBe(Math.round(((6500 + 8000 + 8000) / 3) * 100) / 100);
+  });
 });

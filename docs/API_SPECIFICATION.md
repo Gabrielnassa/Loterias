@@ -64,7 +64,7 @@ paths:
 | `/api/admin/lotericas` | GET, POST | Fila de aprovação de lotéricas (administradores): `conta`, `codigo`, `acao=aprovar|recusar`, `motivo` |
 | `/api/planos`, `/api/webhooks/asaas` | POST | Assinatura (sandbox) e webhook do Asaas (token próprio) |
 | `/api/aberturas`, `/api/aberturas/{id}`, `/api/aberturas/{id}/ranking`, `/api/aberturas/ao-vivo` | GET | Raio-X: aberturas, colocação e ao vivo (SSE) |
-| `/api/lotericas`, `/api/lotericas/{codigo}/aberturas`, `/api/ranking`, `/api/comparar`, `/api/raio-x/elite` | GET | Busca, ficha, ranking, comparação, Elite e Top (CSV/Excel com `formato=`) |
+| `/api/lotericas`, `/api/lotericas/{codigo}/aberturas`, `/api/ranking`, `/api/comparar`, `/api/raio-x/elite` | GET | Busca, ficha, ranking, comparação, Elite e Top (`dia=AAAA-MM-DD` até 45 dias atrás; CSV/Excel com `formato=`) |
 | `/api/monitoradas` | POST | Lotéricas acompanhadas |
 | `/api/localizacoes` | POST | Localização de uma lotérica na conta (`codigo`, `local` = coordenadas ou link do Maps; `acao=remover`) |
 | `/api/mercado`, `/api/mercado/serie`, `/api/mercado/filas`, `/api/mercado/previsao` | GET | Retrato e série da vitrine, filas, previsão de fechamento com backtest |

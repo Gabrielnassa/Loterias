@@ -45,7 +45,16 @@ export interface LinhaElite {
   /** Franquia média que ainda restava no fim do dia (estimada). */
   franquiaMediaRestante: number;
   limiteEstimado: number;
+  /** Franquia que ainda resta HOJE (dia de `agora`, até `agora`; estimada: só a internet). */
+  franquiaRestanteHoje: number;
   /** Bolões (filas) por abertura, em média, por modalidade, nas noites em que abriu. */
+  filaMedia: Partial<Record<ModalidadeSlug, number>>;
+}
+
+/** Média de cada grupo (Elite, Top): franquia que resta hoje e fila média por lotérica, por modalidade. */
+export interface ResumoGrupoElite {
+  lotericas: number;
+  franquiaRestanteHoje: number | null;
   filaMedia: Partial<Record<ModalidadeSlug, number>>;
 }
 
@@ -54,6 +63,18 @@ export interface ListasEliteTop {
   noites: NoiteElite[];
   elite: LinhaElite[];
   top: LinhaElite[];
+  resumo: { elite: ResumoGrupoElite; top: ResumoGrupoElite };
+}
+
+export function resumoGrupoElite(linhas: readonly LinhaElite[]): ResumoGrupoElite {
+  const filas = new Map<ModalidadeSlug, number[]>();
+  for (const l of linhas) for (const [m, v] of Object.entries(l.filaMedia) as [ModalidadeSlug, number][]) filas.set(m, [...(filas.get(m) ?? []), v]);
+  const fr = media(linhas.map((l) => l.franquiaRestanteHoje));
+  return {
+    lotericas: linhas.length,
+    franquiaRestanteHoje: fr === null ? null : centavos(fr),
+    filaMedia: Object.fromEntries([...filas.entries()].map(([m, v]) => [m, Math.round((media(v) ?? 0) * 10) / 10])),
+  };
 }
 
 /** "Toda manhã": as listas valem a partir das 06:00 (SP) do dia. */
@@ -96,7 +117,9 @@ export function listasEliteTop(o: {
 
   // uso da franquia por lotérica e dia (05:00 a 23:00) e antes do T0 de cada noite
   const usoDia = new Map<string, number>();
+  const hoje = diaSP(o.agora);
   for (const b of o.boloes) {
+    if (b.entrouEm.getTime() > o.agora.getTime()) continue;
     const dia = diaSP(b.entrouEm);
     const ini = noDiaSP(dia, FRANQUIA_INICIO.hora, FRANQUIA_INICIO.minuto).getTime();
     const fim = noDiaSP(dia, FRANQUIA_FIM.hora, FRANQUIA_FIM.minuto).getTime();
@@ -143,14 +166,11 @@ export function listasEliteTop(o: {
       noites: presencasNoite,
       franquiaMediaRestante: centavos(media(noites.map((n) => Math.max(0, lim - (usoDia.get(`${codigo}|${n.dia}`) ?? 0)))) ?? lim),
       limiteEstimado: centavos(lim),
+      franquiaRestanteHoje: centavos(Math.max(0, lim - (usoDia.get(`${codigo}|${hoje}`) ?? 0))),
       filaMedia: Object.fromEntries([...filas.entries()].map(([m, v]) => [m, Math.round((media(v) ?? 0) * 10) / 10])),
     });
   }
   linhas.sort((a, b) => b.presencas - a.presencas || a.loterica.nome.localeCompare(b.loterica.nome));
-  return {
-    referencia,
-    noites,
-    elite: noites.length ? linhas.filter((l) => l.presencas === noites.length) : [],
-    top: linhas,
-  };
+  const elite = noites.length ? linhas.filter((l) => l.presencas === noites.length) : [];
+  return { referencia, noites, elite, top: linhas, resumo: { elite: resumoGrupoElite(elite), top: resumoGrupoElite(linhas) } };
 }

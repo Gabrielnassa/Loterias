@@ -616,9 +616,18 @@ export async function previsaoDoConcurso(fonte: FonteDadosRaioX, chave: string, 
 }
 
 /** Raio-X › Elite e Top: últimas 7 noites de abertura (sem a Loteca), refeitas toda manhã. */
-export async function listasElite(fonte: FonteDadosRaioX, o: { filtro?: FiltroRegiao } = {}) {
+/** Dia escolhido no Elite/Top: hoje ou um dos últimos 45 dias (AAAA-MM-DD); fora disso = hoje. */
+export function lerDiaElite(v: string | null | undefined, agora: Date): string | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const hoje = diaSP(agora);
+  return v < hoje && v >= somarDias(hoje, -45) ? v : null;
+}
+
+export async function listasElite(fonte: FonteDadosRaioX, o: { filtro?: FiltroRegiao; dia?: string | null } = {}) {
   const m = fonteMercado(fonte);
-  const agora = m.agora();
+  // dia passado: as listas daquela manhã e a franquia que restava no fim daquele dia (23:00)
+  const dia = lerDiaElite(o.dia, m.agora());
+  const agora = dia ? noDiaSP(dia, 23, 0) : m.agora();
   const [aberturas, lotericas] = await Promise.all([fonte.aberturas(), fonte.lotericas()]);
   // 7 noites + folga (domingo de manhã, feriados) e os 30 dias para estimar o limite da franquia
   const de = noDiaSP(somarDias(diaSP(agora), -30), 0, 0);
