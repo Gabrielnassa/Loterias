@@ -467,7 +467,11 @@ textarea.site-campo {
 }
 .site-topo[data-fundo='ondas']::before,
 .site-topo[data-fundo='brilho']::before,
-.site-topo[data-fundo='pontos']::before {
+.site-topo[data-fundo='pontos']::before,
+.site-topo[data-fundo='bolas']::before,
+.site-topo[data-fundo='trevos']::before,
+.site-topo[data-fundo='confete']::before,
+.site-topo[data-fundo='faixas']::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -491,6 +495,38 @@ textarea.site-campo {
   background-size: 22px 22px;
   mask-image: linear-gradient(to bottom, black, transparent);
   animation: site-pontos 30s linear infinite;
+}
+/* bolas de sorteio subindo devagar (círculos de tamanhos diferentes na cor da loja) */
+.site-topo[data-fundo='bolas']::before {
+  background-image:
+    radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--s-destaque) 26%, transparent) 0 9px, transparent 10px),
+    radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--s-destaque) 18%, transparent) 0 15px, transparent 16px),
+    radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--s-destaque) 12%, transparent) 0 5px, transparent 6px);
+  background-size: 140px 180px, 260px 300px, 90px 120px;
+  background-position: 0 0, 60px 40px, 30px 70px;
+  mask-image: linear-gradient(to top, black 20%, transparent);
+  animation: site-bolas 40s linear infinite;
+}
+/* trevos de quatro folhas (desenho próprio em SVG, pintado com a cor da loja pela máscara) */
+.site-topo[data-fundo='trevos']::before {
+  background-color: color-mix(in oklab, var(--s-destaque) 16%, transparent);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg transform='translate(30 30) rotate(20)'%3E%3Cg transform='rotate(0)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cg transform='rotate(90)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cg transform='rotate(270)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cpath d='M0 0 Q3 9 1 16' stroke='black' stroke-width='2' fill='none'/%3E%3C/g%3E%3Cg transform='translate(74 72) rotate(-25) scale(.6)'%3E%3Cg transform='rotate(0)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cg transform='rotate(90)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cg transform='rotate(270)'%3E%3Cellipse cx='0' cy='-7' rx='4.6' ry='7'/%3E%3C/g%3E%3Cpath d='M0 0 Q3 9 1 16' stroke='black' stroke-width='2' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  mask-size: 96px 96px;
+  animation: site-trevos 60s linear infinite;
+}
+/* confete: pedaços pequenos e inclinados caindo devagar */
+.site-topo[data-fundo='confete']::before {
+  background-color: color-mix(in oklab, var(--s-destaque) 30%, transparent);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Crect x='12' y='18' width='8' height='3' rx='1' transform='rotate(35 16 19)'/%3E%3Crect x='70' y='10' width='6' height='3' rx='1' transform='rotate(-20 73 11)'/%3E%3Crect x='96' y='52' width='8' height='3' rx='1' transform='rotate(60 100 53)'/%3E%3Crect x='40' y='60' width='7' height='3' rx='1' transform='rotate(-45 43 61)'/%3E%3Ccircle cx='20' cy='92' r='2'/%3E%3Ccircle cx='84' cy='96' r='1.6'/%3E%3Crect x='56' y='100' width='6' height='3' rx='1' transform='rotate(15 59 101)'/%3E%3C/svg%3E");
+  mask-size: 120px 120px;
+  animation: site-confete 24s linear infinite;
+}
+/* faixas diagonais finas deslizando */
+.site-topo[data-fundo='faixas']::before {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--s-destaque) 10%, transparent) 0 14px, transparent 14px 40px);
+  background-size: 200% 200%;
+  mask-image: linear-gradient(to right, black, transparent 85%);
+  animation: site-faixas 30s linear infinite;
 }
 .site-topo[data-fundo='foto'] {
   background-size: cover;
@@ -518,6 +554,26 @@ textarea.site-campo {
 @keyframes site-pontos {
   to {
     background-position: 220px 110px;
+  }
+}
+@keyframes site-bolas {
+  to {
+    background-position: 0 -540px, 60px -560px, 30px -530px;
+  }
+}
+@keyframes site-trevos {
+  to {
+    mask-position: 192px 96px;
+  }
+}
+@keyframes site-confete {
+  to {
+    mask-position: 40px 240px;
+  }
+}
+@keyframes site-faixas {
+  to {
+    background-position: 100% 0;
   }
 }
 

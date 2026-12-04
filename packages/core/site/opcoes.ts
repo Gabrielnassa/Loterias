@@ -161,7 +161,16 @@ export function escolherPremiados<T extends { premio: number; data: string }>(pr
 }
 
 /** Fundo do topo do site: liso ou um dos fundos animados próprios (CSS; param com "reduzir movimento"). */
-export type FundoSite = 'liso' | 'ondas' | 'brilho' | 'pontos';
-export const FUNDOS_SITE: readonly FundoSite[] = ['liso', 'ondas', 'brilho', 'pontos'];
-export const NOME_FUNDO_SITE: Record<FundoSite, string> = { liso: 'Liso', ondas: 'Ondas suaves', brilho: 'Brilho em movimento', pontos: 'Pontos flutuando' };
+export type FundoSite = 'liso' | 'ondas' | 'brilho' | 'pontos' | 'bolas' | 'trevos' | 'confete' | 'faixas';
+export const FUNDOS_SITE: readonly FundoSite[] = ['liso', 'ondas', 'brilho', 'pontos', 'bolas', 'trevos', 'confete', 'faixas'];
+export const NOME_FUNDO_SITE: Record<FundoSite, string> = {
+  liso: 'Liso',
+  ondas: 'Ondas suaves',
+  brilho: 'Brilho em movimento',
+  pontos: 'Pontos flutuando',
+  bolas: 'Bolas subindo',
+  trevos: 'Trevos',
+  confete: 'Confete',
+  faixas: 'Faixas diagonais',
+};
 export const ehFundoSite = (v: unknown): v is FundoSite => typeof v === 'string' && (FUNDOS_SITE as readonly string[]).includes(v);

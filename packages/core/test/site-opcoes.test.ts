@@ -100,6 +100,8 @@ describe('premiados em destaque no site', () => {
     expect(ehModoPremiados('maiores')).toBe(true);
     expect(ehModoPremiados('x')).toBe(false);
     expect(ehFundoSite('ondas')).toBe(true);
+    expect(ehFundoSite('trevos')).toBe(true);
+    expect(ehFundoSite('confete')).toBe(true);
     expect(ehFundoSite('video')).toBe(false);
   });
 });
