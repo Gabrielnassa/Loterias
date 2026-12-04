@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { textoAcertoZerar, type AcertoZerar, type RecomendacaoAbrir, type VereditoZerar } from '@radar/core';
+import { MODALIDADES, textoAcertoZerar, type AcertoZerar, type RecomendacaoAbrir, type VereditoZerar } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
 import { Contagem } from '@/components/Contagem';
 import { Grafico } from '@/components/Grafico';
+import { IconeMenu } from '@/components/moldura/IconeMenu';
+import { textoSobreCor } from '@/lib/cor';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { vaiZerar } from '@/lib/mercado';
@@ -46,20 +48,29 @@ export default async function VaiZerar() {
             return (
               <section key={c.chave} className="cartao space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-semibold">
-                      {NOME_MODALIDADE[c.modalidade]} <span className="tabular text-sm text-zinc-500">{c.concurso}</span>
-                    </h2>
-                    {c.fechaEm ? (
-                      <p className="text-xs text-zinc-500">
-                        fecha {fmtDataCurta(c.fechaEm)} às {fmtHora(c.fechaEm).slice(0, 5)} ·{' '}
-                        <span className="[&>span]:!text-xs [&_span]:!text-xs">
-                          <Contagem alvo={c.fechaEm.toISOString()} rotulo="faltam" agora={r.agora.toISOString()} />
-                        </span>
-                      </p>
-                    ) : null}
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      aria-hidden
+                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg"
+                      style={{ background: MODALIDADES[c.modalidade].cor, color: textoSobreCor(MODALIDADES[c.modalidade].cor) }}
+                    >
+                      <IconeMenu nome="medidor" className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-semibold leading-snug">
+                        {NOME_MODALIDADE[c.modalidade]} <span className="tabular text-sm text-zinc-500">{c.concurso}</span>
+                      </h2>
+                      {c.fechaEm ? (
+                        <p className="text-xs text-zinc-500">
+                          fecha {fmtDataCurta(c.fechaEm)} às {fmtHora(c.fechaEm).slice(0, 5)} ·{' '}
+                          <span className="[&>span]:!text-xs [&_span]:!text-xs">
+                            <Contagem alvo={c.fechaEm.toISOString()} rotulo="faltam" agora={r.agora.toISOString()} />
+                          </span>
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
-                  <span className={`text-right text-[15px] leading-tight font-semibold ${v.cor}`}>
+                  <span className={`ml-auto text-right text-[15px] leading-tight font-semibold ${v.cor}`}>
                     <span className="rotulo block font-normal">veredito</span>
                     {v.titulo}
                   </span>

@@ -498,7 +498,8 @@ visual, nunca marca, cores, textos, artes ou código dele):
   menu, sino, pessoa e sair no topo; a busca Ctrl+K mostra o mesmo ícone de cada tela;
 - modo claro = mesa escura com fichas brancas (`.papel` inverte os tokens zinc/sky na coluna de conteúdo e as peças
   `.cartao`, `.kpi`, `.botao`, `.campo` e os fundos brancos voltam aos tokens claros); modo escuro, tudo petróleo;
-- cartão com canto de 12 px; `TituloCartao` (ladrilho colorido com o ícone do assunto, título, linha de apoio e o
-  atalho "→") no Início; quadradinho com a cor da loteria nas listas do Início; botão primário petróleo cheio.
+- cartão com canto de 12 px; `TituloCartao` (ladrilho colorido, ou na cor da loteria com `cor`, com o ícone do assunto, título, linha de apoio e o
+  atalho "→") no Início; cada concurso do Vai zerar? com o ladrilho na cor da loteria; quadradinho com a cor da
+  loteria nas listas do Início; botão primário petróleo cheio.
 Conferido nas 41 rotas (web com banco) e na demonstração. Fica para depois: as imagens da página `/conheca` ainda
-são do visual anterior; levar o `TituloCartao` às outras telas onde ajudar (Vai zerar?, Minha lotérica).
+são do visual anterior; levar o `TituloCartao` às outras telas onde ajudar (Minha lotérica, Mercado).
