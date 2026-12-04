@@ -150,7 +150,7 @@ A fazer (código):
       cotas impressas, cotas em confirmação e hora de inclusão. Se existirem: migração, `normalizarBolao`, telas.
 - [x] P0 · Coleta do Brasil inteiro fora da abertura (feito: `CAIXA_ESCOPOS_NORMAL=brasil` + medição em Status; ligar e medir no VPS é do Gabriel) (`CAIXA_ESCOPOS=brasil` num ritmo de ~1 min) medindo se o VPS
       aguenta; dentro da abertura continua só o concurso recém-aberto.
-- [ ] P0 · Ranking dos concursos especiais: procurar se a CAIXA publica a classificação por arrecadação numa página
+- [x] P0 · Ranking dos concursos especiais (pesquisado em 04/12: não há página pública; fica a colocação estimada; ver `docs/fonte-caixa.md`): procurar se a CAIXA publica a classificação por arrecadação numa página
       pública (`docs/fonte-caixa.md`); se só existir no portal de parceiros, continua sem (não logar lá).
 - [x] P1 · Vai zerar?: prazo de cadastro do bolão por modalidade (padrão 1 h 15 antes do fechamento das cotas,
       configurável; regra INFERIDA até a 1ª sessão real confirmar), com contagem regressiva.

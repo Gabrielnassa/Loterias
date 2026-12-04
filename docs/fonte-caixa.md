@@ -158,3 +158,14 @@ Teste ao vivo daqui (21/11, sem sessão): o adaptador carregou o portal e parou 
 - Lotomania: 20 dezenas de "00" a "99"; faixa "0 acertos".
 - Super Sete: devolveu HTTP 500 (erro interno da CAIXA, 412 do gateway) no último concurso e no 920;
   presumido `dezenasSorteadasOrdemSorteio` na ordem das colunas.
+
+## Ranking oficial dos concursos especiais (pesquisa de 04/12/2026)
+
+Procurado se a CAIXA publica, numa página PÚBLICA, a classificação das lotéricas por arrecadação ou venda de bolões
+nos concursos especiais (Mega da Virada etc.). Não foi encontrado: a CAIXA divulga a arrecadação TOTAL do concurso
+e os ganhadores (lista de municípios e canais no JSON do resultado, já usada no "Saiu aqui!"); notícias falam de
+estimativas da rede inteira, nunca de um ranking por casa. Se existir, está no portal de parceiros (Conexão
+Parceiros), onde o Radar NÃO entra (decisão do dono: sem robô com senha de ninguém).
+
+Fica o que já existe: a colocação ESTIMADA pelo R$ colocado na vitrine (`rankingNoConcurso`, ficha da lotérica e
+Mega da Virada), marcada como estimativa. Caminho formal, se o dono quiser: pedido pela Lei de Acesso à Informação.
