@@ -3,10 +3,11 @@ import { lerValorPremio, premioEfetivo } from '../mercado/premio';
 
 describe('prêmio do próximo concurso', () => {
   it('oficial vence e trava a edição; sem oficial vale o informado', () => {
-    expect(premioEfetivo(3_000_000, 5_000_000)).toEqual({ valor: 3_000_000, origem: 'caixa', editavel: false });
-    expect(premioEfetivo(null, 5_000_000)).toEqual({ valor: 5_000_000, origem: 'informado', editavel: true });
-    expect(premioEfetivo(0, 5_000_000)).toEqual({ valor: 5_000_000, origem: 'informado', editavel: true });
-    expect(premioEfetivo(null, null)).toEqual({ valor: null, origem: null, editavel: true });
+    expect(premioEfetivo(3_000_000, 5_000_000)).toEqual({ valor: 3_000_000, origem: 'caixa', editavel: false, atualizado: true });
+    expect(premioEfetivo(null, 5_000_000)).toEqual({ valor: 5_000_000, origem: 'informado', editavel: true, atualizado: false });
+    expect(premioEfetivo(0, 5_000_000)).toEqual({ valor: 5_000_000, origem: 'informado', editavel: true, atualizado: false });
+    expect(premioEfetivo(null, null)).toEqual({ valor: null, origem: null, editavel: true, atualizado: false });
+    expect(premioEfetivo(3_000_000, null).atualizado).toBe(false);
   });
 
   it('lê valores do jeito que a pessoa escreve', () => {

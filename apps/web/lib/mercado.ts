@@ -75,6 +75,8 @@ export interface ConcursoMercado {
   premioEstimado: number | null;
   /** caixa = estimado oficial; informado = digitado no sistema enquanto o oficial não sai. */
   premioOrigem?: OrigemPremio | null;
+  /** O oficial chegou depois de um valor informado à mão (a tela marca "atualizado pela CAIXA"). */
+  premioAtualizado?: boolean;
 }
 
 export interface FonteMercado {
@@ -176,7 +178,7 @@ class MercadoPostgres implements FonteMercado {
       // o oficial vence; sem ele, o informado à mão (prompt v2: editável até sair o rateio oficial)
       ...(() => {
         const p = premioEfetivo(r.premio_estimado === null ? null : Number(r.premio_estimado), r.premio_informado == null ? null : Number(r.premio_informado));
-        return { premioEstimado: p.valor, premioOrigem: p.origem };
+        return { premioEstimado: p.valor, premioOrigem: p.origem, premioAtualizado: p.atualizado };
       })(),
     };
   }
@@ -429,7 +431,7 @@ export async function panoramaLoterias(fonte: FonteDadosRaioX, o: { filtro?: Fil
       const lot = [...new Set(daRegiao.map((b) => b.loterica.codigoCaixa))];
       const fecha = c.fechaEm ? c.fechaEm.getTime() : Number.POSITIVE_INFINITY;
       const agoraLot = em.getTime() < fecha ? [...new Set(daRegiao.filter((b) => (disponiveisEm(b, em.getTime()) ?? 0) > 0).map((b) => b.loterica.codigoCaixa))] : [];
-      return { modalidade: c.modalidade, concurso: c.concurso, retrato, lotericasCodigos: lot, lotericasAgora: agoraLot, premioEstimado: c.premioEstimado ?? null, premioOrigem: c.premioOrigem ?? null, fechaEm: c.fechaEm };
+      return { modalidade: c.modalidade, concurso: c.concurso, retrato, lotericasCodigos: lot, lotericasAgora: agoraLot, premioEstimado: c.premioEstimado ?? null, premioOrigem: c.premioOrigem ?? null, premioAtualizado: c.premioAtualizado ?? false, fechaEm: c.fechaEm };
     }),
   );
   return { em, linhas: panoramaNacional(itens) };

@@ -5,10 +5,15 @@
  */
 export type OrigemPremio = 'caixa' | 'informado';
 
-export function premioEfetivo(oficial: number | null | undefined, informado: number | null | undefined): { valor: number | null; origem: OrigemPremio | null; editavel: boolean } {
-  if (oficial !== null && oficial !== undefined && oficial > 0) return { valor: oficial, origem: 'caixa', editavel: false };
-  if (informado !== null && informado !== undefined && informado > 0) return { valor: informado, origem: 'informado', editavel: true };
-  return { valor: null, origem: null, editavel: true };
+export function premioEfetivo(
+  oficial: number | null | undefined,
+  informado: number | null | undefined,
+): { valor: number | null; origem: OrigemPremio | null; editavel: boolean; atualizado: boolean } {
+  const temInformado = informado !== null && informado !== undefined && informado > 0;
+  // atualizado = alguém informou à mão e depois a CAIXA publicou o oficial (a tela marca a troca)
+  if (oficial !== null && oficial !== undefined && oficial > 0) return { valor: oficial, origem: 'caixa', editavel: false, atualizado: temInformado };
+  if (temInformado) return { valor: informado, origem: 'informado', editavel: true, atualizado: false };
+  return { valor: null, origem: null, editavel: true, atualizado: false };
 }
 
 /** "R$ 3.500.000", "3,5 milhões", "3,5 mi", "800 mil", "45000000" → número (R$). Vazio = apagar (null). */

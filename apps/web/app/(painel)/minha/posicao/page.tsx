@@ -10,6 +10,9 @@ import { ehModalidade, isodowDoDia, diaSP, preparoParaFaixa } from '@radar/core'
 import { MinhaIndisponivel, posicaoMinha } from '@/lib/minha';
 import { planoDaAberturaPorPagina } from '@/lib/plano-abertura';
 import { NOME_MODALIDADE } from '@/lib/formato';
+import { PremioEditavel } from '@/components/PremioEditavel';
+import { podeInformarPremio } from '@/lib/premio';
+import { contexto } from '@/lib/contexto';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Posição na abertura' };
@@ -36,6 +39,10 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
     throw e;
   }
+  // prêmio do concurso mais novo: informar/corrigir volta para esta tela, com os mesmos filtros
+  const informarPremio = fonteDeDados().tipo === 'postgres' && podeInformarPremio(await contexto());
+  const qVoltar = new URLSearchParams(Object.entries({ loja: sp.loja, dias: sp.dias, loteria: sp.loteria, franquia: sp.franquia, escopo: sp.escopo }).filter((x): x is [string, string] => !!x[1]));
+  const voltarPremio = `/minha/posicao${qVoltar.size ? `?${qVoltar}` : ''}`;
   const r = d.resumo;
   const p = d.planejamento;
   const dowProxima = isodowDoDia(diaSP(d.proxima.t0));
@@ -269,6 +276,27 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
             </div>
           ))}
         </div>
+        {plano.premios.length ? (
+          <div className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
+            <h3 className="text-sm font-semibold">Prêmio estimado do concurso mais novo</h3>
+            <ul className="mt-2 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+              {plano.premios.map((p) => (
+                <li key={p.modalidade} className="tabular">
+                  <span className="text-zinc-600 dark:text-zinc-400">
+                    {`${NOME_MODALIDADE[p.modalidade]} ${p.concurso}:`}
+                  </span>{' '}
+                  <PremioEditavel modalidade={p.modalidade} concurso={p.concurso} valor={p.valor} origem={p.origem} atualizado={p.atualizado} editar={informarPremio} voltar={voltarPremio} />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-zinc-500">
+              {informarPremio
+                ? 'Sem o estimado da CAIXA, dá para informar o valor divulgado; quando o oficial sai, ele passa a valer e a tela marca a troca.'
+                : 'O estimado aparece quando a CAIXA publica (ou quando alguém da administração informa o valor divulgado).'}
+            </p>
+            {sp.ok === 'premio-informado' ? <p className="mt-1 text-sm text-sky-700 dark:text-sky-300">Prêmio informado: vale até a CAIXA publicar o estimado.</p> : sp.erro ? <p className="mt-1 text-sm text-red-600 dark:text-red-400">{sp.erro}</p> : null}
+          </div>
+        ) : null}
         <p className="text-xs text-zinc-500">Cota sem a tarifa. Em cinza, o que não cabe na franquia livre (quem mais esgota entra primeiro). Estimativa pelas leituras da vitrine, não garantia de página nem de venda.</p>
       </section>
 

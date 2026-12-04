@@ -7,6 +7,7 @@ import { fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
 import { lerFiltro, panoramaLoterias } from '@/lib/mercado';
 import { contexto } from '@/lib/contexto';
 import { podeInformarPremio } from '@/lib/premio';
+import { PremioEditavel } from '@/components/PremioEditavel';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Estatísticas: Loterias' };
@@ -50,20 +51,9 @@ export default async function EstatisticasLoterias({ searchParams }: { searchPar
                   <td>{l.modalidade === 'total' ? 'Total' : <Link className="link" href={`/mercado/filas?concurso=${l.modalidade}-${l.concurso}${sp.uf ? `&uf=${sp.uf}` : ''}`}>{NOME_MODALIDADE[l.modalidade]}</Link>}</td>
                   <td className="text-right">{l.concurso ?? ''}</td>
                   <td className="text-right">
-                    {l.premioEstimado ? fmtMoeda(l.premioEstimado) : l.modalidade === 'total' ? '' : '—'}
-                    {l.premioOrigem === 'informado' ? <span className="ml-1 text-xs text-zinc-500" title="Informado no sistema; vale até a CAIXA publicar o estimado">(informado)</span> : null}
-                    {informar && l.modalidade !== 'total' && l.concurso && l.premioOrigem !== 'caixa' ? (
-                      <details className="mt-1 text-left text-xs">
-                        <summary className="cursor-pointer text-zinc-500">{l.premioOrigem === 'informado' ? 'corrigir' : 'informar'}</summary>
-                        <form method="post" action="/api/concursos/premio" className="mt-1 flex gap-1">
-                          <input type="hidden" name="modalidade" value={l.modalidade} />
-                          <input type="hidden" name="concurso" value={l.concurso} />
-                          <input type="hidden" name="voltar" value={voltar} />
-                          <input name="valor" className="campo h-8 w-32" placeholder="3,5 milhões" aria-label="Prêmio estimado" />
-                          <button type="submit" className="botao h-8">OK</button>
-                        </form>
-                      </details>
-                    ) : null}
+                    {l.modalidade === 'total' || !l.concurso ? (l.premioEstimado ? fmtMoeda(l.premioEstimado) : '') : (
+                      <PremioEditavel modalidade={l.modalidade} concurso={l.concurso} valor={l.premioEstimado ?? null} origem={l.premioOrigem ?? null} atualizado={l.premioAtualizado} editar={informar} voltar={voltar} />
+                    )}
                   </td>
                   <td className="whitespace-nowrap text-right text-xs [&_.visor]:text-sm">{l.fechaEm && l.fechaEm.getTime() > d.em.getTime() ? <Contagem alvo={l.fechaEm.toISOString()} agora={d.em.toISOString()} /> : ''}</td>
                   <td className="text-right">{fmtInt(l.boloes)}</td><td className="text-right">{fmtInt(l.cotas)}</td>

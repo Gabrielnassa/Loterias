@@ -156,7 +156,7 @@ A fazer (código):
       configurável; regra INFERIDA até a 1ª sessão real confirmar), com contagem regressiva.
 - [x] P1 · Plano da abertura: tempo típico até o bolão entrar em cada faixa de página (1–2, 3–9, 10+) com o aviso
       "deixe o bolão pronto antes" quando a faixa exige entrar em segundos.
-- [ ] P1 · Plano da abertura: prêmio do próximo concurso editável (reusa o prêmio informado; o oficial vence e a
+- [x] P1 · Plano da abertura: prêmio do próximo concurso editável (reusa o prêmio informado; o oficial vence e a
       tela marca "atualizado").
 - [ ] P1 · Vai zerar?: previsão minuto a minuto (últimos 10–15 min, um valor por minuto, "firme" ou "mudando").
 - [ ] P1 · Monitoramento: painel Elite/Top com a franquia média que ainda resta hoje e a fila média por lotérica de

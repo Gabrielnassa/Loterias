@@ -60,7 +60,12 @@ async function entradasDaAbertura(fonte: FonteDadosRaioX): Promise<EntradaAbertu
  */
 export async function planoDaAberturaPorPagina(fonte: FonteDadosRaioX, o: { loja?: string | null; franquia?: number | null; escopo?: 'uf' | 'brasil' } = {}) {
   const loterica = await minhaLoterica(fonte, o.loja);
-  const [entradas, mkp, aberturas] = await Promise.all([entradasDaAbertura(fonte), boloesMkp(fonte, { dias: 1, loja: loterica.codigoCaixa }).catch(() => null), fonte.aberturas()]);
+  const [entradas, mkp, aberturas, aVenda] = await Promise.all([
+    entradasDaAbertura(fonte),
+    boloesMkp(fonte, { dias: 1, loja: loterica.codigoCaixa }).catch(() => null),
+    fonte.aberturas(),
+    fonteMercado(fonte).concursosAVenda(fonte.agora()).catch(() => []),
+  ]);
   const proxima = proximaAbertura(fonte.agora());
   const dow = isodowDoDia(diaSP(proxima.t0));
   const modalidades = [...new Set(aberturas.filter((a) => isodowDoDia(diaSP(a.t0)) === dow).map((a) => a.modalidade))] as ModalidadeSlug[];
@@ -73,6 +78,10 @@ export async function planoDaAberturaPorPagina(fonte: FonteDadosRaioX, o: { loja
     escopo,
     franquiaLivre,
     entradas: entradas.length,
+    // prêmio do concurso mais novo de cada loteria do plano (editável até a CAIXA publicar o estimado)
+    premios: aVenda
+      .filter((c) => modalidades.includes(c.modalidade))
+      .map((c) => ({ modalidade: c.modalidade, concurso: c.concurso, valor: c.premioEstimado, origem: c.premioOrigem ?? null, atualizado: c.premioAtualizado ?? false })),
     faixas: planoAberturaPorPagina(entradas, { cidade: loterica.cidade, uf: loterica.uf, escopo, franquiaLivre, modalidades }),
   };
 }
