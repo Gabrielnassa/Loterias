@@ -473,7 +473,7 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
               },
               {
                 t: 'Curso dentro do painel',
-                d: '20 aulas curtas, de abertura a divulgação, cada uma levando direto à tela certa.',
+                d: '28 aulas curtas, de abertura a divulgação, cada uma levando direto à tela certa.',
               },
             ].map((x) => (
               <div key={x.t} className="bg-white p-6 dark:bg-zinc-900">

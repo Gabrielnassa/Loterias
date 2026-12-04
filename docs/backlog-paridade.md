@@ -175,7 +175,7 @@ A fazer (código):
 - [x] P2 · Início: card da equipe com convites abertos e lojas aguardando aprovação.
 - [ ] P2 · Site: mais fundos próprios do topo (bolas, trevos, confete etc.; nada copiado; respeitar
       `prefers-reduced-motion`).
-- [ ] P2 · Curso: de 20 para ~28 aulas (instalar no iPhone e no Android separados, "quando o aviso não chega", redes
+- [x] P2 · Curso: de 20 para ~28 aulas (instalar no iPhone e no Android separados, "quando o aviso não chega", redes
       sociais passo a passo).
 - [x] P2 · Concurso especial no simulador: a "Quina Friday" existiu (Quina 7.173, sorteio em 29/11/2026, vendas
       exclusivas desde 19/11 e aposta com preço próprio só naquele concurso). Já passou; o calendário já explica a

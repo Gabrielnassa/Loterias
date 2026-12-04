@@ -25,8 +25,14 @@ export const CURSO: readonly ModuloCurso[] = [
     aulas: [
       {
         id: 'instalar',
-        titulo: 'Instale o Radar no celular',
-        passos: ['No Android, abra o Radar no Chrome, toque no menu ⋮ e em "Instalar app".', 'No iPhone, use o Safari: Compartilhar → "Adicionar à Tela de Início".', 'Abra sempre pelo ícone: o Radar entra direto no painel, em tela cheia.'],
+        titulo: 'Instale no Android',
+        passos: ['Abra o Radar no Chrome e entre com o seu e-mail.', 'Toque no menu ⋮ e em "Instalar app" (em alguns aparelhos, "Adicionar à tela inicial").', 'Abra sempre pelo ícone: o Radar entra direto no painel, em tela cheia, como um aplicativo.'],
+        atalho: ['/ajuda#instalar', 'Ajuda: instalar'],
+      },
+      {
+        id: 'instalar-iphone',
+        titulo: 'Instale no iPhone',
+        passos: ['Abra o Radar no Safari (no iPhone, o aviso só funciona pelo ícone instalado).', 'Toque em Compartilhar (o quadrado com a seta) e em "Adicionar à Tela de Início".', 'Abra pelo ícone novo e ligue as notificações por lá; precisa do iOS 16.4 ou mais novo.'],
         atalho: ['/ajuda#instalar', 'Ajuda: instalar'],
       },
       {
@@ -34,6 +40,12 @@ export const CURSO: readonly ModuloCurso[] = [
         titulo: 'Ligue as notificações',
         passos: ['Em Notificações, toque em "Ligar" neste aparelho e aceite a permissão.', 'Escolha o que este aparelho recebe: vendas, resultados, prêmios, posição na vitrine.', 'Quer só prêmio grande? Preencha o prêmio mínimo do aparelho.'],
         atalho: ['/notificacoes', 'Notificações'],
+      },
+      {
+        id: 'aviso-nao-chega',
+        titulo: 'Quando o aviso não chega',
+        passos: ['Em Notificações, veja se este aparelho aparece como "recebe push" e mande um teste.', 'No celular, confira se as notificações do Radar (ou do navegador) estão liberadas e se a economia de bateria não fecha o app.', 'No computador, deixe o navegador aberto; se o aviso vier sem som, ligue "Tocar um som" em Este aparelho.', 'Ainda nada? Remova o aparelho na lista e ligue de novo.'],
+        atalho: ['/notificacoes#este-aparelho', 'Este aparelho'],
       },
       {
         id: 'loja',
@@ -98,6 +110,12 @@ export const CURSO: readonly ModuloCurso[] = [
         atalho: ['/mercado/vai-zerar', 'Vai zerar?'],
       },
       {
+        id: 'prazo-cadastro',
+        titulo: 'Até que horas dá para cadastrar',
+        passos: ['No "Vai zerar?", cada loteria mostra até que horas ainda dá para cadastrar bolão novo, com a contagem.', 'Depois desse horário só vende o que já está na vitrine: decida antes se vale abrir mais um.', 'O horário é uma estimativa do Radar; na dúvida, confira no terminal.'],
+        atalho: ['/mercado/vai-zerar', 'Vai zerar?'],
+      },
+      {
         id: 'prontos',
         titulo: 'Bolões prontos para a franquia de hoje',
         passos: ['Em Sugestões, a aba Hoje usa a franquia que ainda está livre.', 'Por loteria, três opções (cota barata, média e alta) com "X de Y esgotaram".', 'Toque em "Sugerir dezenas" para montar os jogos no simulador.'],
@@ -129,6 +147,12 @@ export const CURSO: readonly ModuloCurso[] = [
         atalho: ['/minha/midias', 'Mídias'],
       },
       {
+        id: 'video',
+        titulo: 'Vídeo do resultado',
+        passos: ['Em Mídias, desça até o vídeo do resultado e escolha a loteria do dia.', 'Toque em Gravar: o vídeo é feito no seu aparelho, nada vai para servidor.', 'Baixe e poste no story do Instagram e no status do WhatsApp.'],
+        atalho: ['/minha/midias#resultado', 'Mídias'],
+      },
+      {
         id: 'balcao',
         titulo: 'Bolão de balcão e etiquetas',
         passos: ['No gerador de balcão, digite o bolão registrado no terminal e escolha um dos 3 estilos.', 'Imprima etiquetas de cota (recibo) ou de contato com o QR do site.', 'Use a página de teste para acertar a impressora antes de gastar a folha.'],
@@ -138,6 +162,24 @@ export const CURSO: readonly ModuloCurso[] = [
         id: 'links',
         titulo: 'Links rastreados',
         passos: ['Em Meu site, copie o link com a origem: WhatsApp, Instagram, QR…', 'Use cada link no lugar certo (bio, status, adesivo).', 'As métricas mostram de onde vieram as visitas e os cliques para comprar.'],
+        atalho: ['/minha/site', 'Meu site'],
+      },
+      {
+        id: 'instagram',
+        titulo: 'Instagram passo a passo',
+        passos: ['Ponha na bio o link do seu site com a origem do Instagram (copie em Meu site).', 'Logo depois do sorteio, poste a arte do resultado no story com o adesivo de link para o site.', 'Crie um destaque "Bolões" com os stories de bolão à venda.', 'Pergunta no direct? Responda com o link do bolão no site.'],
+        atalho: ['/minha/site', 'Meu site'],
+      },
+      {
+        id: 'whatsapp',
+        titulo: 'WhatsApp passo a passo',
+        passos: ['Use o WhatsApp Business com o número da loja e o link do site (origem WhatsApp) no perfil.', 'Poste no status a arte do resultado e os bolões à venda do dia.', 'Lista de transmissão só para quem salvou o seu número e pediu para receber.', 'Pedido do site chega pronto: confirme a cota antes de receber o pagamento.'],
+        atalho: ['/minha/midias', 'Mídias'],
+      },
+      {
+        id: 'google',
+        titulo: 'Apareça no Google',
+        passos: ['Crie ou assuma o Perfil da Empresa da lotérica no Google.', 'Use o link do seu site (origem Google) como site da empresa e confira o horário.', 'Poste as artes do resultado como novidades: quem procura lotérica perto vê a sua.'],
         atalho: ['/minha/site', 'Meu site'],
       },
     ],
@@ -152,6 +194,12 @@ export const CURSO: readonly ModuloCurso[] = [
         titulo: 'Tarifa, sobra e comissão',
         passos: ['Lucro do bolão = tarifa das cotas vendidas − sobra + comissão.', 'No Financeiro MKP, veja o resultado dia a dia no calendário.', 'Cotas "em pagamento" no fechamento? Corrija a sobra à mão no bolão encerrado.'],
         atalho: ['/minha/financeiro', 'Financeiro MKP'],
+      },
+      {
+        id: 'franquia',
+        titulo: 'O que conta na franquia',
+        passos: ['A franquia é o teto do dia, das 5h às 23h, pelo valor da cota sem a tarifa.', 'Só conta o que vai para a internet: cota impressa no balcão e bolão estornado ficam de fora.', 'A abertura das 21:45 usa a franquia do mesmo dia: guarde espaço para ela.'],
+        atalho: ['/minha/boloes', 'Bolões MKP'],
       },
       {
         id: 'conferencia',

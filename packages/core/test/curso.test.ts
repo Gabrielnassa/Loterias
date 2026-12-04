@@ -17,8 +17,9 @@ describe('curso com módulos e progresso', () => {
     expect(zero.proxima).toEqual({ modulo: 'comeco', aula: 'instalar' });
     const p = progressoDoCurso(['comeco/instalar', 'comeco/avisos', 'nao-existe/x']);
     expect(p.vistas).toBe(2);
-    expect(p.porModulo[0]).toEqual({ id: 'comeco', total: 4, vistas: 2 });
-    expect(p.proxima).toEqual({ modulo: 'comeco', aula: 'loja' });
+    expect(p.porModulo[0]).toEqual({ id: 'comeco', total: 6, vistas: 2 });
+    expect(p.proxima).toEqual({ modulo: 'comeco', aula: 'instalar-iphone' });
+    expect(CURSO.reduce((n, m) => n + m.aulas.length, 0)).toBe(28);
     const tudo = progressoDoCurso(CURSO.flatMap((m) => m.aulas.map((a) => `${m.id}/${a.id}`)));
     expect(tudo.pct).toBe(1);
     expect(tudo.proxima).toBeNull();
