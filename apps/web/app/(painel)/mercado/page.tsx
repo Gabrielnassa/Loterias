@@ -9,8 +9,11 @@ import { Grafico } from '@/components/Grafico';
 import { Kpi } from '@/components/Kpi';
 import { PrevisaoFechamento } from '@/components/PrevisaoFechamento';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
+import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, fmtMoedaCurta, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { abasDoConcurso, lerAba, lerFiltro, lerInstante, monitoramento, previsaoDoConcurso } from '@/lib/mercado';
+import { Ampliavel } from '@/components/Ampliavel';
+import { MarcaLoteria } from '@/components/MarcaLoteria';
+import { BOLAO_GRANDE, MODALIDADES, type ModalidadeSlug } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Monitoramento MKP' };
@@ -18,6 +21,14 @@ export const metadata = { title: 'Monitoramento MKP' };
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 const hm = (d: Date) => fmtHora(d).slice(0, 5);
+const ESTILOS: [Estilo, string][] = [
+  ['claro', 'Claro'],
+  ['colorido', 'Colorido'],
+  ['lista', 'Lista'],
+];
+type Estilo = 'claro' | 'colorido' | 'lista';
+const lerEstilo = (v: string | undefined): Estilo => (v === 'colorido' || v === 'lista' ? v : 'claro');
+const fmtMil = (v: number) => (v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : fmtMoeda(v));
 const ABAS: [string, string][] = [
   ['minuto', 'Minuto a minuto'],
   ['hora', 'Hora a hora'],
@@ -41,7 +52,8 @@ export default async function Monitoramento({ searchParams }: Props) {
   const aba = lerAba(sp.aba);
   const det = sel ? await abasDoConcurso(fonte, sel.concurso.chave, { em: m.em, aba, filtro }) : null;
   const prev = sel && !sel.encerrado ? await previsaoDoConcurso(fonte, sel.concurso.chave, { em: m.em }) : null;
-  const params: Record<string, string> = { ...(sp.uf ? { uf: sp.uf } : {}), ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) };
+  const estilo = lerEstilo(sp.estilo);
+  const params: Record<string, string> = { ...(sp.uf ? { uf: sp.uf } : {}), ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}), ...(estilo !== 'claro' ? { estilo } : {}) };
   const q = new URLSearchParams(params);
 
   return (
@@ -82,15 +94,76 @@ export default async function Monitoramento({ searchParams }: Props) {
       </section>
 
       {m.cartoes.length === 0 ? <p className="cartao text-sm text-zinc-500">Nenhum concurso à venda neste instante.</p> : null}
+      {m.cartoes.length ? (
+        <div className="flex flex-wrap items-center gap-2 text-[13px]" role="group" aria-label="Estilo dos cartões">
+          <span className="text-zinc-500">Ver como:</span>
+          {ESTILOS.map(([v, t]) => {
+            const { estilo: _e, ...resto } = params;
+            return (
+              <Link key={v} href={`/mercado?${new URLSearchParams({ ...resto, ...(v !== 'claro' ? { estilo: v } : {}) })}`} className={`rounded-md px-2.5 py-1 ${estilo === v ? 'bg-sky-600 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`} aria-current={estilo === v ? 'true' : undefined}>
+                {t}
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
+      {estilo === 'lista' && m.cartoes.length ? (
+        <section className="cartao overflow-x-auto">
+          <table className="tabela tabular min-w-[900px]">
+            <thead>
+              <tr>
+                <th>Concurso</th>
+                <th className="text-right">Bolões</th>
+                <th className="text-right">Cotas</th>
+                <th className="text-right">Lotéricas</th>
+                <th className="text-right">À venda</th>
+                <th className="text-right">Ritmo</th>
+                <th className="text-right">Esgotados</th>
+                <th>Maiores bolões</th>
+                <th className="text-right">Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              {m.cartoes.map(({ concurso: c, retrato: r, encerrado }) => (
+                <tr key={c.chave} className={sel?.concurso.chave === c.chave ? 'bg-sky-50 dark:bg-sky-500/10' : ''}>
+                  <td className="whitespace-nowrap">
+                    <Link className="link inline-flex items-center gap-2" href={`/mercado?${new URLSearchParams({ ...params, concurso: c.chave })}`}>
+                      <MarcaLoteria modalidade={c.modalidade} tamanho={22} />
+                      {NOME_MODALIDADE[c.modalidade]} {c.concurso}
+                    </Link>
+                  </td>
+                  <td className="text-right">{fmtInt(r.boloes)}</td>
+                  <td className="text-right">{fmtInt(r.cotas)}</td>
+                  <td className="text-right">{fmtInt(r.lotericas)}</td>
+                  <td className="text-right">{fmtMoeda(r.valor)}</td>
+                  <td className="text-right">{r.ritmoPorMinuto.toLocaleString('pt-BR')}/min</td>
+                  <td className="text-right">{fmtPct(r.pctEsgotado, 1)}</td>
+                  <td className="whitespace-nowrap text-[13px] text-zinc-600 dark:text-zinc-400">
+                    {r.maiores.slice(0, 3).map((b) => fmtMil(b.valorTotal)).join(' · ') || '—'}
+                    {r.acima10mil ? <span className="ml-1 text-zinc-500">({fmtInt(r.acima10mil)} ≥ R$ 10 mil)</span> : null}
+                  </td>
+                  <td className={`whitespace-nowrap text-right text-xs ${encerrado ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-500'}`}>{c.fechaEm ? `${encerrado ? 'encerrado ' : ''}${fmtDataLonga(c.fechaEm)} ${hm(c.fechaEm)}` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {m.cartoes.map(({ concurso: c, retrato: r, encerrado, comparacao: cmp }) => (
+        {m.cartoes.map(({ concurso: c, retrato: r, encerrado, comparacao: cmp }) => {
+          const cor = MODALIDADES[c.modalidade as ModalidadeSlug]?.cor ?? '#16586b';
+          return (
           <Link
             key={c.chave}
             href={`/mercado?${new URLSearchParams({ ...params, concurso: c.chave })}`}
+            style={estilo === 'colorido' ? { borderTopColor: cor, borderTopWidth: 4 } : undefined}
             className={`cartao block space-y-3 transition hover:border-zinc-300 dark:hover:border-zinc-700 ${sel?.concurso.chave === c.chave ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}
           >
             <div className="flex items-baseline justify-between">
-              <h2 className="font-semibold">{NOME_MODALIDADE[c.modalidade]} {c.concurso}</h2>
+              <h2 className="flex items-center gap-2 font-semibold">
+                {estilo === 'colorido' ? <MarcaLoteria modalidade={c.modalidade} tamanho={24} /> : null}
+                {NOME_MODALIDADE[c.modalidade]} {c.concurso}
+              </h2>
               <span className={`text-xs ${encerrado ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-zinc-500'}`}>
                 {c.fechaEm ? `${encerrado ? 'encerrado às' : 'fecha'} ${encerrado ? '' : `${fmtDataLonga(c.fechaEm)} `}${hm(c.fechaEm)}` : ''}
               </span>
@@ -99,13 +172,19 @@ export default async function Monitoramento({ searchParams }: Props) {
               <div><dt className="rotulo">Bolões</dt><dd className="text-lg font-semibold">{fmtInt(r.boloes)}</dd></div>
               <div><dt className="rotulo">Cotas</dt><dd className="text-lg font-semibold">{fmtInt(r.cotas)}</dd></div>
               <div><dt className="rotulo">Lotéricas</dt><dd className="text-lg font-semibold">{fmtInt(r.lotericas)}</dd></div>
-              <div><dt className="rotulo">À venda</dt><dd>{fmtMoeda(r.valor)}</dd></div>
+              <div className="min-w-0"><dt className="rotulo">À venda</dt><dd className="truncate" title={fmtMoeda(r.valor)}>{fmtMoedaCurta(r.valor)}</dd></div>
               <div><dt className="rotulo">Páginas</dt><dd>{fmtInt(r.paginas)}</dd></div>
               <div><dt className="rotulo">Ticket médio</dt><dd>{r.ticketMedio === null ? '—' : fmtMoeda(r.ticketMedio)}</dd></div>
               <div><dt className="rotulo">Δ 5 min</dt><dd>{fmtInt(r.delta5min.cotasVendidas)} vendidas · {r.delta5min.novos} novos</dd></div>
               <div><dt className="rotulo">Ritmo</dt><dd>{r.ritmoPorMinuto.toLocaleString('pt-BR')} cotas/min</dd></div>
               <div><dt className="rotulo">Esgotados</dt><dd>{fmtPct(r.pctEsgotado, 1)}</dd></div>
             </dl>
+            {r.maiores.length ? (
+              <p className="border-t border-zinc-100 pt-2 text-[12.5px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                <span className="text-zinc-500">Maiores bolões:</span> <span className="tabular">{r.maiores.slice(0, 3).map((b) => fmtMil(b.valorTotal)).join(' · ')}</span>
+                {r.acima10mil || c.especial ? <span className="ml-1">· {fmtInt(r.acima10mil)} com R$ {fmtInt(BOLAO_GRANDE / 1000)} mil ou mais</span> : null}
+              </p>
+            ) : null}
             {cmp && cmp.variacaoValor !== null ? (
               <p className="border-t border-zinc-100 pt-2 text-[12.5px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
                 <span className={cmp.variacaoValor >= 0 ? 'font-medium text-emerald-700 dark:text-emerald-400' : 'font-medium text-rose-700 dark:text-rose-400'}>
@@ -117,8 +196,10 @@ export default async function Monitoramento({ searchParams }: Props) {
               </p>
             ) : null}
           </Link>
-        ))}
+          );
+        })}
       </div>
+      )}
 
       {sel && det ? (
         <section className="cartao space-y-4">
@@ -140,6 +221,7 @@ export default async function Monitoramento({ searchParams }: Props) {
           </div>
           {prev ? <PrevisaoFechamento d={prev} em={m.em} /> : null}
           {det.porHora.length > 1 ? (
+            <Ampliavel titulo={`Histórico de ${NOME_MODALIDADE[sel.concurso.modalidade]} ${sel.concurso.concurso}, hora a hora`}>
             <GraficoComLinhas
               titulo="Histórico do concurso, hora a hora (cotas)"
               rotulos={det.porHora.map((p) => hm(p.t))}
@@ -155,6 +237,7 @@ export default async function Monitoramento({ searchParams }: Props) {
                   : []),
               ]}
             />
+            </Ampliavel>
           ) : null}
           <Abas abas={ABAS} ativa={aba} base="/mercado" params={params} />
           {aba === 'minuto' ? (

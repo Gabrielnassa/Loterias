@@ -168,7 +168,7 @@ A fazer (código):
 - [ ] P1 · Vídeos: vídeo do "Saiu aqui!" e vídeo do maior bolão da Virada (mesma técnica: canvas + trilha).
 - [x] P2 · Aviso de página configurável por aparelho: escolher cidade / UF / Brasil e avisar ao subir e/ou cair.
 - [x] P2 · Som ao chegar aviso com o painel aberto (opção por aparelho; útil onde o push chega mudo).
-- [ ] P2 · Monitoramento: estilo dos cards (claro / colorido / lista), botão de ampliar o gráfico e maiores bolões no
+- [x] P2 · Monitoramento: estilo dos cards (claro / colorido / lista), botão de ampliar o gráfico e maiores bolões no
       card (3 maiores e quantos passam de R$ 10 mil na Virada).
 - [x] P2 · Federal no calendário (quarta à noite e domingo 11h desde a troca de sábado para domingo em jul/2026);
       só calendário: a Federal não tem Bolão CAIXA no Marketplace.

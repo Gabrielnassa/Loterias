@@ -103,7 +103,12 @@ export interface RetratoMercado {
   /** Cotas vendidas por minuto (média dos últimos 15 min). */
   ritmoPorMinuto: number;
   maiores: BolaoNaVitrineAgora[];
+  /** Bolões à venda com valor total (cotas x cota base) de R$ 10 mil ou mais (os "grandes", comuns na Virada). */
+  acima10mil: number;
 }
+
+/** Corte dos bolões grandes no card do Monitoramento. */
+export const BOLAO_GRANDE = 10_000;
 
 /**
  * Retrato da vitrine em `em` (ms ou Date). `fechaEm`: depois do fechamento nada está à venda.
@@ -193,6 +198,7 @@ export function retratoMercado(
     delta5min: { cotasVendidas: vend5, valorVendido: centavos(valor5), novos: novos5, boloes: nBoloes - boloes5 },
     ritmoPorMinuto: Math.round((vend15 / 15) * 10) / 10,
     maiores: visiveis.slice(0, o.maiores ?? 10),
+    acima10mil: visiveis.filter((b) => b.valorTotal >= BOLAO_GRANDE).length,
   };
 }
 

@@ -43,6 +43,10 @@ describe('retrato da vitrine num instante', () => {
     // últimos 5 min (4, 9]: b1 vendeu 4 (19 -> 15), c1 entrou e vendeu 10
     expect(r.delta5min).toEqual({ cotasVendidas: 14, valorVendido: 4 * 5 + 10 * 12.5, novos: 1, boloes: 1 }); // a2 entrou em 4 min, no limite: não é "novo"
     expect(r.maiores.map((m) => m.id)).toEqual(['a2', 'c1', 'a1', 'b1']);
+    expect(r.acima10mil).toBe(0); // o maior vale R$ 500
+    const grande = retratoMercado(BOLOES.map((b) => ({ ...b, valorCotaBase: b.valorCotaBase * 100 })), min(9));
+    expect(grande.acima10mil).toBe(grande.maiores.filter((m) => m.valorTotal >= 10_000).length);
+    expect(grande.acima10mil).toBeGreaterThan(0);
     const depois = retratoMercado(BOLOES, min(13));
     expect(depois).toMatchObject({ boloes: 2, esgotados: 2, pctEsgotado: 0.5 });
   });
