@@ -412,6 +412,10 @@ Feito (1): Mídias › Vídeo do resultado (web e demo). Roteiro e grade das bol
 concurso que vem no JSON da CAIXA. Testado no Chromium: grava MP4 1080 x 1920 de 8-9 s. Achado de passagem: quatro
 botões usavam só `botao-primario` (sem `botao`) e saíam sem estilo; corrigidos.
 
+Feito (4): Conferência com "Sorteios de": 7/30/90/180/365 dias, este mês, mês passado, este ano e tudo
+(`intervaloDoPeriodo` no core). O período passou a valer pela DATA DO SORTEIO (antes era pela entrada do bolão); os
+bolões são lidos desde 60 dias antes do período. `?dias=` antigo continua valendo na tela e na API.
+
 Ambiente novo: o Postgres local pede senha; os testes de integração usam um usuário local de teste
 (`DATABASE_URL_TESTE=postgres://radar:radar-local@localhost:5432/postgres`), criado só neste container.
 

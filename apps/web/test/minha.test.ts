@@ -134,6 +134,16 @@ suite('Minha lotérica (Fase 3) no Postgres', () => {
     expect(c.linhas.length).toBeGreaterThan(5);
     for (const l of c.linhas) expect(l.premioLoterica).toBeCloseTo((l.premioTotal / l.cotasTotal) * l.cotasSobradas, 1);
     expect(c.linhas.every((l) => l.origemResultado === 'seed')).toBe(true);
+    // períodos pela data do sorteio
+    const mes = await conferenciaMkp(pg, { periodo: 'este-mes' });
+    expect([mes.de, mes.ate]).toEqual(['2026-11-01', '2026-11-21']);
+    expect(mes.linhas.length).toBeGreaterThan(0);
+    expect(mes.linhas.every((l) => l.dataApuracao >= '2026-11-01' && l.dataApuracao <= '2026-11-21')).toBe(true);
+    const passado = await conferenciaMkp(pg, { periodo: 'mes-passado' });
+    expect(passado.linhas.every((l) => l.dataApuracao >= '2026-10-01' && l.dataApuracao <= '2026-10-31')).toBe(true);
+    const tudo = await conferenciaMkp(pg, { periodo: 'tudo' });
+    expect(tudo.de).toBeNull();
+    expect(tudo.linhas.length).toBeGreaterThanOrEqual(Math.max(c.linhas.length, mes.linhas.length + passado.linhas.length));
   });
 
   it('Conferência das outras modalidades: +Milionária (trevos) e Loteca (duplo), com resultado REAL', async () => {

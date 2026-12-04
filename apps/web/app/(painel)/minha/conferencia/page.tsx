@@ -4,20 +4,21 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
 import { conferenciaMkp, MinhaIndisponivel } from '@/lib/minha';
-import { ehModalidade, filtrarConferencia, lerMostrar, lerOrdem, lerPeriodo } from '@radar/core';
+import { ehModalidade, filtrarConferencia, lerMostrar, lerOrdem, lerPeriodo, NOME_PERIODO_CONFERENCIA, PERIODOS_CONFERENCIA } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Conferência MKP' };
 
 export default async function ConferenciaMkp({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const dias = lerPeriodo(sp.dias);
+  // `dias` é o nome antigo do parâmetro (links salvos continuam valendo)
+  const periodo = lerPeriodo(sp.periodo ?? sp.dias);
   const mostrar = lerMostrar(sp.mostrar);
   const ordem = lerOrdem(sp.ordem);
   const modalidade = sp.loteria && ehModalidade(sp.loteria) ? sp.loteria : null;
   let d;
   try {
-    d = await conferenciaMkp(fonteDeDados(), { dias, loja: sp.loja ?? null });
+    d = await conferenciaMkp(fonteDeDados(), { periodo, loja: sp.loja ?? null });
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
     throw e;
@@ -29,7 +30,7 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi rotulo="Bolões conferidos" valor={d.linhas.length} detalhe={`${d.resultados} resultados`} />
+        <Kpi rotulo="Bolões conferidos" valor={d.linhas.length} detalhe={`${d.resultados} concursos · ${d.de ? `${fmtDataCurta(d.de)} a ${fmtDataCurta(d.ate)}` : `até ${fmtDataCurta(d.ate)}`}`} />
         <Kpi rotulo="Bolões premiados" valor={premiados.length} />
         <Kpi rotulo="Prêmios dos bolões" valor={fmtMoeda(d.totalPremios)} detalhe="clientes + lotérica" />
         <Kpi rotulo="Seu prêmio (sobras)" valor={fmtMoeda(d.totalLoterica)} detalhe="prêmio / cotas x cotas que sobraram" />
@@ -38,7 +39,7 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
         <div className="flex flex-wrap items-end justify-between gap-3">
           <FormFiltros>
             <input type="hidden" name="loja" value={d.loterica.codigoCaixa} />
-            <Seletor nome="dias" rotulo="Período" valor={String(dias)} opcoes={[['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['180', '6 meses'], ['365', '1 ano']]} />
+            <Seletor nome="periodo" rotulo="Sorteios de" valor={periodo} opcoes={PERIODOS_CONFERENCIA.map((p) => [p, NOME_PERIODO_CONFERENCIA[p]] as [string, string])} />
             <Seletor nome="mostrar" rotulo="Mostrar" valor={mostrar} opcoes={[['todos', 'Todos'], ['premiados', 'Premiados'], ['seu-premio', 'Com prêmio para a loja']]} />
             <Seletor nome="loteria" rotulo="Loteria" valor={modalidade ?? ''} opcoes={[['', 'Todas'], ...loterias.map((m) => [m, NOME_MODALIDADE[m] ?? m] as [string, string])]} />
             <Seletor nome="ordem" rotulo="Ordem" valor={ordem} opcoes={[['data', 'Mais recentes'], ['premio', 'Maior prêmio'], ['seu-premio', 'Maior prêmio da loja'], ['acertos', 'Mais acertos']]} />
@@ -51,8 +52,8 @@ export default async function ConferenciaMkp({ searchParams }: { searchParams: P
             </button>
           </FormFiltros>
           <div className="flex gap-2">
-            <a className="botao" href={`/api/minha/conferencia?dias=${dias}&loja=${d.loterica.codigoCaixa}&formato=csv`}>CSV</a>
-            <a className="botao" href={`/api/minha/conferencia?dias=${dias}&loja=${d.loterica.codigoCaixa}&formato=xlsx`}>Baixar planilha</a>
+            <a className="botao" href={`/api/minha/conferencia?periodo=${periodo}&loja=${d.loterica.codigoCaixa}&formato=csv`}>CSV</a>
+            <a className="botao" href={`/api/minha/conferencia?periodo=${periodo}&loja=${d.loterica.codigoCaixa}&formato=xlsx`}>Baixar planilha</a>
           </div>
         </div>
         {simulado ? <p className="text-xs text-amber-700 dark:text-amber-400">Resultados e rateios do seed são SIMULADOS. Com o coletor real, vêm da API oficial da CAIXA.</p> : null}

@@ -1,4 +1,6 @@
 import {
+  intervaloDoPeriodo,
+  type PeriodoConferencia,
   breakEvenPorConcurso,
   calcularPosicoes,
   disponiveisEm,
@@ -309,21 +311,30 @@ export async function financeiroMkp(fonte: FonteDadosRaioX, o: { de?: string; at
   return { loterica, de, ate, ...resumo, calendario: calendarioFinanceiro(resumo.porDia, de, ate), destaques: destaquesFinanceiro(resumo.porDia, resumo.boloes) };
 }
 
-/** Conferência MKP: prêmios dos meus bolões com resultado e rateio oficiais. */
-export async function conferenciaMkp(fonte: FonteDadosRaioX, o: { dias?: number; loja?: string | null } = {}) {
+/** Bolões da Mega da Virada ficam semanas à venda: a Conferência lê os inseridos até 60 dias antes do período. */
+const MARGEM_CONFERENCIA_DIAS = 60;
+
+/**
+ * Conferência MKP: prêmios dos meus bolões com resultado e rateio oficiais, pela DATA DO SORTEIO. `periodo` (Este mês,
+ * Mês passado, Este ano, Tudo, N dias) vale no lugar de `dias` (últimos N dias, contando hoje).
+ */
+export async function conferenciaMkp(fonte: FonteDadosRaioX, o: { dias?: number; periodo?: PeriodoConferencia; loja?: string | null } = {}) {
   const sql = sqlDe(fonte);
   const loterica = await minhaLoterica(fonte, o.loja);
-  const agora = fonte.agora();
-  const desde = inicioDoDiaSP(somarDias(diaSP(agora), -((o.dias ?? 30) - 1)));
-  const linhas = (await carregarBoloes(sql, loterica.codigoCaixa, desde)).filter((l) => !l.estornado && modalidadeConferivel(l.slug));
+  const hoje = diaSP(fonte.agora());
+  const { de, ate } = o.periodo ? intervaloDoPeriodo(o.periodo, hoje) : { de: somarDias(hoje, -((o.dias ?? 30) - 1)), ate: hoje };
+  const desde = de ? inicioDoDiaSP(somarDias(de, -MARGEM_CONFERENCIA_DIAS)) : new Date(0);
+  const vazio = { loterica, de, ate, linhas: [], totalPremios: 0, totalLoterica: 0, resultados: 0 };
+  const linhas = (await carregarBoloes(sql, loterica.codigoCaixa, desde, inicioDoDiaSP(somarDias(ate, 1)))).filter((l) => !l.estornado && modalidadeConferivel(l.slug));
   const concursos = [...new Set(linhas.map((l) => l.concurso_id))];
-  if (!concursos.length) return { loterica, linhas: [], totalPremios: 0, totalLoterica: 0, resultados: 0 };
+  if (!concursos.length) return vazio;
   const [resultadosDoBanco, jogosPorBolao] = await Promise.all([lerResultados(sql, concursos), lerJogos(sql, linhas.map((l) => ({ id: l.id, slug: l.slug })))]);
   const saida = [];
   for (const l of linhas) {
     const r = resultadosDoBanco.get(Number(l.concurso_id));
     const js = jogosPorBolao.get(Number(l.id));
     if (!r || !js?.length) continue;
+    if ((de && r.resultado.dataApuracao < de) || r.resultado.dataApuracao > ate) continue;
     const oficial: ResultadoOficial = { modalidade: l.slug, concurso: l.numero, ...r.resultado };
     const sobradas = l.sobra_final ?? l.cotas_disponiveis;
     const c = conferirBolao(js, oficial, l.cotas_total, sobradas);
@@ -358,8 +369,10 @@ export async function conferenciaMkp(fonte: FonteDadosRaioX, o: { dias?: number;
   saida.sort((a, b) => b.premioTotal - a.premioTotal || (a.dataApuracao < b.dataApuracao ? 1 : -1));
   return {
     loterica,
+    de,
+    ate,
     linhas: saida,
-    resultados: resultadosDoBanco.size,
+    resultados: new Set(saida.map((x) => `${x.modalidade}:${x.concurso}`)).size,
     totalPremios: Math.round(saida.reduce((s, x) => s + x.premioTotal, 0) * 100) / 100,
     totalLoterica: Math.round(saida.reduce((s, x) => s + x.premioLoterica, 0) * 100) / 100,
   };
