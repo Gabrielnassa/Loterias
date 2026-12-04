@@ -132,3 +132,55 @@ Suporte e retenção:
 - [x] Comunicados com arquivos (link), busca e assuntos (já existiam: link https, busca e filtro por assunto).
       A avaliação útil/não útil de cada comunicado ficou de fora.
 - [?] Chat de suporte: quem atende (já estava em decisão).
+
+## 9. Comparação completa de 04/12/2026 (relatório do Gabriel, fora do git)
+
+Mesma regra: o PDF e os números da conta da loja NÃO vão para o git. Só as funções, com as nossas palavras, na ordem
+de prioridade do relatório. A retomada automática pega os itens [ ] daqui.
+
+Dados e produção (depende do Gabriel):
+- [?] Ligar a coleta real (item da seção 8) e, na 1ª sessão, confirmar o limite de franquia da loja do dono (o
+      levantamento mostrou um valor diferente do configurado).
+- [?] Preços e quantas lojas por plano (seção 8); foto do bilhete (OCR); arte a partir de modelo enviado; chat de
+      suporte (quem atende?).
+
+A fazer (código):
+- [ ] P0 · Gravar o JSON bruto completo da lista e do detalhe do bolão na 1ª sessão real (pasta local fora do git,
+      nada de dado de apostador) e um comando que procura campos de situação (esgotado / retirado / cancelado),
+      cotas impressas, cotas em confirmação e hora de inclusão. Se existirem: migração, `normalizarBolao`, telas.
+- [ ] P0 · Coleta do Brasil inteiro fora da abertura (`CAIXA_ESCOPOS=brasil` num ritmo de ~1 min) medindo se o VPS
+      aguenta; dentro da abertura continua só o concurso recém-aberto.
+- [ ] P0 · Ranking dos concursos especiais: procurar se a CAIXA publica a classificação por arrecadação numa página
+      pública (`docs/fonte-caixa.md`); se só existir no portal de parceiros, continua sem (não logar lá).
+- [ ] P1 · Vai zerar?: prazo de cadastro do bolão por modalidade (padrão 1 h 15 antes do fechamento das cotas,
+      configurável; regra INFERIDA até a 1ª sessão real confirmar), com contagem regressiva.
+- [ ] P1 · Plano da abertura: tempo típico até o bolão entrar em cada faixa de página (1–2, 3–9, 10+) com o aviso
+      "deixe o bolão pronto antes" quando a faixa exige entrar em segundos.
+- [ ] P1 · Plano da abertura: prêmio do próximo concurso editável (reusa o prêmio informado; o oficial vence e a
+      tela marca "atualizado").
+- [ ] P1 · Vai zerar?: previsão minuto a minuto (últimos 10–15 min, um valor por minuto, "firme" ou "mudando").
+- [ ] P1 · Monitoramento: painel Elite/Top com a franquia média que ainda resta hoje e a fila média por lotérica de
+      cada grupo, com seletor de dia (45 dias).
+- [ ] P1 · Franquia usada hoje por qualquer lotérica (soma do valor sem tarifa dos bolões inseridos na janela),
+      na ficha da lotérica e no Raio-X, marcada como estimativa (só internet).
+- [ ] P1 · Vídeos: trilha própria gerada no navegador (sem direitos autorais) no vídeo do resultado; vídeo do
+      "Saiu aqui!"; vídeo do maior bolão da Virada.
+- [ ] P2 · Aviso de página configurável por aparelho: escolher cidade / UF / Brasil e avisar ao subir e/ou cair.
+- [ ] P2 · Som ao chegar aviso com o painel aberto (opção por aparelho; útil onde o push chega mudo).
+- [ ] P2 · Monitoramento: estilo dos cards (claro / colorido / lista), botão de ampliar o gráfico e maiores bolões no
+      card (3 maiores e quantos passam de R$ 10 mil na Virada).
+- [ ] P2 · Federal no calendário (quarta à noite e domingo 11h desde a troca de sábado para domingo em jul/2026);
+      só calendário: a Federal não tem Bolão CAIXA no Marketplace.
+- [ ] P2 · Comunicados: anexar arquivo (PDF ou imagem) além do link.
+- [ ] P2 · Início: card da equipe com convites abertos e lojas aguardando aprovação.
+- [ ] P2 · Site: mais fundos próprios do topo (bolas, trevos, confete etc.; nada copiado; respeitar
+      `prefers-reduced-motion`).
+- [ ] P2 · Curso: de 20 para ~28 aulas (instalar no iPhone e no Android separados, "quando o aviso não chega", redes
+      sociais passo a passo).
+- [x] P2 · Concurso especial no simulador: a "Quina Friday" existiu (Quina 7.173, sorteio em 29/11/2026, vendas
+      exclusivas desde 19/11 e aposta com preço próprio só naquele concurso). Já passou; o calendário já explica a
+      parada da Quina. Incluir só se a CAIXA repetir, com a regra do cronograma.
+- [x] P2 · Cartão recorrente: a assinatura já aceita CREDIT_CARD no Asaas (sandbox); falta só a produção ([?] acima).
+
+Não fazer (decisões que continuam valendo): logo "no padrão CAIXA"; robô no portal de parceiros; convites em
+corrente ou grupo fechado; copiar textos, artes, vídeos ou código de terceiros.
