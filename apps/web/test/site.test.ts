@@ -7,7 +7,7 @@ import { POST as postEvento } from '../app/api/site/[slug]/evento/route';
 import { GET as getDominio } from '../app/api/site/dominio/route';
 import { slugDoDominio } from '../lib/site-dominio';
 import { atualizarBolaoBalcao, boloesBalcao, criarBolaoBalcao } from '../lib/balcao';
-import { avaliarComunicado, enviarComunicado, listarComunicados, moderarComunicado } from '../lib/comunicados';
+import { anexoDoComunicado, avaliarComunicado, enviarComunicado, listarComunicados, moderarComunicado } from '../lib/comunicados';
 import sitemap from '../app/sitemap';
 import { contraste, corComoTexto, renderizarPng, textoSobre, TIPOS_ARTE } from '../lib/artes';
 import { dadosDaArte } from '../lib/artes-dados';
@@ -205,6 +205,20 @@ suite('site e artes no Postgres (seed)', () => {
     await expect(enviarComunicado(pg, { ...d, link: 'http://inseguro' }, { id: u!.id, admin: true })).rejects.toThrow(/https/);
     await moderarComunicado(pg, pendentes[0]!.id, 'apagar');
     expect(await listarComunicados(pg, { admin: true })).toHaveLength(0);
+
+    // anexo: tipo pela assinatura; pendente só o admin baixa; arquivo que não é PDF/imagem é recusado
+    const pdf = new Uint8Array([...'%PDF-1.4\n'].map((c) => c.charCodeAt(0)).concat(new Array(40).fill(32)));
+    expect(await enviarComunicado(pg, d, { id: u!.id, admin: false }, { bytes: pdf, nome: 'circular.exe' })).toBe('pendente');
+    const [comAnexo] = await listarComunicados(pg, { admin: true });
+    expect(comAnexo!.anexo).toEqual({ tipo: 'application/pdf', nome: 'circular.pdf', tamanho: pdf.length });
+    expect(await anexoDoComunicado(pg, comAnexo!.id, false)).toBeNull();
+    const baixado = await anexoDoComunicado(pg, comAnexo!.id, true);
+    expect(baixado?.tipo).toBe('application/pdf');
+    expect([...baixado!.bytes]).toEqual([...pdf]);
+    await moderarComunicado(pg, comAnexo!.id, 'publicar');
+    expect((await anexoDoComunicado(pg, comAnexo!.id, false))?.nome).toBe('circular.pdf');
+    await expect(enviarComunicado(pg, d, { id: u!.id, admin: true }, { bytes: new TextEncoder().encode('<script>alert(1)</script>'), nome: 'a.pdf' })).rejects.toThrow(/PDF, PNG/);
+    await moderarComunicado(pg, comAnexo!.id, 'apagar');
   });
 
   it('opções do site: forma de venda, aviso, horário, pausa, bolões escondidos, logo e origem das visitas', async () => {

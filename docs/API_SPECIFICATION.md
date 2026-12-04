@@ -76,7 +76,8 @@ paths:
 | `/api/minha/site`, `/api/minha/balcao` | POST | Configuração do site, logo, fachada, bolão de balcão (registrado no terminal) |
 | `/api/gestao`, `/api/gestao/caixas`, `/api/gestao/dre`, `/api/gestao/fiados` | GET, POST | Gestão da loja física |
 | `/api/notificacoes`, `/api/push` | GET, POST | Central de notificações e inscrição de Web Push por aparelho |
-| `/api/comunicados` | POST | Mural (enviar e avaliar com `valor=util|nao-util|limpar` = quem está logado; publicar/recusar/apagar = administradores) |
+| `/api/comunicados` | POST | Mural (enviar, também em multipart com `anexo` PDF/imagem até 5 MB, e avaliar com `valor=util|nao-util|limpar` = quem está logado; publicar/recusar/apagar = administradores) |
+| `/api/comunicados/{id}/anexo` | GET | O arquivo anexado (logado; pendente/recusado só administradores; `nosniff`) |
 | `/api/artes/{tipo}` | GET | PNG das artes (resultado, bolões, premiado, story, balcão, adesivo, virada…) |
 | `/api/calendario`, `/api/simulador` | GET | Calendário de sorteios e simulador de bolões |
 | `/api/status` | GET | Saúde do coletor (`?resumo=1` para o indicador do topo) |

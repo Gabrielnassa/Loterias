@@ -585,6 +585,11 @@ export const comunicados = pgTable('comunicados', {
   enviadoPor: uuid('enviado_por'),
   criadoEm: tz('criado_em').notNull().defaultNow(),
   publicadoEm: tz('publicado_em'),
+  // 0029_comunicado_anexo.sql
+  anexo: bytea('anexo'),
+  anexoTipo: text('anexo_tipo'),
+  anexoNome: text('anexo_nome'),
+  anexoTamanho: integer('anexo_tamanho'),
 });
 
 // "Foi útil?" dos comunicados (0028_comunicado_avaliacoes.sql)

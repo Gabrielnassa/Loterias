@@ -171,7 +171,7 @@ A fazer (código):
       card (3 maiores e quantos passam de R$ 10 mil na Virada).
 - [x] P2 · Federal no calendário (quarta à noite e domingo 11h desde a troca de sábado para domingo em jul/2026);
       só calendário: a Federal não tem Bolão CAIXA no Marketplace.
-- [ ] P2 · Comunicados: anexar arquivo (PDF ou imagem) além do link.
+- [x] P2 · Comunicados: anexar arquivo (PDF ou imagem) além do link.
 - [x] P2 · Início: card da equipe com convites abertos e lojas aguardando aprovação.
 - [ ] P2 · Site: mais fundos próprios do topo (bolas, trevos, confete etc.; nada copiado; respeitar
       `prefers-reduced-motion`).

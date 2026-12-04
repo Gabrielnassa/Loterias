@@ -45,7 +45,7 @@ UTC (`timestamptz`); dinheiro em `numeric` (nunca float); regras de calendário 
 | `gestao_registros` | Gestão da loja física (caixas, cofre, despesas, fiados) em jsonb por tipo |
 | `sites`, `site_eventos`, `site_inscricoes` | Site público da lotérica, métricas com id anônimo e avisos de bolão novo (push anônimo) |
 | `boloes_balcao` | Reserva de bolão registrado no terminal, mostrado no site |
-| `comunicados` | Mural manual moderado por administradores |
+| `comunicados` | Mural manual moderado por administradores; anexo opcional (`anexo` bytea, `anexo_tipo` PDF/PNG/JPEG/WebP conferido pela assinatura, `anexo_nome`, `anexo_tamanho` até 5 MB; migração 0029) |
 | `comunicado_avaliacoes` | "Foi útil?": uma avaliação por pessoa e comunicado (útil ou não; trocar e desfazer) (0028) | sai com a pessoa e com o comunicado |
 | `config_sistema` | Chaves geradas pelo `migrate` (VAPID) |
 

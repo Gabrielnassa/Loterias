@@ -1,5 +1,5 @@
 import { ehErroDeEntrada, respostaEntradaInvalida } from '@/lib/erros';
-import { lerAvaliacaoComunicado } from '@radar/core';
+import { ANEXO_MAX_BYTES, lerAvaliacaoComunicado } from '@radar/core';
 import { ErroComunicado, avaliarComunicado, enviarComunicado, moderarComunicado, souAdmin } from '@/lib/comunicados';
 import { lerCorpo, querJson } from '@/lib/contas/http';
 import { contexto } from '@/lib/contexto';
@@ -8,13 +8,25 @@ import { fonteDeDados } from '@/lib/fonte-dados';
 export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/comunicados (formulário ou JSON): acao=enviar | avaliar (todos logados; valor=util|nao-util|limpar) |
+ * POST /api/comunicados (formulário, multipart com `anexo` PDF/imagem até 5 MB, ou JSON): acao=enviar | avaliar (todos logados; valor=util|nao-util|limpar) |
  * publicar | recusar | apagar (admin).
  */
 export async function POST(req: Request) {
   const ctx = await contexto();
   if (!ctx) return Response.json({ erro: 'entre primeiro' }, { status: 401 });
-  const d = (await lerCorpo(req)).tudo();
+  // com anexo o formulário vem em multipart: lê uma vez só (campos + arquivo)
+  let d: Record<string, string>;
+  let arquivo: { bytes: Uint8Array; nome: string } | null = null;
+  if ((req.headers.get('content-type') ?? '').includes('multipart/form-data')) {
+    const f = await req.formData().catch(() => null);
+    d = {};
+    for (const [k, v] of f?.entries() ?? []) if (typeof v === 'string' && !(k in d)) d[k] = v;
+    const a = f?.get('anexo');
+    if (a && typeof a !== 'string' && a.size > 0) {
+      if (a.size > ANEXO_MAX_BYTES) return Response.redirect(new URL(`/comunicados?erro=${encodeURIComponent('anexo grande demais (até 5 MB)')}`, req.url), 303);
+      arquivo = { bytes: new Uint8Array(await a.arrayBuffer()), nome: a.name };
+    }
+  } else d = (await lerCorpo(req)).tudo();
   const admin = souAdmin(ctx.usuario.email);
   // formulário: volta para o mural; JSON: responde em JSON
   const voltar = (q: string, ancora = '') => {
@@ -23,7 +35,7 @@ export async function POST(req: Request) {
   };
   try {
     if (d.acao === 'enviar') {
-      const s = await enviarComunicado(fonteDeDados(), d, { id: ctx.usuario.id, admin });
+      const s = await enviarComunicado(fonteDeDados(), d, { id: ctx.usuario.id, admin }, arquivo);
       return voltar(s === 'publicado' ? 'ok=publicado' : 'ok=enviado');
     }
     if (d.acao === 'avaliar') {

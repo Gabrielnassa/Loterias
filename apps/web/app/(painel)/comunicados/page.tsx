@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ExternalLink, Search, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ExternalLink, Paperclip, Search, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { IconeMenu } from '@/components/moldura/IconeMenu';
 import type { IconeItem } from '@/lib/navegacao';
@@ -10,6 +10,8 @@ import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta } from '@/lib/formato';
 
 export const dynamic = 'force-dynamic';
+
+const tamanhoArquivo = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 export const metadata = { title: 'Comunicados' };
 
 /** Ícone e cor do ladrilho de cada assunto. */
@@ -120,6 +122,23 @@ export default async function Comunicados({ searchParams }: Props) {
                   Abrir o material <ExternalLink aria-hidden className="size-3.5" />
                 </a>
               ) : null}
+              {c.anexo ? (
+                <div className="space-y-2">
+                  {c.anexo.tipo !== 'application/pdf' ? (
+                    <a href={`/api/comunicados/${c.id}/anexo`} target="_blank" rel="noopener" className="block w-fit">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/comunicados/${c.id}/anexo`} alt={`Anexo: ${c.anexo.nome}`} loading="lazy" className="max-h-56 rounded-md border border-zinc-200 object-contain dark:border-zinc-800" />
+                    </a>
+                  ) : null}
+                  <a className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline dark:text-sky-300" href={`/api/comunicados/${c.id}/anexo`} target="_blank" rel="noopener">
+                    <Paperclip aria-hidden className="size-3.5" />
+                    {c.anexo.nome}
+                    <span className="font-normal text-zinc-500">
+                      ({c.anexo.tipo === 'application/pdf' ? 'PDF' : 'imagem'}, {tamanhoArquivo(c.anexo.tamanho)})
+                    </span>
+                  </a>
+                </div>
+              ) : null}
               <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-[13px] dark:border-zinc-800">
                 {c.situacao === 'publicado' && ctx ? (
                   <form method="post" action="/api/comunicados" className="flex items-center gap-1.5">
@@ -180,7 +199,7 @@ export default async function Comunicados({ searchParams }: Props) {
         <section className="cartao space-y-3">
           <h2 className="font-semibold">{admin ? 'Publicar comunicado' : 'Enviar material para o mural'}</h2>
           {!admin ? <p className="text-sm text-zinc-500">A equipe avalia antes de publicar. Não envie dados de clientes nem senhas.</p> : null}
-          <form method="post" action="/api/comunicados" className="grid gap-3 md:grid-cols-2">
+          <form method="post" action="/api/comunicados" encType="multipart/form-data" className="grid gap-3 md:grid-cols-2">
             <input type="hidden" name="acao" value="enviar" />
             <label className="flex flex-col gap-1">
               <span className="rotulo">Título</span>
@@ -207,6 +226,10 @@ export default async function Comunicados({ searchParams }: Props) {
             <label className="flex flex-col gap-1 md:col-span-2">
               <span className="rotulo">Link do arquivo ou da página (opcional, https)</span>
               <input name="link" type="url" placeholder="https://" className="campo" />
+            </label>
+            <label className="flex flex-col gap-1 md:col-span-2">
+              <span className="rotulo">Anexo (opcional: PDF, PNG, JPEG ou WebP, até 5 MB)</span>
+              <input name="anexo" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="campo h-auto py-1.5 text-sm" />
             </label>
             <div>
               <button className="botao botao-primario" type="submit">
