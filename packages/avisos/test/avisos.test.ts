@@ -150,4 +150,22 @@ const URL_TESTE = process.env.DATABASE_URL_TESTE;
     expect(pushes.at(-1)!.titulo).toBe('Quina 6900 deve zerar: bom momento para abrir bolão');
     expect((await g.rodar(new Date(agora.getTime() + 55 * 60_000)))['zerar-forte']).toBe(0);
   });
+
+  it('fiados a cobrar: uma vez por dia a partir das 9h, só para quem abre Fiados, sem nome de cliente', async () => {
+    const repo = new RepositorioAvisosPostgres(sql);
+    const g = new GeradorDeAlertas(sql, repo, enviar);
+    const [conta] = await sql`select id from contas limit 1`;
+    const fiado = (cliente: string, valor: number, vencimento: string, cobrancas: string[] = []) => ({ cliente, telefone: null, descricao: 'Fiado', valor, vencimento, pagamentos: [], cobrancas });
+    await sql`insert into gestao_registros (conta_id, loja_codigo, tipo, dia, dados) values
+      (${conta!.id}, '2894', 'fiado', '2026-11-10', ${sql.json(fiado('Cliente A', 50, '2026-11-20'))}),
+      (${conta!.id}, '2894', 'fiado', '2026-11-10', ${sql.json(fiado('Cliente B', 30, '2026-11-21', ['2026-11-24']))}),
+      (${conta!.id}, '2894', 'fiado', '2026-11-10', ${sql.json(fiado('Cliente C', 80, '2026-12-30'))})`;
+    expect(await g.fiados(horarioSP(2026, 11, 24, 8, 30))).toBe(0);
+    expect(await g.fiados(horarioSP(2026, 11, 24, 9, 5))).toBe(1); // só o dono (o colaborador não abre Fiados)
+    expect(pushes.at(-1)).toMatchObject({ categoria: 'fiados', titulo: 'Minha Loja: 1 fiado para cobrar hoje', url: '/gestao/fiados?loja=2894' });
+    expect(pushes.at(-1)!.corpo).not.toContain('Cliente');
+    expect(await g.fiados(horarioSP(2026, 11, 24, 15, 0))).toBe(0);
+    const [col] = await sql`select id from usuarios where email = 'col@exemplo.com'`;
+    expect((await repo.notificacoes(col!.id as string)).some((x) => x.categoria === 'fiados')).toBe(false);
+  });
 });

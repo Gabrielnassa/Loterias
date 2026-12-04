@@ -473,3 +473,9 @@ liberada recebe o aviso do resultado com "arte e vídeo prontos para postar" e o
 não abre Mídias (colaborador sem a tela) recebe o mesmo aviso com o link da Conferência. Mesma chave: uma notificação
 por pessoa. Testado no PostgreSQL (dono e colaborador).
 
+Aviso diário de fiados (ideia da sessão 6): categoria nova `fiados` ("Fiados a cobrar"), só para quem abre a tela
+Fiados naquela loja; o worker manda uma vez por dia a partir das 09:00 (SP) por conta e loja liberada, com quantos
+fiados vencidos até hoje ainda não foram cobrados hoje, o total e o maior atraso. Sem nome nem telefone de cliente
+no texto (o push passa por serviços de terceiros; os nomes ficam na tela). Preferência por aparelho e aba "Avisos" da
+central. Testado no core e no PostgreSQL (antes das 9h nada; uma vez por dia; colaborador sem Fiados não recebe).
+

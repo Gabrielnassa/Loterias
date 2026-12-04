@@ -17,9 +17,10 @@ const OPCOES: [string, string][] = [
   ['monitoradas', 'Monitorada entrou na abertura'],
   ['resumoSemanal', `Resumo semanal das monitoradas (segunda, ${RESUMO_SEMANAL.hora})`],
   ['resultados', 'Resultados dos sorteios'],
-  ['previsaoZerar', 'Vai zerar (seus bolões, e o sinal forte do mercado nas 3 h finais)'],
+  ['previsaoZerar', 'Vai zerar (seus bolões, e o sinal forte do mercado nas horas finais)'],
   ['paginas', 'Posição na vitrine (1ª posição e quando o bolão muda de página)'],
   ['premios', 'Prêmios na lotérica (bolões e lista oficial de ganhadores)'],
+  ['fiados', 'Fiados a cobrar hoje (uma vez por dia, às 9h, para quem abre Fiados)'],
 ];
 
 export default async function Notificacoes({ searchParams }: Props) {

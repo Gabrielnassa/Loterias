@@ -3,12 +3,15 @@ import {
   acompanharZerar,
   alertaPremio,
   alertaResultado,
+  alertaFiados,
   alertaResumoSemanal,
   alertasDeAbertura,
   alertasDeVendas,
   aparelhoAceita,
   lerPreferencias,
+  naAba,
   PREFERENCIAS_PADRAO,
+  TELA_DA_CATEGORIA,
   resumoSemanalDevido,
   vaiZerar,
 } from '../notificacoes/alertas';
@@ -106,3 +109,27 @@ describe('alertas: resumo semanal (segunda 08:00)', () => {
     expect(alertaResumoSemanal('2026-11-16', [], new Date())).toBeNull();
   });
 });
+
+describe('fiados a cobrar hoje', () => {
+  const loja = { codigo: '2894', nome: 'Minha Loja' };
+  const agora = new Date('2026-12-04T12:05:00Z'); // 09:05 em SP
+  it('um aviso por loja e dia, sem nome de cliente; os já cobrados hoje não entram', () => {
+    const a = alertaFiados(loja, [
+      { saldo: 50.1, diasAtraso: 3, cobradoHoje: false },
+      { saldo: 20.2, diasAtraso: 0, cobradoHoje: false },
+      { saldo: 99, diasAtraso: 10, cobradoHoje: true },
+    ], agora);
+    expect(a).toMatchObject({ chave: 'fiados:2894:2026-12-04', categoria: 'fiados', titulo: 'Minha Loja: 2 fiados para cobrar hoje', url: '/gestao/fiados?loja=2894', lotericaCodigo: '2894' });
+    expect(a!.corpo).toMatch(/^R\$\s70,30 no total · o mais atrasado venceu há 3 dias\.$/);
+    expect(alertaFiados(loja, [{ saldo: 10, diasAtraso: 0, cobradoHoje: false }], agora)!.corpo).toMatch(/vence hoje\.$/);
+    expect(alertaFiados(loja, [{ saldo: 10, diasAtraso: 2, cobradoHoje: true }], agora)).toBeNull();
+    expect(alertaFiados(loja, [], agora)).toBeNull();
+  });
+  it('só chega a quem abre Fiados e só no aparelho que aceita', () => {
+    expect(TELA_DA_CATEGORIA.fiados).toBe('gestao-fiados');
+    expect(aparelhoAceita(lerPreferencias({}), { categoria: 'fiados' })).toBe(true);
+    expect(aparelhoAceita(lerPreferencias({ fiados: false }), { categoria: 'fiados' })).toBe(false);
+    expect(naAba([{ categoria: 'fiados' }, { categoria: 'venda' }], 'avisos')).toEqual([{ categoria: 'fiados' }]);
+  });
+});
+

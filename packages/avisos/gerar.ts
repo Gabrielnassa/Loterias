@@ -12,6 +12,9 @@ import {
   sinalForteZerar,
   type EstadoPagina,
   alertaEncerramento,
+  alertaFiados,
+  cobrancaDoDia,
+  type Fiado,
   alertaPremio,
   alertaResultado,
   alertaResumoSemanal,
@@ -70,6 +73,7 @@ export class GeradorDeAlertas {
   private ultimaRodadaPaginas = Number.NEGATIVE_INFINITY;
   private resumoFeito: string | null = null;
   private padraoFeito: string | null = null;
+  private fiadosFeito: string | null = null;
   /** Limites dos alertas "pode zerar" (RADAR_LIMITES_ZERAR; padrão: 45 min mantido, 6 h finais). */
   private readonly limites = lerLimitesZerar(process.env.RADAR_LIMITES_ZERAR).alerta;
   /** "Acertou X de Y" por regra, loteria e loja, refeito no máximo 1 vez por hora. */
@@ -101,6 +105,7 @@ export class GeradorDeAlertas {
       await passo('resumo', () => this.resumoSemanal(agora));
       await passo('zerar-forte', () => this.zerarMercado(agora));
       await passo('padrao', () => this.padroes(agora));
+      await passo('fiados', () => this.fiados(agora));
     }
     if (agora.getTime() - this.ultimaRodadaPaginas >= 5 * 60_000) {
       this.ultimaRodadaPaginas = agora.getTime();
@@ -326,6 +331,37 @@ export class GeradorDeAlertas {
       }
     }
     for (const k of this.zerarForte.keys()) if (!vistos.has(k)) this.zerarForte.delete(k);
+    return n;
+  }
+
+  /**
+   * Uma vez por dia, a partir das 09:00 (SP): por conta e loja liberada, os fiados vencidos até hoje que ainda não
+   * foram cobrados hoje (Gestão da loja › Fiados). Chega só a quem abre Fiados naquela loja.
+   */
+  async fiados(agora: Date): Promise<number> {
+    const hoje = diaSP(agora);
+    if (this.fiadosFeito === hoje || partesSP(agora).hora < 9) return 0;
+    this.fiadosFeito = hoje;
+    const rs = await this.sql<{ id: string; conta_id: string; loja: string; nome: string | null; dados: Fiado }[]>`
+      select g.id::text, g.conta_id::text, g.loja_codigo as loja, cl.nome, g.dados
+      from gestao_registros g left join conta_lojas cl on cl.conta_id = g.conta_id and cl.loterica_codigo = g.loja_codigo
+      where g.tipo = 'fiado' and (g.dados ->> 'vencimento') <= ${hoje}`;
+    type Linha = (typeof rs)[number];
+    const grupos = new Map<string, Linha[]>();
+    for (const r of rs) {
+      const k = `${r.conta_id}|${r.loja}`;
+      grupos.set(k, [...(grupos.get(k) ?? []), r]);
+    }
+    const liberadas = new Map<string, Set<string>>();
+    let n = 0;
+    for (const lista of grupos.values()) {
+      const { conta_id: contaId, loja, nome } = lista[0]!;
+      if (!liberadas.has(loja)) liberadas.set(loja, new Set(await this.repo.contasComLoja(loja)));
+      if (!liberadas.get(loja)!.has(contaId)) continue;
+      const itens = cobrancaDoDia(lista.map((r) => ({ id: r.id, loja: r.loja, dados: r.dados })), hoje);
+      const a = alertaFiados({ codigo: loja, nome: nome ?? loja }, itens, agora);
+      if (a) n += (await despachar(this.repo, a, { contaId }, this.enviar)).notificacoes;
+    }
     return n;
   }
 

@@ -9,7 +9,7 @@ import { diaSP, horaSP, isodowDoDia, noDiaSP, semanaSP, somarDias } from '../tem
  * Alertas (Fase 6): o que vira notificação na central e, conforme a preferência de CADA APARELHO,
  * push. Tudo aqui é puro: o worker consulta o banco, chama estas funções e despacha.
  */
-export const CATEGORIAS = ['monitorada-abertura', 'resumo-semanal', 'venda', 'encerramento', 'resultado', 'previsao-zerar', 'premio', 'pagina', 'sistema'] as const;
+export const CATEGORIAS = ['monitorada-abertura', 'resumo-semanal', 'venda', 'encerramento', 'resultado', 'previsao-zerar', 'premio', 'pagina', 'fiados', 'sistema'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
 export const NOME_CATEGORIA: Record<Categoria, string> = {
@@ -21,6 +21,7 @@ export const NOME_CATEGORIA: Record<Categoria, string> = {
   'previsao-zerar': 'Previsão de zerar',
   premio: 'Prêmios na lotérica',
   pagina: 'Posição na vitrine',
+  fiados: 'Fiados a cobrar',
   sistema: 'Avisos do sistema',
 };
 
@@ -33,6 +34,7 @@ export const TELA_DA_CATEGORIA: Record<Categoria, string | null> = {
   'previsao-zerar': 'minha-boloes',
   premio: 'minha-conferencia',
   pagina: 'minha-boloes',
+  fiados: 'gestao-fiados',
   resultado: null,
   sistema: null,
 };
@@ -56,11 +58,13 @@ export interface PreferenciasAparelho {
   resumoSemanal: boolean;
   /** Seu bolão mudou de página na vitrine (e a 1ª posição logo depois de entrar). */
   paginas: boolean;
+  /** Fiados vencidos a cobrar hoje (Gestão da loja), uma vez por dia às 09:00. */
+  fiados: boolean;
   /** Prêmio mínimo (R$) para avisar no aparelho; 0 = todos. */
   premioMinimo: number;
 }
 
-export const PREFERENCIAS_PADRAO: PreferenciasAparelho = { vendas: 'encerramento', resultados: true, previsaoZerar: true, premios: true, monitoradas: true, resumoSemanal: true, paginas: true, premioMinimo: 0 };
+export const PREFERENCIAS_PADRAO: PreferenciasAparelho = { vendas: 'encerramento', resultados: true, previsaoZerar: true, premios: true, monitoradas: true, resumoSemanal: true, paginas: true, fiados: true, premioMinimo: 0 };
 
 export function lerPreferencias(x: unknown): PreferenciasAparelho {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -73,6 +77,7 @@ export function lerPreferencias(x: unknown): PreferenciasAparelho {
     monitoradas: bool('monitoradas'),
     resumoSemanal: bool('resumoSemanal'),
     paginas: bool('paginas'),
+    fiados: bool('fiados'),
     premioMinimo: (() => {
       const n = Number(o.premioMinimo);
       return Number.isFinite(n) && n > 0 ? Math.min(1e9, Math.round(n * 100) / 100) : 0;
@@ -115,6 +120,8 @@ export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'ca
       return p.premios && (a.valor === undefined || a.valor >= p.premioMinimo);
     case 'pagina':
       return p.paginas;
+    case 'fiados':
+      return p.fiados;
     case 'sistema':
       return true;
   }
@@ -311,6 +318,29 @@ export function alertaResultado(r: { modalidade: ModalidadeSlug; concurso: numbe
   };
 }
 
+/**
+ * Fiados a cobrar hoje (Gestão da loja): um aviso por loja e dia com os vencidos até hoje que ainda não foram
+ * cobrados hoje (`cobrancaDoDia`). Sem nome nem telefone do cliente no texto (o push passa por serviços de
+ * terceiros): só quantos, o total e o maior atraso; os nomes ficam na tela de Fiados.
+ */
+export function alertaFiados(loja: { codigo: string; nome: string }, itens: readonly { saldo: number; diasAtraso: number; cobradoHoje: boolean }[], agora: Date): AlertaAviso | null {
+  const pendentes = itens.filter((i) => !i.cobradoHoje && i.saldo > 0);
+  if (!pendentes.length) return null;
+  const n = pendentes.length;
+  const total = pendentes.reduce((s, i) => s + Math.round(i.saldo * 100), 0) / 100;
+  const atraso = Math.max(...pendentes.map((i) => i.diasAtraso));
+  const quando = atraso > 0 ? `o mais atrasado venceu há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}` : n === 1 ? 'vence hoje' : 'vencem hoje';
+  return {
+    chave: `fiados:${loja.codigo}:${diaSP(agora)}`,
+    categoria: 'fiados',
+    titulo: `${loja.nome}: ${n} ${n === 1 ? 'fiado' : 'fiados'} para cobrar hoje`,
+    corpo: `${moeda.format(total)} no total · ${quando}.`,
+    url: `/gestao/fiados?loja=${encodeURIComponent(loja.codigo)}`,
+    em: agora,
+    lotericaCodigo: loja.codigo,
+  };
+}
+
 export function alertaPremio(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; bolaoId: string; faixa: string; premioTotal: number; premioLoterica: number; em: Date }): AlertaAviso {
   return {
     chave: `premio:${r.bolaoId}`,
@@ -477,7 +507,7 @@ const CATEGORIAS_DA_ABA: Record<Exclude<AbaCentral, 'todas'>, readonly Categoria
   vendas: ['venda', 'previsao-zerar', 'pagina'],
   resultados: ['resultado', 'premio'],
   encerrados: ['encerramento'],
-  avisos: ['sistema', 'monitorada-abertura', 'resumo-semanal'],
+  avisos: ['sistema', 'monitorada-abertura', 'resumo-semanal', 'fiados'],
 };
 export const lerAbaCentral = (v: string | null | undefined): AbaCentral => (ABAS_CENTRAL.some(([a]) => a === v) ? (v as AbaCentral) : 'todas');
 
