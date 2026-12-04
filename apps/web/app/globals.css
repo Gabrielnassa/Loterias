@@ -554,3 +554,30 @@ html[data-letra='grande'] {
 html[data-letra='maior'] {
   font-size: 125%;
 }
+
+/* Menu recolhido (só no computador): coluna de ícones de 72 px; os nomes ficam para leitores de tela. */
+@media (min-width: 64rem) {
+  html[data-menu='recolhido'] .casca-painel {
+    padding-left: 72px;
+  }
+  html[data-menu='recolhido'] .menu-lateral {
+    width: 72px;
+  }
+  html[data-menu='recolhido'] .menu-lateral :is(.so-menu-aberto, .submenu, .marca-nome) {
+    display: none;
+  }
+  html[data-menu='recolhido'] .menu-lateral .rotulo-menu {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  html[data-menu='recolhido'] .menu-lateral :is(.item-menu, .cabeca-menu, .rodape-menu) {
+    justify-content: center;
+    gap: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

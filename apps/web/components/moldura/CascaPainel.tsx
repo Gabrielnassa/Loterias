@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CHAVE_MENU } from '@/lib/modo';
 import type { GrupoMenu, ItemMenu } from '@/lib/navegacao';
 import { AlternarModo } from './AlternarModo';
 import { AlternarLetra } from './AlternarLetra';
@@ -48,8 +50,10 @@ export function itemAtivo(grupos: readonly GrupoMenu[], caminho: string): { grup
  * Casca do painel: moldura escura em azul-petróleo (`.cromo`) com o menu lateral (marca, telas soltas do
  * Painel, grupos recolhíveis com um ícone por tela, a loja atual num cartão no pé, leitura do coletor e modo)
  * e a barra do topo (caminho da tela, busca, ações da conta); a área de trabalho fica clara (ou escura no
- * modo escuro). Abre só o grupo da tela atual e os que a pessoa abriu. No celular o menu vira gaveta.
- * Ctrl+K (ou /) abre a busca global.
+ * modo escuro). Abre o grupo da tela atual (que também fecha no clique, até a próxima tela) e os que a pessoa
+ * abriu (lembrados no navegador). No computador o menu recolhe numa coluna de ícones (botão no topo; escolha no
+ * navegador, aplicada antes da 1ª pintura por `html[data-menu]`); no celular vira gaveta. Ctrl+K (ou /) abre a
+ * busca global.
  */
 export function CascaPainel({
   grupos,
@@ -78,6 +82,9 @@ export function CascaPainel({
   const [gaveta, setGaveta] = useState(false);
   const [paleta, setPaleta] = useState(false);
   const [abertos, setAbertos] = useState<string[]>([]);
+  /** Grupo da tela atual que a pessoa fechou (vale até mudar de tela). */
+  const [fechadoAtivo, setFechadoAtivo] = useState<string | null>(null);
+  const [recolhido, setRecolhido] = useState(false);
   const ativo = useMemo(() => itemAtivo(grupos, caminho), [grupos, caminho]);
   const trilha = useMemo(() => {
     if (ativo) return { grupo: ativo.grupo.titulo, titulo: ativo.item.titulo };
@@ -93,7 +100,23 @@ export function CascaPainel({
       // sem localStorage: só o grupo da tela atual aberto
     }
   }, []);
-  useEffect(() => setGaveta(false), [caminho]);
+  useEffect(() => {
+    setGaveta(false);
+    setFechadoAtivo(null);
+  }, [caminho]);
+  useEffect(() => setRecolhido(document.documentElement.dataset.menu === 'recolhido'), []);
+
+  const recolher = useCallback((sim: boolean) => {
+    setRecolhido(sim);
+    if (sim) document.documentElement.dataset.menu = 'recolhido';
+    else delete document.documentElement.dataset.menu;
+    try {
+      if (sim) localStorage.setItem(CHAVE_MENU, 'recolhido');
+      else localStorage.removeItem(CHAVE_MENU);
+    } catch {
+      // só nesta página
+    }
+  }, []);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -113,17 +136,34 @@ export function CascaPainel({
     return () => window.removeEventListener('keydown', tecla);
   }, []);
 
-  const alternarGrupo = useCallback((id: string) => {
-    setAbertos((f) => {
-      const novo = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
-      try {
-        localStorage.setItem(CHAVE_ABERTOS, JSON.stringify(novo));
-      } catch {
-        // só nesta página
+  const guardarAbertos = (novo: string[]) => {
+    try {
+      localStorage.setItem(CHAVE_ABERTOS, JSON.stringify(novo));
+    } catch {
+      // só nesta página
+    }
+    return novo;
+  };
+  const grupoAtivo = ativo?.grupo.id ?? null;
+  const alternarGrupo = useCallback(
+    (id: string) => {
+      // menu recolhido: o clique no grupo abre o menu com o grupo aberto
+      if (recolhido) {
+        recolher(false);
+        if (id === grupoAtivo) setFechadoAtivo(null);
+        else setAbertos((f) => (f.includes(id) ? f : guardarAbertos([...f, id])));
+        return;
       }
-      return novo;
-    });
-  }, []);
+      if (id === grupoAtivo) {
+        setFechadoAtivo((f) => (f === id ? null : id));
+        // fechou o grupo da tela atual: também sai da lista dos abertos
+        setAbertos((f) => (f.includes(id) && fechadoAtivo !== id ? guardarAbertos(f.filter((x) => x !== id)) : f));
+        return;
+      }
+      setAbertos((f) => guardarAbertos(f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+    },
+    [recolhido, recolher, grupoAtivo, fechadoAtivo],
+  );
 
   const linkItem = (i: ItemMenu, dentro: boolean) => {
     const eAtivo = ativo?.item.href === i.href;
@@ -132,29 +172,31 @@ export function CascaPainel({
         <Link
           href={i.href}
           aria-current={eAtivo ? 'page' : undefined}
-          className={`group/item flex items-center gap-3 rounded-lg pr-2 transition-colors ${dentro ? 'h-9 pl-[18px] text-[13.5px]' : 'h-10 pl-1.5 text-[14px]'} ${eAtivo ? 'bg-white/[0.09] font-medium text-white' : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white'}`}
+          title={recolhido && !dentro ? i.titulo : undefined}
+          className={`group/item flex items-center gap-3 rounded-lg pr-2 transition-colors ${dentro ? 'h-9 pl-[18px] text-[13.5px]' : 'item-menu h-10 pl-1.5 text-[14px]'} ${eAtivo ? 'bg-white/[0.09] font-medium text-white' : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white'}`}
         >
           <span
             className={`inline-flex shrink-0 items-center justify-center rounded-md transition-colors ${dentro ? 'size-7' : 'size-8'} ${eAtivo ? 'bg-sky-500 text-white' : 'bg-white/[0.05] text-zinc-400 group-hover/item:text-zinc-100'}`}
           >
             <IconeMenu nome={i.icone} className={dentro ? 'size-4' : 'size-[18px]'} />
           </span>
-          <span className="flex-1 truncate">{i.titulo}</span>
-          {i.bloqueada ? <Icone nome="cadeado" className="size-3.5 text-zinc-500" /> : null}
+          <span className="rotulo-menu flex-1 truncate">{i.titulo}</span>
+          {i.bloqueada ? <Icone nome="cadeado" className="so-menu-aberto size-3.5 text-zinc-500" /> : null}
         </Link>
       </li>
     );
   };
 
   return (
-    <div className="lg:pl-[264px] print:pl-0">
+    <div className="casca-painel lg:pl-[264px] print:pl-0">
       {gaveta ? <div className="fixed inset-0 z-40 bg-zinc-950/50 lg:hidden" onClick={() => setGaveta(false)} aria-hidden /> : null}
       <aside
         data-modo="escuro"
-        className={`cromo fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-white/[0.06] transition-transform duration-200 print:hidden lg:translate-x-0 ${gaveta ? 'translate-x-0 shadow-flutuante' : '-translate-x-full'}`}
+        id="menu-lateral"
+        className={`cromo menu-lateral fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-white/[0.06] transition-transform duration-200 print:hidden lg:translate-x-0 ${gaveta ? 'translate-x-0 shadow-flutuante' : '-translate-x-full'}`}
         aria-label="Menu principal"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-5">
+        <div className="cabeca-menu flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-5">
           <Link href="/" className="rounded-md text-white">
             <MarcaRadar tamanho={30} />
           </Link>
@@ -166,37 +208,42 @@ export function CascaPainel({
         <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4 [scrollbar-width:thin]">
           {grupos.map((g) => {
             if (g.solto) return <ul key={g.id} className="mb-2 space-y-0.5">{g.itens.map((i) => linkItem(i, false))}</ul>;
-            const contemAtivo = ativo?.grupo.id === g.id;
-            const aberto = contemAtivo || abertos.includes(g.id);
+            const contemAtivo = grupoAtivo === g.id;
+            const aberto = contemAtivo ? fechadoAtivo !== g.id : abertos.includes(g.id);
             return (
               <div key={g.id} className="mt-0.5">
                 <button
                   type="button"
                   onClick={() => alternarGrupo(g.id)}
-                  aria-expanded={aberto}
-                  className={`group/grupo flex h-10 w-full items-center gap-3 rounded-lg pl-1.5 pr-2 text-[14px] transition-colors hover:bg-white/[0.05] hover:text-white ${contemAtivo ? 'text-white' : 'text-zinc-300'}`}
+                  aria-expanded={recolhido ? false : aberto}
+                  title={recolhido ? g.titulo : undefined}
+                  className={`item-menu group/grupo flex h-10 w-full items-center gap-3 rounded-lg pl-1.5 pr-2 text-[14px] transition-colors hover:bg-white/[0.05] hover:text-white ${contemAtivo ? 'text-white' : 'text-zinc-300'}`}
                 >
-                  <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-white/[0.05] transition-colors ${contemAtivo ? 'text-sky-300' : 'text-zinc-400 group-hover/grupo:text-zinc-100'}`}>
+                  <span
+                    className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors ${contemAtivo && recolhido ? 'bg-sky-500 text-white' : contemAtivo ? 'bg-white/[0.05] text-sky-300' : 'bg-white/[0.05] text-zinc-400 group-hover/grupo:text-zinc-100'}`}
+                  >
                     <IconeMenu nome={g.icone} />
                   </span>
-                  <span className="flex-1 truncate text-left">{g.titulo}</span>
-                  <Icone nome="seta" className={`size-3.5 text-zinc-500 transition-transform ${aberto ? 'rotate-90' : ''}`} />
+                  <span className="rotulo-menu flex-1 truncate text-left">{g.titulo}</span>
+                  <Icone nome="seta" className={`so-menu-aberto size-3.5 text-zinc-500 transition-transform ${aberto ? 'rotate-90' : ''}`} />
                 </button>
-                {aberto ? <ul className="mb-1.5 mt-0.5 space-y-0.5 border-l border-white/[0.07] ml-[22px] pl-0">{g.itens.map((i) => linkItem(i, true))}</ul> : null}
+                {aberto ? <ul className="submenu mb-1.5 mt-0.5 space-y-0.5 border-l border-white/[0.07] ml-[22px] pl-0">{g.itens.map((i) => linkItem(i, true))}</ul> : null}
               </div>
             );
           })}
-          {rodape ? <div className="mt-4 border-t border-white/[0.07] px-2 pt-3 text-[13px]">{rodape}</div> : null}
+          {rodape ? <div className="so-menu-aberto mt-4 border-t border-white/[0.07] px-2 pt-3 text-[13px]">{rodape}</div> : null}
         </nav>
 
         {lojas?.itens.length ? (
           <Suspense>
-            <LojaDoMenu lojas={lojas.itens} adicionarHref={lojas.adicionarHref} plano={plano ?? null} />
+            <div className="so-menu-aberto">
+              <LojaDoMenu lojas={lojas.itens} adicionarHref={lojas.adicionarHref} plano={plano ?? null} />
+            </div>
           </Suspense>
         ) : null}
 
-        <div className="flex items-center gap-1 border-t border-white/[0.06] px-3 py-2 text-zinc-400">
-          <div className="min-w-0 flex-1 [&_a:hover]:bg-white/[0.06]">
+        <div className="rodape-menu flex items-center gap-1 border-t border-white/[0.06] px-3 py-2 text-zinc-400">
+          <div className="so-menu-aberto min-w-0 flex-1 [&_a:hover]:bg-white/[0.06]">
             <StatusLeitura coletor={leitura.coletor} em={leitura.em} />
           </div>
           <AlternarModo className="text-zinc-400 hover:bg-white/[0.06] hover:text-white" />
@@ -208,6 +255,17 @@ export function CascaPainel({
           <div className="flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8">
             <button type="button" className="-ml-1.5 inline-flex size-10 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/[0.06] lg:hidden" onClick={() => setGaveta(true)} aria-label="Abrir menu">
               <Icone nome="menu" className="size-5" />
+            </button>
+            <button
+              type="button"
+              className="-ml-1.5 mr-1 hidden size-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06] hover:text-white lg:inline-flex"
+              onClick={() => recolher(!recolhido)}
+              aria-controls="menu-lateral"
+              aria-expanded={!recolhido}
+              aria-label={recolhido ? 'Abrir o menu lateral' : 'Recolher o menu lateral'}
+              title={recolhido ? 'Abrir o menu lateral' : 'Recolher o menu lateral'}
+            >
+              {recolhido ? <PanelLeftOpen aria-hidden className="size-5" strokeWidth={1.75} /> : <PanelLeftClose aria-hidden className="size-5" strokeWidth={1.75} />}
             </button>
             <div className="min-w-0 flex-1">
               {trilha ? (

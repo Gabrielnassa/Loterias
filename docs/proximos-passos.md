@@ -501,5 +501,9 @@ visual, nunca marca, cores, textos, artes ou código dele):
 - cartão com canto de 12 px; `TituloCartao` (ladrilho colorido, ou na cor da loteria com `cor`, com o ícone do assunto, título, linha de apoio e o
   atalho "→") no Início; cada concurso do Vai zerar? com o ladrilho na cor da loteria; quadradinho com a cor da
   loteria nas listas do Início; botão primário petróleo cheio.
+Depois, a pedido ("não consigo minimizar"): o grupo da tela atual também fecha no clique (até mudar de tela) e o
+menu inteiro recolhe numa coluna de ícones no computador (botão ao lado do caminho, no topo; o nome de cada tela
+aparece ao passar o mouse e continua para leitores de tela; clicar num grupo reabre o menu com ele aberto; escolha
+guardada no navegador e aplicada antes da 1ª pintura). No celular continua a gaveta inteira.
 Conferido nas 41 rotas (web com banco) e na demonstração. Fica para depois: as imagens da página `/conheca` ainda
 são do visual anterior; levar o `TituloCartao` às outras telas onde ajudar (Minha lotérica, Mercado).

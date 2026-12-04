@@ -15,7 +15,7 @@ export function MarcaRadar({ tamanho = 28, comNome = true }: { tamanho?: number;
         </g>
       </svg>
       {comNome ? (
-        <span className="whitespace-nowrap text-[15px] leading-none tracking-[-0.01em]">
+        <span className="marca-nome whitespace-nowrap text-[15px] leading-none tracking-[-0.01em]">
           <span className="font-semibold">Radar</span> <span className="font-normal text-zinc-500 dark:text-zinc-400">Lotérico</span>
         </span>
       ) : null}
