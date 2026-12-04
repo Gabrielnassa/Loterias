@@ -13,7 +13,7 @@ export function FundoCabecalho({ children, className = '', eco = true }: { child
         <circle cx="200" cy="200" r="90" fill="none" stroke="currentColor" strokeOpacity="0.07" strokeWidth="2" />
         <circle cx="200" cy="200" r="40" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="2" />
         <path d="M200 200 L300 100" stroke="currentColor" strokeOpacity="0.07" strokeWidth="2" />
-        {eco ? <circle cx="246" cy="154" r="6" fill="#e8b44c" fillOpacity="0.6" /> : null}
+        {eco ? <circle cx="250" cy="126" r="6" fill="#e8b44c" fillOpacity="0.6" /> : null}
       </svg>
       <div className="relative">{children}</div>
     </section>

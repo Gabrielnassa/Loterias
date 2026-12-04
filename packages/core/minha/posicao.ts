@@ -156,3 +156,100 @@ export function paginaBrasilPorLoteria(
     return { modalidade: m, dias };
   });
 }
+
+export interface DiaAbriuRapido extends DiaCalendario {
+  /** Ainda não chegou (depois de hoje). */
+  futuro: boolean;
+  /** Sobra (R$, valor base) dos bolões da loja nas aberturas do dia; null = nenhum encerrado ainda. */
+  sobra: number | null;
+}
+
+export interface MesAbriuRapido {
+  /** "AAAA-MM". */
+  mes: string;
+  anterior: string;
+  /** null = o mês de hoje (não há mês seguinte com dados). */
+  proximo: string | null;
+  dias: DiaAbriuRapido[];
+  resumo: { diasComAbertura: number; diasQueAbriu: number; rapidos: number; medios: number; lentos: number; comSobra: number; naoAbriu: number };
+}
+
+const MES_VALIDO = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** Mês vizinho de "AAAA-MM" (n = −1 anterior, +1 seguinte). */
+export function mesVizinho(mes: string, n: number): string {
+  const [a, m] = mes.split('-').map(Number) as [number, number];
+  const t = a * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+
+/**
+ * "Abriu rápido?" de um mês: em cada dia, a hora do 1º bolão da loja nas aberturas do dia (a mais rápida entre as
+ * loterias), a velocidade (`velocidadeNaAbertura`: rápido até 1 min, médio até 2 min, lento depois), a página na UF e
+ * a sobra em R$ dos bolões que a loja pôs nessas aberturas (dia com sobra = sobra > 0, só depois de encerrados).
+ * Mês inválido ou no futuro = o mês de hoje. Aberturas depois de `ate` não contam.
+ */
+export function abriuRapidoNoMes(
+  loterica: LotericaRef,
+  aberturas: readonly AberturaInfo[],
+  participacoes: readonly ParticipacaoInfo[],
+  o: { mes?: string | null; ate: Date; modalidade?: ModalidadeSlug | null },
+): MesAbriuRapido {
+  const hoje = diaSP(o.ate);
+  const mesHoje = hoje.slice(0, 7);
+  const mes = o.mes && MES_VALIDO.test(o.mes) && o.mes <= mesHoje ? o.mes : mesHoje;
+  const doMes = new Map<string, AberturaInfo[]>();
+  for (const a of aberturas) {
+    if (o.modalidade && a.modalidade !== o.modalidade) continue;
+    if (a.t0.getTime() > o.ate.getTime()) continue;
+    const d = diaSP(a.t0);
+    if (!d.startsWith(mes)) continue;
+    doMes.set(d, [...(doMes.get(d) ?? []), a]);
+  }
+  const minhas = new Map<string, ParticipacaoInfo>();
+  for (const p of participacoes) if (p.lotericaCodigo === loterica.codigoCaixa) minhas.set(p.aberturaId, p);
+  const dias: DiaAbriuRapido[] = [];
+  for (let d = `${mes}-01`; d.startsWith(mes); d = somarDias(d, 1)) {
+    const doDia = doMes.get(d) ?? [];
+    const ps = doDia
+      .map((a) => ({ a, p: minhas.get(a.id) }))
+      .filter((x): x is { a: AberturaInfo; p: ParticipacaoInfo } => Boolean(x.p))
+      .sort((x, y) => x.p.atrasoS - y.p.atrasoS);
+    const melhor = ps[0];
+    const sobras = ps.map((x) => x.p.sobra).filter((s): s is number => s !== null && s !== undefined);
+    dias.push({
+      dia: d,
+      isodow: isodowDoDia(d),
+      futuro: d > hoje,
+      houveAbertura: doDia.length > 0,
+      participou: Boolean(melhor),
+      sobra: sobras.length ? sobras.reduce((s, x) => s + x, 0) : null,
+      ...(melhor
+        ? {
+            aberturaId: melhor.a.id,
+            hora: horaSP(melhor.p.primeiroEm),
+            atrasoS: melhor.p.atrasoS,
+            velocidade: velocidadeNaAbertura(melhor.p.atrasoS),
+            posUf: melhor.p.posUf,
+            paginaUf: pagina(melhor.p.posUf),
+          }
+        : {}),
+    });
+  }
+  const conta = (f: (d: DiaAbriuRapido) => boolean) => dias.filter(f).length;
+  return {
+    mes,
+    anterior: mesVizinho(mes, -1),
+    proximo: mes < mesHoje ? mesVizinho(mes, 1) : null,
+    dias,
+    resumo: {
+      diasComAbertura: conta((d) => d.houveAbertura),
+      diasQueAbriu: conta((d) => d.participou),
+      rapidos: conta((d) => d.velocidade === 'rapido'),
+      medios: conta((d) => d.velocidade === 'medio'),
+      lentos: conta((d) => d.velocidade === 'lento'),
+      comSobra: conta((d) => (d.sobra ?? 0) > 0),
+      naoAbriu: conta((d) => d.houveAbertura && !d.participou),
+    },
+  };
+}

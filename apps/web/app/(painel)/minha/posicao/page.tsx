@@ -4,6 +4,7 @@ import { Indisponivel } from '@/components/Indisponivel';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { Contagem } from '@/components/Contagem';
+import { CalendarioAbriuRapido } from '@/components/CalendarioAbriuRapido';
 import { DIAS_SEMANA, fmtAtraso, fmtDataCurta, fmtHora, fmtMoeda, fmtPct } from '@/lib/formato';
 import { ehModalidade, isodowDoDia, diaSP } from '@radar/core';
 import { MinhaIndisponivel, posicaoMinha } from '@/lib/minha';
@@ -13,8 +14,8 @@ import { NOME_MODALIDADE } from '@/lib/formato';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Posição na abertura' };
 
-const COR = { rapido: 'faixa-pag1', medio: 'faixa-pag2-3', lento: 'faixa-pag4+' } as const;
-const NOME = { rapido: 'rápido', medio: 'médio', lento: 'lento' } as const;
+const NOME_DIA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+const FACILIDADE: Record<string, string> = { baixa: 'abertura mais fácil', media: 'abertura normal', alta: 'abertura mais disputada', 'muito-alta': 'abertura muito disputada' };
 const fmtPag = (x: number | null) => (x === null ? '—' : x.toFixed(1).replace('.', ','));
 const NIVEL: Record<string, [string, string]> = {
   baixa: ['baixa', 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200'],
@@ -29,17 +30,21 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
   let d;
   let plano;
   try {
-    d = await posicaoMinha(fonteDeDados(), { dias, loja: sp.loja ?? null, modalidade: sp.loteria && ehModalidade(sp.loteria) ? sp.loteria : null });
+    d = await posicaoMinha(fonteDeDados(), { dias, loja: sp.loja ?? null, modalidade: sp.loteria && ehModalidade(sp.loteria) ? sp.loteria : null, mes: sp.mes ?? null });
     plano = await planoDaAberturaPorPagina(fonteDeDados(), { loja: sp.loja ?? null, franquia: sp.franquia ? Number(sp.franquia) : null, escopo: sp.escopo === 'brasil' ? 'brasil' : 'uf' });
   } catch (e) {
     if (e instanceof MinhaIndisponivel) return <Indisponivel mensagem={e.message} />;
     throw e;
   }
   const r = d.resumo;
-  const primeiroIsodow = d.calendario[0]?.isodow ?? 1;
   const p = d.planejamento;
   const dowProxima = isodowDoDia(diaSP(d.proxima.t0));
   const concProxima = d.concorrencia.find((c) => c.isodow === dowProxima);
+  const hrefMes = (mes: string) => {
+    const q = new URLSearchParams({ loja: d.loterica.codigoCaixa, dias: String(d.dias), mes });
+    if (d.modalidade) q.set('loteria', d.modalidade);
+    return `/minha/posicao?${q.toString()}#abriu-rapido`;
+  };
   return (
     <div className="space-y-6">
       <section className="cartao">
@@ -54,6 +59,22 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         <Kpi rotulo="Na pág. 1 da UF" valor={fmtPct(r.pctPagina1Uf)} />
         <Kpi rotulo="Página média na UF" valor={fmtPag(r.paginaMediaUf)} detalhe={`outras lotéricas da UF: ${fmtPag(r.paginaMediaUfOutras)}`} />
         <Kpi rotulo="Abriu rápido?" valor={`${r.rapidas} rápidas`} detalhe={`${r.medias} médias · ${r.lentas} lentas`} />
+      </div>
+      <div id="abriu-rapido" className="scroll-mt-20">
+        <CalendarioAbriuRapido
+          m={d.abriuRapido}
+          hoje={diaSP(fonteDeDados().agora())}
+          hrefMes={hrefMes}
+          aviso={
+            concProxima?.nivel ? (
+              <p className="text-[13.5px]">
+                Próxima abertura ({NOME_DIA[dowProxima - 1]}):{' '}
+                <span className={`rounded px-1.5 py-0.5 text-[12.5px] font-semibold ${NIVEL[concProxima.nivel]![1]}`}>{FACILIDADE[concProxima.nivel]}</span>{' '}
+                <span className="text-zinc-500">pela concorrência na sua UF nesse dia da semana</span>
+              </p>
+            ) : null
+          }
+        />
       </div>
       <section className="cartao space-y-2 border-sky-600/40 dark:border-sky-400/30">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -262,31 +283,6 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
             ))}
           </tbody>
         </table>
-      </section>
-      <section className="cartao">
-        <h2 className="mb-2 font-semibold">Abriu rápido? (rápido até 1 min, médio até 2 min, lento depois)</h2>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs">
-          {DIAS_SEMANA.map((x) => (
-            <div key={x} className="rotulo">{x}</div>
-          ))}
-          {Array.from({ length: primeiroIsodow - 1 }, (_, i) => <div key={`v${i}`} />)}
-          {d.calendario.map((c) => (
-            <div key={c.dia}>
-              {c.participou ? (
-                <Link href={`/aberturas/${c.aberturaId}`} className={`${COR[c.velocidade!]} tabular block rounded-md px-1 py-1.5`} title={`${c.hora} · ${fmtAtraso(c.atrasoS)} · ${c.posUf}º na UF`}>
-                  <span className="block font-semibold">{fmtDataCurta(c.dia)}</span>
-                  <span className="block">{NOME[c.velocidade!]} · p{c.paginaUf}</span>
-                </Link>
-              ) : (
-                <span className={`block rounded-md px-1 py-1.5 ${c.houveAbertura ? 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800/60' : 'text-zinc-300 dark:text-zinc-700'}`}>
-                  <span className="block">{fmtDataCurta(c.dia)}</span>
-                  <span className="block">{c.houveAbertura ? 'não abriu' : '·'}</span>
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-zinc-500">Só o 1º bolão da 1ª hora conta; quem entrou mais de 30 min depois de T0 não participou.</p>
       </section>
     </div>
   );

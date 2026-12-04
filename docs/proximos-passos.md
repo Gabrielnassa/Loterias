@@ -521,3 +521,6 @@ num ladrilho da cor delas):
 Em seguida: Posição na abertura com o calendário "abriu rápido?" (rápido/médio/lento pelo minuto do 1º bolão, dia
 com sobra), Calendário (próximos 7 dias em colunas, dias de sorteio de cada loteria), Entrar, Mídias, Comunicados e
 Curso no mesmo estilo.
+- Posição na abertura: o "Abriu rápido?" virou calendário do mês com setas (hora do 1º bolão na cor da velocidade,
+  página na UF, ponto nos dias com sobra, "não abriu", resumo "Neste mês" e a facilidade da próxima abertura);
+  títulos de cartão passam a quebrar linha no celular (a ação desce em vez de espremer o texto).

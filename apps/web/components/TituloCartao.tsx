@@ -39,7 +39,7 @@ export function TituloCartao({
   className?: string;
 }) {
   return (
-    <div className={`flex items-start gap-3 ${className}`}>
+    <div className={`flex flex-wrap items-start gap-x-3 gap-y-2 ${className}`}>
       <span
         aria-hidden
         className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg ${cor ? '' : TONS[tom]}`}
@@ -47,12 +47,13 @@ export function TituloCartao({
       >
         <IconeMenu nome={icone} className="size-5" />
       </span>
-      <div className="min-w-0 flex-1 pt-0.5">
+      {/* base de 16rem: no celular a ação desce para a linha de baixo em vez de espremer o texto */}
+      <div className="min-w-0 flex-1 basis-64 pt-0.5">
         <h2 className="text-[16px] font-semibold leading-snug">{titulo}</h2>
         {subtitulo ? <p className="text-[13px] leading-snug text-zinc-500 dark:text-zinc-400">{subtitulo}</p> : null}
       </div>
       {acao ? (
-        <div className="shrink-0 pt-1 text-sm">
+        <div className="ml-auto shrink-0 pt-1 text-sm">
           {typeof acao === 'object' && acao !== null && 'href' in acao && 'texto' in acao ? (
             <Link href={acao.href} className="font-medium text-sky-700 hover:underline dark:text-sky-300">
               {acao.texto} →
