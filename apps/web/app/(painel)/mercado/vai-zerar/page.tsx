@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { RecomendacaoAbrir, VereditoZerar } from '@radar/core';
+import { textoAcertoZerar, type AcertoZerar, type RecomendacaoAbrir, type VereditoZerar } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
 import { Contagem } from '@/components/Contagem';
 import { Grafico } from '@/components/Grafico';
@@ -41,7 +41,7 @@ export default async function VaiZerar() {
 
       {r.itens.length ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h, evolucao: ev }) => {
+          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h, evolucao: ev, acerto }) => {
             const v = VEREDITO[a.veredito];
             return (
               <section key={c.chave} className="cartao space-y-3">
@@ -103,6 +103,8 @@ export default async function VaiZerar() {
                     <span className="block h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: `${Math.round(Math.min(1, fracao) * 100)}%` }} />
                   </span>
                 </div>
+
+                {acerto ? <AcertoDosAlertas mercado={acerto.mercado} loja={acerto.loja} nomeLoja={r.loja?.nome ?? null} /> : null}
 
                 {ev && ev.pontos.length >= 2 ? (
                   <details className="so-analista text-sm" open={ev.firme === false}>
@@ -234,7 +236,8 @@ export default async function VaiZerar() {
             Deve sobrar: só em {fmtPct(r.config.veredito.sobra)} ou menos zeraria; evite abrir quando a sobra prevista passa de {fmtPct(r.config.veredito.evitar)} do R$ à venda.
           </li>
           <li>
-            Alerta &quot;pode zerar&quot;: só nas {r.config.alerta.janelaH} h finais e quando a previsão se mantém por {r.config.alerta.manterMin} min seguidos.
+            Alerta &quot;pode zerar&quot;: só nas {r.config.alerta.janelaH} h finais e quando a previsão se mantém por {r.config.alerta.manterMin} min seguidos. O &quot;acertou X de Y&quot; refaz o
+            alerta, com a mesma regra, nos últimos concursos fechados da loteria: acertou quando, depois do aviso, vendeu ao menos as cotas que estavam à venda.
           </li>
         </ul>
         <p className="mt-2 text-xs text-zinc-500">Quem instala o sistema pode mudar esses números em RADAR_LIMITES_ZERAR. O acerto do modelo em concursos passados aparece em cada loteria (backtest).</p>
@@ -245,5 +248,37 @@ export default async function VaiZerar() {
         colocar à venda.
       </p>
     </div>
+  );
+}
+
+/**
+ * "Acertou X de Y": os dois alertas "pode zerar" refeitos nos concursos fechados da loteria (mesma regra do worker).
+ * Acertou = depois do aviso, vendeu ao menos as cotas que estavam à venda.
+ */
+function AcertoDosAlertas({ mercado, loja, nomeLoja }: { mercado: AcertoZerar; loja: AcertoZerar | null; nomeLoja: string | null }) {
+  const linhas: [string, AcertoZerar][] = [['Alerta do mercado', mercado], ...(loja && nomeLoja ? [[`Alerta dos bolões da ${nomeLoja}`, loja] as [string, AcertoZerar]] : [])];
+  if (!linhas.some(([, x]) => x.concursos > 0)) return null;
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-zinc-200 pt-3 text-[13px] dark:border-zinc-800">
+      {linhas.map(([rotulo, x]) => (
+        <div key={rotulo} className="contents">
+          <dt className="text-zinc-500">{rotulo}</dt>
+          <dd>
+            {x.avisos ? (
+              <>
+                <strong className="tabular">
+                  acertou {x.acertos} de {x.avisos}
+                </strong>{' '}
+                <span className="text-zinc-500">
+                  {x.avisos === 1 ? 'vez' : 'vezes'} nos últimos {x.concursos} concursos fechados
+                </span>
+              </>
+            ) : (
+              <span className="text-zinc-500">{textoAcertoZerar(x)}</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

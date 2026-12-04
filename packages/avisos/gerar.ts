@@ -33,12 +33,14 @@ import {
   vaiZerar,
   type AberturaInfo,
   type AlertaAviso,
+  type AcertoAnterior,
   type EstadoZerar,
   type LotericaRef,
   type ModalidadeSlug,
   type ParticipacaoInfo,
 } from '@radar/core';
 import type { Sql } from '@radar/db';
+import { acertoZerarDoBanco } from '@radar/db/acerto-zerar';
 import { lerJogos, lerResultados } from '@radar/db/conferencia';
 import { despachar } from './despachar';
 import type { EnviarPush, RepositorioAvisos } from './tipos';
@@ -69,6 +71,8 @@ export class GeradorDeAlertas {
   private padraoFeito: string | null = null;
   /** Limites dos alertas "pode zerar" (RADAR_LIMITES_ZERAR; padrão: 45 min mantido, 6 h finais). */
   private readonly limites = lerLimitesZerar(process.env.RADAR_LIMITES_ZERAR).alerta;
+  /** "Acertou X de Y" por regra, loteria e loja, refeito no máximo 1 vez por hora. */
+  private readonly acertos = new Map<string, { hora: number; v: AcertoAnterior | null }>();
 
   constructor(
     private readonly sql: Sql,
@@ -195,6 +199,26 @@ export class GeradorDeAlertas {
     return n;
   }
 
+  /**
+   * Quantas vezes o mesmo alerta acertou nos últimos concursos fechados da loteria (o texto do alerta diz). Falhou a
+   * consulta: o alerta sai sem a frase.
+   */
+  private async acertoAnterior(regra: 'loja' | 'mercado', modalidade: ModalidadeSlug, agora: Date, loja?: string): Promise<AcertoAnterior | null> {
+    const chave = `${regra}|${modalidade}|${loja ?? ''}`;
+    const hora = Math.floor(agora.getTime() / 3_600_000);
+    const guardado = this.acertos.get(chave);
+    if (guardado?.hora === hora) return guardado.v;
+    const v = await acertoZerarDoBanco(this.sql, { modalidade, antesDe: agora, regra, limites: this.limites, loja: loja ?? null })
+      .then(({ concursos, avisos, acertos }) => ({ concursos, avisos, acertos }))
+      .catch((e: unknown) => {
+        this.log?.warn({ regra, modalidade, erro: e instanceof Error ? e.message : String(e) }, 'acerto do alerta "pode zerar" falhou');
+        return null;
+      });
+    if (this.acertos.size > 500) this.acertos.clear();
+    this.acertos.set(chave, { hora, v });
+    return v;
+  }
+
   /** "Vai zerar" pelo ritmo da última hora, mantido por 45 min. */
   async previsaoZerar(agora: Date): Promise<number> {
     const linhas = await this.sql<{ codigo_caixa: string; nome: string; cidade: string; uf: string; slug: ModalidadeSlug; numero: number; fecha_em: Date; restantes: number; ultima_hora: number }[]>`
@@ -219,7 +243,8 @@ export class GeradorDeAlertas {
       const s = acompanharZerar(this.zerar.get(k), z.zera, agora, this.limites.manterMin);
       this.zerar.set(k, s.estado);
       if (s.avisar && z.horas !== null) {
-        n += await this.paraContas(alertaZerar({ loterica: ref(r), modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, agora, manterMin: this.limites.manterMin }), await this.repo.contasComLoja(r.codigo_caixa));
+        const acerto = await this.acertoAnterior('loja', r.slug, agora, r.codigo_caixa);
+        n += await this.paraContas(alertaZerar({ loterica: ref(r), modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, agora, manterMin: this.limites.manterMin, acerto }), await this.repo.contasComLoja(r.codigo_caixa));
       }
     }
     for (const k of this.zerar.keys()) if (!vistos.has(k)) this.zerar.delete(k);
@@ -295,7 +320,8 @@ export class GeradorDeAlertas {
       if (s.avisar && z.horas !== null) {
         // por conta: só quem abre os Bolões MKP recebe (TELA_DA_CATEGORIA)
         const contas = [...new Set((await this.repo.usuariosComConta()).map((u) => u.contaId).filter((c): c is string => !!c))];
-        n += await this.paraContas(alertaZerarForte({ modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, fechaEm: new Date(r.fecha_em), agora }), contas);
+        const acerto = await this.acertoAnterior('mercado', r.slug, agora);
+        n += await this.paraContas(alertaZerarForte({ modalidade: r.slug, concurso: r.numero, restantes: r.restantes, horas: z.horas, fechaEm: new Date(r.fecha_em), agora, acerto }), contas);
       }
     }
     for (const k of this.zerarForte.keys()) if (!vistos.has(k)) this.zerarForte.delete(k);

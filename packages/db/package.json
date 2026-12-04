@@ -9,6 +9,7 @@
     "./schema": "./schema.ts",
     "./seed": "./seed.ts",
     "./conferencia": "./conferencia.ts",
+    "./acerto-zerar": "./acerto-zerar.ts",
     "./config-sistema": "./config-sistema.ts",
     "./exclusao": "./exclusao.ts"
   },

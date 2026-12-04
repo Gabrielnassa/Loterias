@@ -416,6 +416,13 @@ Feito (4): Conferência com "Sorteios de": 7/30/90/180/365 dias, este mês, mês
 (`intervaloDoPeriodo` no core). O período passou a valer pela DATA DO SORTEIO (antes era pela entrada do bolão); os
 bolões são lidos desde 60 dias antes do período. `?dias=` antigo continua valendo na tela e na API.
 
+Feito (2): "acertou X de Y" nos dois alertas "pode zerar" e na tela Vai zerar? (alerta do mercado e dos bolões da
+loja). O alerta é refeito com a MESMA regra (ritmo da última hora, mantido 45 min, 6 h finais; o do mercado com
+folga e prazo) a cada 5 min nos últimos 16 concursos fechados; acertou = vendeu depois do aviso ao menos o que
+estava à venda. Com o banco, `acertoZerarDoBanco` soma por faixas de 5 min (poucas linhas mesmo com o mercado
+inteiro) e o worker e a tela usam a mesma conta. No seed não há eventos de venda, então aparece "não teria saído";
+na simulação, o do mercado nunca sai (sobra muito) e o da loja sai de vez em quando.
+
 Ambiente novo: o Postgres local pede senha; os testes de integração usam um usuário local de teste
 (`DATABASE_URL_TESTE=postgres://radar:radar-local@localhost:5432/postgres`), criado só neste container.
 

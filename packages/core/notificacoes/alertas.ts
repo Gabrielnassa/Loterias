@@ -254,13 +254,36 @@ export function acompanharZerar(e: EstadoZerar | undefined, zera: boolean, agora
   return { estado: { desde, avisado: atual.avisado || avisar }, avisar };
 }
 
-export function alertaZerar(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; agora: Date; manterMin?: number }): AlertaAviso {
+/** Quantas vezes o mesmo aviso acertou nos concursos fechados da loteria (`acertoDoAlertaZerar`). */
+export interface AcertoAnterior {
+  concursos: number;
+  avisos: number;
+  acertos: number;
+}
+
+/**
+ * "Antes, este aviso acertou 5 de 7 vezes (últimos 12 concursos)." Sem concursos fechados, nada; sem nenhum aviso
+ * refeito, diz que não teria saído (a pessoa sabe que é raro).
+ */
+export function textoAcertoZerar(a: AcertoAnterior | null | undefined): string | null {
+  if (!a || a.concursos === 0) return null;
+  const ult = `${a.concursos === 1 ? 'último concurso' : `últimos ${a.concursos} concursos`}`;
+  if (a.avisos === 0) return `Nos ${ult} este aviso não teria saído.`;
+  return `Antes, este aviso acertou ${a.acertos} de ${a.avisos} ${a.avisos === 1 ? 'vez' : 'vezes'} (${ult}).`;
+}
+
+const comAcerto = (corpo: string, a: AcertoAnterior | null | undefined) => {
+  const t = textoAcertoZerar(a);
+  return t ? `${corpo} ${t}` : corpo;
+};
+
+export function alertaZerar(r: { loterica: LotericaRef; modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; agora: Date; manterMin?: number; acerto?: AcertoAnterior | null }): AlertaAviso {
   const fim = new Date(r.agora.getTime() + r.horas * 3_600_000);
   return {
     chave: `zerar:${r.modalidade}-${r.concurso}:${r.loterica.codigoCaixa}`,
     categoria: 'previsao-zerar',
     titulo: `${nomeMod(r.modalidade)} ${r.concurso}: seus bolões devem zerar`,
-    corpo: `${r.loterica.nome}: no ritmo da última hora, as ${r.restantes} cotas que restam acabam por volta das ${horaSP(fim).slice(0, 5)} (previsão mantida há ${r.manterMin ?? LIMITES_ALERTA_ZERAR.manterMin} min). Hora de subir mais?`,
+    corpo: comAcerto(`${r.loterica.nome}: no ritmo da última hora, as ${r.restantes} cotas que restam acabam por volta das ${horaSP(fim).slice(0, 5)} (previsão mantida há ${r.manterMin ?? LIMITES_ALERTA_ZERAR.manterMin} min). Hora de subir mais?`, r.acerto),
     url: '/minha/boloes',
     em: r.agora,
     lotericaCodigo: r.loterica.codigoCaixa,
@@ -383,13 +406,13 @@ export function sinalForteZerar(o: { restantes: number; vendidasUltimaHora: numb
   return { forte: horas <= horasAteFechar * l.margem, horas };
 }
 
-export function alertaZerarForte(r: { modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; fechaEm: Date; agora: Date }): AlertaAviso {
+export function alertaZerarForte(r: { modalidade: ModalidadeSlug; concurso: number; restantes: number; horas: number; fechaEm: Date; agora: Date; acerto?: AcertoAnterior | null }): AlertaAviso {
   const fim = new Date(r.agora.getTime() + r.horas * 3_600_000);
   return {
     chave: `zerar-forte:${r.modalidade}-${r.concurso}`,
     categoria: 'previsao-zerar',
     titulo: `${nomeMod(r.modalidade)} ${r.concurso} deve zerar: bom momento para abrir bolão`,
-    corpo: `No ritmo da última hora, as ${pontos(r.restantes)} cotas à venda na vitrine acabam por volta das ${horaSP(fim).slice(0, 5)}, antes do fechamento (${horaSP(r.fechaEm).slice(0, 5)}). Ainda dá tempo de cadastrar.`,
+    corpo: comAcerto(`No ritmo da última hora, as ${pontos(r.restantes)} cotas à venda na vitrine acabam por volta das ${horaSP(fim).slice(0, 5)}, antes do fechamento (${horaSP(r.fechaEm).slice(0, 5)}). Ainda dá tempo de cadastrar.`, r.acerto),
     url: '/mercado/vai-zerar',
     em: r.agora,
   };

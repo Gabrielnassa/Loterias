@@ -30,6 +30,9 @@ import {
   premioEfetivo,
   type OrigemPremio,
   lerLimitesZerar,
+  acertoDoAlertaZerar,
+  serieZerar,
+  type AcertoZerar,
   horarioDeVenda,
   tamanhoQueVende,
   type ConcursoFechado,
@@ -48,6 +51,7 @@ import {
 } from '@radar/core';
 import { concursosAVendaSimulados, historicoDeBoloesSimulado, megaDaViradaSimulada, vitrineSimulada } from '@radar/core/simulacao';
 import type { Sql } from '@radar/db';
+import { acertoZerarDoBanco } from '@radar/db/acerto-zerar';
 import type { FonteDadosRaioX } from './dados';
 import type { FonteSimuladaRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
@@ -645,7 +649,10 @@ export async function concorrencia(fonte: FonteDadosRaioX, o: { nivel: 'bairro' 
 }
 
 /** "Vai zerar?": para cada concurso à venda, a previsão de fechamento e o veredito com a recomendação. */
-const HISTORICO_VENDA = new Map<string, { em: number; v: Promise<{ tamanho: ReturnType<typeof tamanhoQueVende>; horario: ReturnType<typeof horarioDeVenda> }> }>();
+const HISTORICO_VENDA = new Map<string, { em: number; v: Promise<{ tamanho: ReturnType<typeof tamanhoQueVende>; horario: ReturnType<typeof horarioDeVenda>; recentes: ConcursoFechado[] }> }>();
+
+/** Concursos fechados usados para refazer o alerta "pode zerar" (acertou X de Y). */
+const CONCURSOS_ACERTO = 16;
 
 /**
  * Vai zerar? › concursos FECHADOS da modalidade: "tamanho que vende" nos últimos 30 dias (por faixa de cota) e
@@ -661,9 +668,39 @@ export function historicoDeVenda(fonte: FonteDadosRaioX, modalidade: ModalidadeS
       if (fechados.length >= 8 && c.fechaEm!.getTime() < de) break;
       fechados.push({ chave: c.chave, fechaEm: c.fechaEm!.getTime(), boloes: await m.boloes(c.chave, c.fechaEm!) });
     }
+    const recentes = [...fechados].sort((a, b) => b.fechaEm - a.fechaEm);
     return {
       tamanho: tamanhoQueVende(fechados.filter((c) => c.fechaEm >= de)),
-      horario: horarioDeVenda([...fechados].sort((a, b) => b.fechaEm - a.fechaEm).slice(0, 8)),
+      horario: horarioDeVenda(recentes.slice(0, 8)),
+      recentes: recentes.slice(0, CONCURSOS_ACERTO),
+    };
+  }, 600_000);
+}
+
+const ACERTOS = new Map<string, { em: number; v: Promise<{ mercado: AcertoZerar; loja: AcertoZerar | null }> }>();
+
+/**
+ * "Acertou X de Y" dos dois alertas "pode zerar" (mercado e seus bolões), refeitos nos últimos concursos fechados
+ * da loteria. Com o banco, a mesma conta do worker (`acertoZerarDoBanco`), para a tela e o alerta baterem; na
+ * simulação, pela história dos bolões. Cache de 10 min.
+ */
+export function acertoDosAlertas(fonte: FonteDadosRaioX, modalidade: ModalidadeSlug, agora: Date, loja: string | null) {
+  const limites = lerLimitesZerar(process.env.RADAR_LIMITES_ZERAR).alerta;
+  return cacheado(ACERTOS, `${fonte.tipo}|${modalidade}|${loja ?? ''}|${Math.floor(agora.getTime() / 600_000)}`, async () => {
+    if (fonte.tipo === 'postgres') {
+      const sql = (fonte as FontePostgresRaioX).sql;
+      const base = { modalidade, antesDe: agora, limites, concursos: CONCURSOS_ACERTO };
+      const [mercado, daLoja] = await Promise.all([
+        acertoZerarDoBanco(sql, { ...base, regra: 'mercado' }),
+        loja ? acertoZerarDoBanco(sql, { ...base, regra: 'loja', loja }) : null,
+      ]);
+      return { mercado, loja: daLoja };
+    }
+    const { recentes } = await historicoDeVenda(fonte, modalidade, agora);
+    const series = (codigo?: string) => recentes.map((c) => serieZerar(c.chave, c.fechaEm, c.boloes, { janelaH: limites.janelaH, loja: codigo ?? null }));
+    return {
+      mercado: acertoDoAlertaZerar(series(), { regra: 'mercado', limites }),
+      loja: loja ? acertoDoAlertaZerar(series(loja), { regra: 'loja', limites }) : null,
     };
   }, 600_000);
 }
@@ -696,6 +733,8 @@ async function evolucaoDoConcurso(fonte: FonteDadosRaioX, c: { chave: string; ab
 export async function vaiZerar(fonte: FonteDadosRaioX) {
   const m = fonteMercado(fonte);
   const agora = m.agora();
+  // a 1ª loja da conta (ou de RADAR_MINHA_LOTERICA): o acerto do alerta dos SEUS bolões
+  const loja = (await fonte.minhasLotericas().catch(() => []))[0] ?? null;
   // limiares configuráveis (RADAR_LIMITES_ZERAR); os que não valerem voltam ao padrão e aparecem em `config.erros`
   const config = lerLimitesZerar(process.env.RADAR_LIMITES_ZERAR);
   const concursos = await m.concursosAVenda(agora);
@@ -706,8 +745,9 @@ export async function vaiZerar(fonte: FonteDadosRaioX) {
       const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao }, config.veredito);
       const historico = await historicoDeVenda(fonte, c.modalidade, agora).catch(() => null);
       const evolucao = await evolucaoDoConcurso(fonte, c, agora, p.previsao).catch(() => null);
-      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico, evolucao };
+      const acerto = await acertoDosAlertas(fonte, c.modalidade, agora, loja?.codigoCaixa ?? null).catch(() => null);
+      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico, evolucao, acerto };
     }),
   );
-  return { agora, config, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };
+  return { agora, config, loja, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };
 }

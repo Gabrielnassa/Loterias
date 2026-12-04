@@ -50,6 +50,7 @@ export * from './contas/exclusao';
 export * from './contas/aprovacao';
 export * from './contas/auditoria';
 export * from './notificacoes/alertas';
+export * from './notificacoes/acerto-zerar';
 export * from './planos/planos';
 export * from './gestao/gestao';
 
