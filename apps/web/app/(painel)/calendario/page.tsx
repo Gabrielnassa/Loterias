@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { DIAS_SEMANA, fmtDataCurta, fmtHora, NOME_MODALIDADE } from '@/lib/formato';
@@ -33,28 +34,29 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const tiposEspeciais = [...new Set(resumo.especiais.map((e) => `${NOME_MODALIDADE[e.modalidade]}${e.destaque === 'Mega da Virada' ? ' (Virada)' : ` final ${e.destaque.match(/final (\d)/)?.[1] ?? ''}`}`))];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Calendário de sorteios</h1>
-          <p className="text-sm text-zinc-500">
-            Sorteios a partir das 21h (domingo, 11h); bolões do concurso seguinte abrem 45 min depois. Feriados, especiais e a Virada seguem o cronograma da CAIXA.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes - 1)}`} aria-label="Mês anterior">
-            ‹
-          </Link>
-          <span className="w-36 text-center font-medium capitalize">
-            {MESES[mes - 1]} {ano}
-          </span>
-          <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes + 1)}`} aria-label="Próximo mês">
-            ›
-          </Link>
-          <a className="botao" href={`/api/calendario?mes=${ano}-${String(mes).padStart(2, '0')}`}>
-            JSON
-          </a>
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo="Calendário de sorteios"
+        acoes={
+          <>
+            <div className="flex items-center gap-2">
+              <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes - 1)}`} aria-label="Mês anterior">
+                ‹
+              </Link>
+              <span className="w-36 text-center font-medium capitalize">
+                {MESES[mes - 1]} {ano}
+              </span>
+              <Link className="botao" href={`/calendario?mes=${mesStr(ano, mes + 1)}`} aria-label="Próximo mês">
+                ›
+              </Link>
+              <a className="botao" href={`/api/calendario?mes=${ano}-${String(mes).padStart(2, '0')}`}>
+                JSON
+              </a>
+            </div>
+          </>
+        }
+      >
+        Sorteios a partir das 21h (domingo, 11h); bolões do concurso seguinte abrem 45 min depois. Feriados, especiais e a Virada seguem o cronograma da CAIXA.
+      </CabecalhoPagina>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi rotulo="Sorteios no mês" valor={resumo.sorteios} detalhe={`${resumo.diasComSorteio} dias com sorteio`} />

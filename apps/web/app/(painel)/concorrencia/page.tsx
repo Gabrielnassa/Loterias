@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtAtraso, fmtInt, fmtMoeda, fmtPct } from '@/lib/formato';
@@ -28,13 +29,10 @@ export default async function Concorrencia({ searchParams }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Concorrência por {nivel === 'bairro' ? 'bairro' : 'cidade'}</h1>
-        <p className="text-sm text-zinc-500">
-          Quem disputa a abertura em cada {nivel === 'bairro' ? `bairro de ${cidade}` : `cidade de ${uf}`} nas últimas {semanas} semanas: participações, rapidez (atraso mediano), página 1 do estado e o que
-          está à venda agora. Clique num local para ver as lotéricas. Pela distância da sua loja: <Link className="link" href="/concorrencia/raio">concorrentes por distância</Link>.
-        </p>
-      </div>
+      <CabecalhoPagina titulo={<>Concorrência por {nivel === 'bairro' ? 'bairro' : 'cidade'}</>}>
+        Quem disputa a abertura em cada {nivel === 'bairro' ? `bairro de ${cidade}` : `cidade de ${uf}`} nas últimas {semanas} semanas: participações, rapidez (atraso mediano), página 1 do estado e o que
+        está à venda agora. Clique num local para ver as lotéricas. Pela distância da sua loja: <Link className="link" href="/concorrencia/raio">concorrentes por distância</Link>.
+      </CabecalhoPagina>
 
       <form method="get" action="/concorrencia" className="cartao flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">

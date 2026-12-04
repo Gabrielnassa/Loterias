@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { Contagem } from '@/components/Contagem';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
@@ -17,19 +18,20 @@ export default async function MegaDaVirada({ searchParams }: { searchParams: Pro
   const { concurso: c, retrato: r, filas } = p;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Mega da Virada · concurso {c.concurso}</h1>
-          <p className="text-sm text-zinc-500">
-            {c.sorteioEm ? `Sorteio ${fmtDataLonga(c.sorteioEm)} às ${fmtHora(c.sorteioEm).slice(0, 5)}` : ''}
-            {c.fechaEm ? ` · bolões até ${fmtDataCurta(c.fechaEm)} ${fmtHora(c.fechaEm).slice(0, 5)}` : ''} · <Link className="link" href={`/mercado/filas?concurso=${c.chave}`}>todas as filas</Link>
-          </p>
-        </div>
-        <div className="cartao text-right">
-          <div className="rotulo">Falta para o sorteio</div>
-          {c.sorteioEm ? <Contagem alvo={c.sorteioEm.toISOString()} alertaEm={24 * 3_600_000} /> : '—'}
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo={<>Mega da Virada · concurso {c.concurso}</>}
+        acoes={
+          <>
+            <div className="cartao text-right">
+              <div className="rotulo">Falta para o sorteio</div>
+              {c.sorteioEm ? <Contagem alvo={c.sorteioEm.toISOString()} alertaEm={24 * 3_600_000} /> : '—'}
+            </div>
+          </>
+        }
+      >
+        {c.sorteioEm ? `Sorteio ${fmtDataLonga(c.sorteioEm)} às ${fmtHora(c.sorteioEm).slice(0, 5)}` : ''}
+        {c.fechaEm ? ` · bolões até ${fmtDataCurta(c.fechaEm)} ${fmtHora(c.fechaEm).slice(0, 5)}` : ''} · <Link className="link" href={`/mercado/filas?concurso=${c.chave}`}>todas as filas</Link>
+      </CabecalhoPagina>
       <section className="cartao">
         <FormFiltros>
           <Seletor nome="uf" rotulo="UF" valor={sp.uf ?? ''} opcoes={[['', 'Brasil'], ...p.ufs.map((u) => [u, u] as [string, string])]} />

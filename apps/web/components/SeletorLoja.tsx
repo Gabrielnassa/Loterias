@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { CabecalhoPagina } from './moldura/CabecalhoPagina';
 
 interface Loja {
   codigoCaixa: string;
@@ -19,31 +20,29 @@ export function SeletorLoja({ lojas, abas }: { lojas: Loja[]; abas: [string, str
   const loja = lojas.find((l) => l.codigoCaixa === atual) ?? lojas[0];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="rotulo">Minha lotérica</div>
-          <h1 className="text-2xl font-semibold">{loja?.nome ?? 'Minha lotérica'}</h1>
-          {loja ? (
-            <p className="text-sm text-zinc-500">
-              {loja.cidade ? `${loja.cidade}/${loja.uf} · ` : ''}código {loja.codigoCaixa}
-              {loja.semDados ? ' · ainda sem dados: o coletor não viu bolões desta lotérica' : ''}
-            </p>
-          ) : null}
-        </div>
-        {lojas.length > 1 ? (
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lojas">
-            {lojas.map((l) => (
-              <Link
-                key={l.codigoCaixa}
-                href={`${caminho}?loja=${l.codigoCaixa}`}
-                className={`botao ${l.codigoCaixa === loja?.codigoCaixa ? 'botao-primario' : ''}`}
-              >
-                {l.nome}
-              </Link>
-            ))}
-          </div>
+      <CabecalhoPagina
+        titulo={abas.find(([href]) => href === caminho)?.[1] ?? 'Minha lotérica'}
+        grupo="Minha lotérica"
+        acoes={
+          lojas.length > 1 ? (
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lojas">
+              {lojas.map((l) => (
+                <Link key={l.codigoCaixa} href={`${caminho}?loja=${l.codigoCaixa}`} className={`botao ${l.codigoCaixa === loja?.codigoCaixa ? 'botao-primario' : ''}`}>
+                  {l.nome}
+                </Link>
+              ))}
+            </div>
+          ) : undefined
+        }
+      >
+        {loja ? (
+          <>
+            <strong className="font-semibold text-white">{loja.nome}</strong>
+            {loja.cidade ? ` · ${loja.cidade}/${loja.uf}` : ''} · código {loja.codigoCaixa}
+            {loja.semDados ? ' · ainda sem dados: o coletor não viu bolões desta lotérica' : ''}
+          </>
         ) : null}
-      </div>
+      </CabecalhoPagina>
       <nav className="flex flex-wrap gap-4 border-b border-zinc-200 text-sm dark:border-zinc-800" aria-label="Abas da minha lotérica">
         {abas.map(([href, t]) => (
           <Link

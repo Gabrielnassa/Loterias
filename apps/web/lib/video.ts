@@ -1,5 +1,6 @@
 import { gradeDasBolas, MODALIDADES, quadroDoVideo, quicar, roteiroVideoResultado, suavizar, type ModalidadeSlug, type RoteiroVideo } from '@radar/core';
 import { contraste, textoSobreCor } from './cor';
+import { fmtPremio } from './formato';
 
 /**
  * Vídeo do resultado (1080 x 1920, story/reels/status): os dados que a tela manda ao navegador e o desenho de
@@ -55,14 +56,7 @@ export function videoDeDemonstracao(marca: DadosVideo['marca']): DadosVideo {
 export const roteiroDoVideo = (d: DadosVideo): RoteiroVideo => roteiroVideoResultado({ bolas: d.dezenas.length, bolas2: d.dezenas2?.length ?? 0, temProximo: !!d.proximo?.premio });
 
 /** "R$ 45 milhões", "R$ 1,5 milhão", "R$ 800 mil" ou o valor inteiro. */
-export function premioCurto(v: number): string {
-  if (v >= 1e6) {
-    const m = v / 1e6;
-    return `R$ ${m.toLocaleString('pt-BR', { maximumFractionDigits: m >= 10 ? 0 : 1 })} ${m < 2 ? 'milhão' : 'milhões'}`;
-  }
-  if (v >= 1e4) return `R$ ${Math.round(v / 1e3).toLocaleString('pt-BR')} mil`;
-  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
+export const premioCurto = fmtPremio;
 
 /** A cor da loteria como texto sobre o papel: escurece as claras até dar contraste ≥ 3 (Lotomania, Super Sete). */
 function corComoTexto(cor: string): string {

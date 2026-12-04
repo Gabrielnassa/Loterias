@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { AoVivoPainel } from '@/components/AoVivoPainel';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -18,10 +19,9 @@ export default async function AoVivo({ searchParams }: Props) {
   const inicial = await aoVivo(fonte, { uf, destaque });
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Ao vivo na abertura</h1>
-        <p className="text-sm text-zinc-500">Ordem de chegada do 1º bolão de cada lotérica na UF, atualizada a cada 5 s.</p>
-      </div>
+      <CabecalhoPagina titulo="Ao vivo na abertura">
+        Ordem de chegada do 1º bolão de cada lotérica na UF, atualizada a cada 5 s.
+      </CabecalhoPagina>
       <section className="cartao">
         <FormFiltros>
           <Seletor nome="uf" rotulo="UF" valor={uf} opcoes={ufs.map((u) => [u, u] as [string, string])} />

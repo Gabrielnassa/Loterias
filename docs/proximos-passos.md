@@ -507,3 +507,17 @@ aparece ao passar o mouse e continua para leitores de tela; clicar num grupo rea
 guardada no navegador e aplicada antes da 1ª pintura). No celular continua a gaveta inteira.
 Conferido nas 41 rotas (web com banco) e na demonstração. Fica para depois: as imagens da página `/conheca` ainda
 são do visual anterior; levar o `TituloCartao` às outras telas onde ajudar (Minha lotérica, Mercado).
+
+Complemento do visual (pedido em 04/12/2026 com 10 fotos de referência: "o jeito dos gráficos e tudo"; reproduzida só
+a linguagem, com marca, cores e textos nossos; nada de logotipo de loteria da CAIXA, as loterias aparecem pela sigla
+num ladrilho da cor delas):
+- cabeçalho de tela na faixa petróleo com os anéis do radar (`CabecalhoPagina`): ícone e grupo da tela, título,
+  descrição e as ações da tela; sem ações, mostra os 2 próximos concursos especiais (`proximosEspeciais`);
+- Início refeito: saudação com a loja e o plano, ações rápidas, contagem da próxima abertura e 4 indicadores da loja
+  agora (bolões dos concursos ainda à venda, não mais "só os inseridos hoje"); pendências em cartões (avisos no
+  aparelho, completar o site, bolões quase esgotados); bolões e mercado por loteria com barra na cor da loteria;
+  sorteiam hoje em ladrilhos com o número do concurso e a faixa colorida; próximos prêmios ("R$ 45 milhões");
+  site; atalhos com ícone colorido (só as telas liberadas).
+Em seguida: Posição na abertura com o calendário "abriu rápido?" (rápido/médio/lento pelo minuto do 1º bolão, dia
+com sobra), Calendário (próximos 7 dias em colunas, dias de sorteio de cada loteria), Entrar, Mídias, Comunicados e
+Curso no mesmo estilo.

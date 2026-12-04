@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { MODALIDADES, RESUMO_SEMANAL } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
@@ -34,15 +35,12 @@ export default async function Monitoradas({ searchParams }: Props) {
   const ja = new Set(p.linhas.map((l) => l.codigo));
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Monitoradas</h1>
-        <p className="text-sm text-zinc-500">
-          Concorrentes que você acompanha: um aviso quando entram na abertura e o resumo toda segunda às {RESUMO_SEMANAL.hora}.{' '}
-          <Link className="link" href="/notificacoes">
-            Preferências de aviso
-          </Link>
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Monitoradas">
+        Concorrentes que você acompanha: um aviso quando entram na abertura e o resumo toda segunda às {RESUMO_SEMANAL.hora}.{' '}
+        <Link className="link" href="/notificacoes">
+          Preferências de aviso
+        </Link>
+      </CabecalhoPagina>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
       <section className="cartao space-y-3">

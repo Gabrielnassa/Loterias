@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { exigeAprovacao, NOME_PAPEL, TELAS, telasEfetivas, type Papel } from '@radar/core';
 import { EscolherLojas, EscolherTelas } from '@/components/EscolherTelas';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
@@ -34,12 +35,9 @@ export default async function Equipe({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Equipe e lojas</h1>
-        <p className="text-sm text-zinc-500">
-          Conta {p.conta.nome} · você é {NOME_PAPEL[p.papel].toLowerCase()}
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Equipe e lojas">
+        Conta {p.conta.nome} · você é {NOME_PAPEL[p.papel].toLowerCase()}
+      </CabecalhoPagina>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
       <section id="lojas" className="cartao space-y-3">

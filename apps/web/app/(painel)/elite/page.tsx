@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -33,24 +34,25 @@ export default async function EliteTop({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Elite e Top da abertura</h1>
-          <p className="text-sm text-zinc-500">
-            {uf || 'Brasil'}
-            {cidade ? ` · ${cidade}` : ''} · refeitas às {fmtHora(r.referencia).slice(0, 5)} de {fmtDataLonga(r.referencia)} · últimas {r.noites.length} noites
-            {noites.length ? ` (${fmtDataCurta(noites[0]!.dia)} a ${fmtDataCurta(noites.at(-1)!.dia)})` : ''}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <a className="botao" href={`/api/raio-x/elite?${params}&formato=csv`}>
-            CSV
-          </a>
-          <a className="botao" href={`/api/raio-x/elite?${params}&formato=xlsx`}>
-            Excel
-          </a>
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo="Elite e Top da abertura"
+        acoes={
+          <>
+            <div className="flex gap-2">
+              <a className="botao" href={`/api/raio-x/elite?${params}&formato=csv`}>
+                CSV
+              </a>
+              <a className="botao" href={`/api/raio-x/elite?${params}&formato=xlsx`}>
+                Excel
+              </a>
+            </div>
+          </>
+        }
+      >
+        {uf || 'Brasil'}
+        {cidade ? ` · ${cidade}` : ''} · refeitas às {fmtHora(r.referencia).slice(0, 5)} de {fmtDataLonga(r.referencia)} · últimas {r.noites.length} noites
+        {noites.length ? ` (${fmtDataCurta(noites[0]!.dia)} a ${fmtDataCurta(noites.at(-1)!.dia)})` : ''}
+      </CabecalhoPagina>
 
       <section className="cartao space-y-4">
         <div className="flex flex-wrap items-center gap-2">

@@ -78,3 +78,36 @@ export function proximosSorteios(hoje: string, dias = 7, refs: readonly Referenc
     return { dia, sorteios: sorteiosNumerados(dia, refs) };
   });
 }
+
+export interface EspecialProximo {
+  modalidade: ModalidadeSlug;
+  numero: number | null;
+  destaque: string;
+  sorteioEm: Date;
+  /**
+   * Quando os bolões do concurso abrem: 45 min depois do sorteio anterior da mesma loteria (null quando o sorteio
+   * anterior está a mais de 10 dias, como na Mega da Virada, que fica semanas à venda).
+   */
+  abreEm: Date | null;
+}
+
+/**
+ * Os próximos concursos especiais (prêmio reforçado ou a Virada) que ainda não foram sorteados em `agora`, com a
+ * abertura dos bolões. Procura até `dias` dias à frente; um por loteria e número.
+ */
+export function proximosEspeciais(agora: Date, hoje: string, quantos = 2, dias = 45, refs: readonly ReferenciaConcurso[] = REFERENCIAS_CONCURSO): EspecialProximo[] {
+  const out: EspecialProximo[] = [];
+  for (let i = 0; i < dias && out.length < quantos; i++) {
+    const dia = somarDias(hoje, i);
+    for (const s of sorteiosNumerados(dia, refs)) {
+      if (!s.destaque || s.sorteioEm.getTime() <= agora.getTime() || out.length >= quantos) continue;
+      let abreEm: Date | null = null;
+      for (let k = 1; k <= 10 && !abreEm; k++) {
+        const antes = sorteiosDoDia(somarDias(dia, -k)).sorteios.find((x) => x.modalidade === s.modalidade);
+        if (antes) abreEm = antes.aberturaEm;
+      }
+      out.push({ modalidade: s.modalidade, numero: s.numero, destaque: s.destaque, sorteioEm: s.sorteioEm, abreEm });
+    }
+  }
+  return out;
+}

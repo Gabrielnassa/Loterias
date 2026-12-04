@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { souAdmin } from '@/lib/comunicados';
 import { NOME_PAPEL, CONFIRMACAO_EXCLUSAO, PRAZO_EXCLUSAO_DIAS } from '@radar/core';
@@ -28,10 +29,9 @@ export default async function MinhaConta({ searchParams }: Props) {
   }
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Minha conta</h1>
-        <p className="text-sm text-zinc-500">{ctx.usuario.email}</p>
-      </div>
+      <CabecalhoPagina titulo="Minha conta">
+        {ctx.usuario.email}
+      </CabecalhoPagina>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
       {souAdmin(ctx.usuario.email) ? (
         <p className="cartao text-sm">

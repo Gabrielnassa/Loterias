@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -31,23 +32,24 @@ export default async function Ranking({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Ranking da abertura</h1>
-          <p className="text-sm text-zinc-500">
-            {uf || 'Brasil'}
-            {cidade ? ` · ${cidade}` : ''} · {fmtDataCurta(r.de)} a {fmtDataCurta(r.ate)}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <a className="botao" href={`/api/ranking?${params}&formato=csv`}>
-            CSV
-          </a>
-          <a className="botao" href={`/api/ranking?${params}&formato=xlsx`}>
-            Excel
-          </a>
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo="Ranking da abertura"
+        acoes={
+          <>
+            <div className="flex gap-2">
+              <a className="botao" href={`/api/ranking?${params}&formato=csv`}>
+                CSV
+              </a>
+              <a className="botao" href={`/api/ranking?${params}&formato=xlsx`}>
+                Excel
+              </a>
+            </div>
+          </>
+        }
+      >
+        {uf || 'Brasil'}
+        {cidade ? ` · ${cidade}` : ''} · {fmtDataCurta(r.de)} a {fmtDataCurta(r.ate)}
+      </CabecalhoPagina>
       <section className="cartao space-y-4">
         <FormFiltros>
           <Seletor nome="criterio" rotulo="Critério" valor={criterio} opcoes={CRITERIOS} />

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { tarifaPorCota } from '@radar/core';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -33,12 +34,9 @@ export default async function BoloesAbertos({ searchParams }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Bolões abertos</h1>
-        <p className="text-sm text-zinc-500">
-          A vitrine de bolões à venda na ordem em que a CAIXA mostra: a 1ª fila inteira (o 1º bolão de cada lotérica), depois a 2ª… 30 por página. Leitura de {fmtDataCurta(v.agora)} {fmtHora(v.agora)}.
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Bolões abertos">
+        A vitrine de bolões à venda na ordem em que a CAIXA mostra: a 1ª fila inteira (o 1º bolão de cada lotérica), depois a 2ª… 30 por página. Leitura de {fmtDataCurta(v.agora)} {fmtHora(v.agora)}.
+      </CabecalhoPagina>
 
       {v.concursos.length ? (
         <nav className="flex flex-wrap gap-2">

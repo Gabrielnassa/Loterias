@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ContextoSessao } from '@/lib/contas/sessao';
+import { CabecalhoPagina } from './moldura/CabecalhoPagina';
 
 const ABAS: [string, string, string][] = [
   ['/gestao/caixas', 'Caixas e cofre', 'gestao-caixa'],
@@ -13,11 +14,11 @@ const ABAS: [string, string, string][] = [
 export function GestaoTopo({ ctx, atual, titulo, subtitulo, loja, todas = false, seletor = true, extra }: { ctx: ContextoSessao; atual: string; titulo: string; subtitulo?: string; loja?: string | null; todas?: boolean; seletor?: boolean; extra?: ReactNode }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{titulo}</h1>
-          {subtitulo ? <p className="text-sm text-zinc-500">{subtitulo}</p> : null}
-        </div>
+      <CabecalhoPagina
+        titulo={titulo}
+        grupo="Loja física"
+        acoes={
+          seletor && (ctx.lojas.length > 1 || todas) ? (
         <div className="flex flex-wrap items-end gap-3">
           {seletor && (ctx.lojas.length > 1 || todas) ? (
             <form method="get" className="flex items-end gap-2">
@@ -39,7 +40,13 @@ export function GestaoTopo({ ctx, atual, titulo, subtitulo, loja, todas = false,
           ) : null}
           {extra}
         </div>
-      </div>
+          ) : extra ? (
+            <>{extra}</>
+          ) : undefined
+        }
+      >
+        {subtitulo}
+      </CabecalhoPagina>
       <nav className="flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800" aria-label="Gestão da loja">
         {ABAS.filter(([, , tela]) => ctx.telas.includes(tela)).map(([href, nome]) => (
           <Link

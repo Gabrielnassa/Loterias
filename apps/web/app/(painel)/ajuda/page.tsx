@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { buscarAjuda, TOPICOS_AJUDA } from '@radar/core';
 
@@ -10,10 +11,9 @@ export default async function Ajuda({ searchParams }: { searchParams: Promise<Re
   const lista = buscarAjuda(sp.q ?? null);
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Ajuda</h1>
-        <p className="text-sm text-zinc-500">Passo a passo do que mais se pergunta. Não achou? Use a busca do topo (Ctrl K) para ir direto a uma tela.</p>
-      </div>
+      <CabecalhoPagina titulo="Ajuda">
+        Passo a passo do que mais se pergunta. Não achou? Use a busca do topo (Ctrl K) para ir direto a uma tela.
+      </CabecalhoPagina>
       <form method="get" className="cartao flex flex-wrap items-end gap-2">
         <label className="flex flex-1 flex-col gap-1">
           <span className="rotulo">Buscar na ajuda</span>

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
@@ -27,18 +28,19 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
   );
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{f.loterica.nome}</h1>
-          <p className="text-sm text-zinc-500">
-            {f.loterica.bairro ? `${f.loterica.bairro}, ` : ''}{f.loterica.cidade}/{f.loterica.uf} · código {f.loterica.codigoCaixa} · {fmtDataCurta(f.de)} a {fmtDataCurta(f.ate)} ·{' '}
-            <Link className="link" href={`/lotericas/${f.loterica.codigoCaixa}`}>Raio-X de abertura</Link>
-          </p>
-        </div>
-        <FormFiltros>
-          <Seletor nome="dias" rotulo="Período" valor={String(dias)} opcoes={[['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias']]} />
-        </FormFiltros>
-      </div>
+      <CabecalhoPagina
+        titulo={<>{f.loterica.nome}</>}
+        acoes={
+          <>
+            <FormFiltros>
+              <Seletor nome="dias" rotulo="Período" valor={String(dias)} opcoes={[['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias']]} />
+            </FormFiltros>
+          </>
+        }
+      >
+        {f.loterica.bairro ? `${f.loterica.bairro}, ` : ''}{f.loterica.cidade}/{f.loterica.uf} · código {f.loterica.codigoCaixa} · {fmtDataCurta(f.de)} a {fmtDataCurta(f.ate)} ·{' '}
+        <Link className="link" href={`/lotericas/${f.loterica.codigoCaixa}`}>Raio-X de abertura</Link>
+      </CabecalhoPagina>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi rotulo="Franquia usada hoje" valor={fmtMoeda(f.franquiaHoje)} detalhe="bolões inseridos 05:00-23:00" />
         <Kpi rotulo="Bolões" valor={fmtInt(f.boloes)} detalhe={fmtMoeda(f.valorInserido)} />

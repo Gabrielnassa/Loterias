@@ -59,3 +59,13 @@ export const NOME_MODALIDADE: Record<string, string> = {
 };
 
 export const NOME_ESCOPO: Record<string, string> = { cidade: 'Cidade', uf: 'Estado (UF)', brasil: 'Brasil' };
+
+/** Prêmio por extenso e curto: "R$ 45 milhões", "R$ 1,5 milhão", "R$ 800 mil" ou o valor inteiro. */
+export function fmtPremio(v: number): string {
+  if (v >= 1e6) {
+    const m = v / 1e6;
+    return `R$ ${m.toLocaleString('pt-BR', { maximumFractionDigits: m >= 10 ? 0 : 1 })} ${m < 2 ? 'milhão' : 'milhões'}`;
+  }
+  if (v >= 1e4) return `R$ ${Math.round(v / 1e3).toLocaleString('pt-BR')} mil`;
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}

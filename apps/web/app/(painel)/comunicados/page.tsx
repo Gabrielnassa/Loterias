@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { ASSUNTOS_COMUNICADO, NOME_ASSUNTO } from '@radar/core';
 import { listarComunicados, souAdmin } from '@/lib/comunicados';
 import { contexto } from '@/lib/contexto';
@@ -25,9 +26,8 @@ export default async function Comunicados({ searchParams }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Comunicados</h1>
-        <p className="text-sm text-zinc-500">Avisos, manuais e novidades para lotéricos, publicados à mão. Tem algo útil para compartilhar? Mande no formulário abaixo.</p>
+      <CabecalhoPagina titulo="Comunicados">
+        Avisos, manuais e novidades para lotéricos, publicados à mão. Tem algo útil para compartilhar? Mande no formulário abaixo.
         {admin ? (
           <p className="mt-1 text-sm">
             Administração:{' '}
@@ -36,7 +36,7 @@ export default async function Comunicados({ searchParams }: Props) {
             </a>
           </p>
         ) : null}
-      </div>
+      </CabecalhoPagina>
       {mensagem ? <p className="rounded-md border border-sky-600/40 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-500/10">{mensagem}</p> : null}
       {sp.erro ? <p className="rounded-md border border-rose-500/40 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">{sp.erro}</p> : null}
 

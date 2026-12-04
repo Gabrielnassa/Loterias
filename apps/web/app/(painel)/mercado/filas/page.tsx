@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Grafico } from '@/components/Grafico';
@@ -26,18 +27,19 @@ export default async function Filas({ searchParams }: Props) {
   const r = d.resumo;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Filas MKP</h1>
-          <p className="text-sm text-zinc-500">
-            {NOME_MODALIDADE[d.concurso.modalidade]} {d.concurso.concurso}{d.concurso.especial ? ' (especial)' : ''} · {sp.cidade ? `${sp.cidade}/` : ''}{sp.uf || 'Brasil'}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <a className="botao" href={`/api/mercado/filas?${params}&formato=csv`}>CSV</a>
-          <a className="botao" href={`/api/mercado/filas?${params}&formato=xlsx`}>Excel</a>
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo="Filas MKP"
+        acoes={
+          <>
+            <div className="flex gap-2">
+              <a className="botao" href={`/api/mercado/filas?${params}&formato=csv`}>CSV</a>
+              <a className="botao" href={`/api/mercado/filas?${params}&formato=xlsx`}>Excel</a>
+            </div>
+          </>
+        }
+      >
+        {NOME_MODALIDADE[d.concurso.modalidade]} {d.concurso.concurso}{d.concurso.especial ? ' (especial)' : ''} · {sp.cidade ? `${sp.cidade}/` : ''}{sp.uf || 'Brasil'}
+      </CabecalhoPagina>
       <section className="cartao">
         <FormFiltros>
           <Seletor nome="concurso" rotulo="Loteria" valor={chave ?? ''} opcoes={opcoes.map((c) => [c.chave, `${NOME_MODALIDADE[c.modalidade]} ${c.concurso}${c.especial ? ' (Virada)' : ''}`] as [string, string])} />

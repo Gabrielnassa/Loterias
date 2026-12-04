@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { Contagem } from '@/components/Contagem';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
@@ -21,18 +22,21 @@ export default async function EstatisticasLoterias({ searchParams }: { searchPar
   const voltar = `/estatisticas${sp.uf ? `?uf=${sp.uf}` : ''}`;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Estatísticas › Loterias</h1>
-          <p className="text-sm text-zinc-500">Panorama {sp.uf ? `de ${sp.uf}` : 'nacional'} no último retrato ({fmtHora(d.em)}) · <Link className="link" href="/estatisticas/lotericas">Lotéricas</Link></p>
-          {sp.ok === 'premio-informado' ? <p className="mt-1 text-sm text-sky-700 dark:text-sky-300">Prêmio informado: vale até a CAIXA publicar o estimado.</p> : sp.ok === 'premio-apagado' ? <p className="mt-1 text-sm text-sky-700 dark:text-sky-300">Prêmio informado apagado.</p> : null}
-          {sp.erro ? <p className="mt-1 text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : null}
-        </div>
-        <div className="flex gap-2">
-          <a className="botao" href={`/api/estatisticas/loterias?${q}formato=csv`}>CSV</a>
-          <a className="botao" href={`/api/estatisticas/loterias?${q}formato=xlsx`}>Excel</a>
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo="Estatísticas › Loterias"
+        acoes={
+          <>
+            <div className="flex gap-2">
+              <a className="botao" href={`/api/estatisticas/loterias?${q}formato=csv`}>CSV</a>
+              <a className="botao" href={`/api/estatisticas/loterias?${q}formato=xlsx`}>Excel</a>
+            </div>
+          </>
+        }
+      >
+        Panorama {sp.uf ? `de ${sp.uf}` : 'nacional'} no último retrato ({fmtHora(d.em)}) · <Link className="link" href="/estatisticas/lotericas">Lotéricas</Link>
+        {sp.ok === 'premio-informado' ? <p className="mt-1 text-sm text-sky-700 dark:text-sky-300">Prêmio informado: vale até a CAIXA publicar o estimado.</p> : sp.ok === 'premio-apagado' ? <p className="mt-1 text-sm text-sky-700 dark:text-sky-300">Prêmio informado apagado.</p> : null}
+        {sp.erro ? <p className="mt-1 text-sm text-rose-700 dark:text-rose-300">{sp.erro}</p> : null}
+      </CabecalhoPagina>
       <section className="cartao space-y-4">
         <FormFiltros>
           <Seletor nome="uf" rotulo="UF" valor={sp.uf ?? ''} opcoes={[['', 'Brasil'], ...UFS.map((u) => [u, u] as [string, string])]} />

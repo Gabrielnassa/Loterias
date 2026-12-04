@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { especialDoConcurso, numeroProjetado, proximosSorteios, sorteiosNumerados } from '../calendario/especiais';
+import { especialDoConcurso, numeroProjetado, proximosEspeciais, proximosSorteios, sorteiosNumerados } from '../calendario/especiais';
 import { sorteiosDoDia } from '../calendario/sorteios';
 import { diasAteAVirada, megaSoVendeVirada, proximaVirada, quandoEhAVirada } from '../calendario/virada';
 import { resumoDoMes } from '../calendario/mes';
@@ -99,5 +99,22 @@ describe('resumo do mês', () => {
     expect(r.avisos[0]).toEqual({ dia: '2027-01-01', texto: 'Feriado (Confraternização Universal): sem sorteio, só a Mega da Virada' });
     expect(r.avisos).toContainEqual({ dia: '2027-01-01', texto: 'Mega da Virada 3100: sorteio às 11h' });
     expect(r.especiais[0]).toMatchObject({ dia: '2027-01-01', modalidade: 'mega-sena', numero: 3100, destaque: 'Mega da Virada' });
+  });
+});
+
+describe('próximos concursos especiais', () => {
+  it('lista os que ainda não sortearam, com a abertura dos bolões 45 min depois do sorteio anterior', () => {
+    const agora = sp('2026-12-04T09:00:00');
+    const [a, b] = proximosEspeciais(agora, '2026-12-04');
+    // Mega 3095 no domingo 06/12 (final 5); o sorteio anterior da Mega foi qui 03/12 às 21h → abre 21:45
+    expect(a).toMatchObject({ modalidade: 'mega-sena', numero: 3095 });
+    expect(a!.abreEm!.toISOString()).toBe(sp('2026-12-03T21:45:00').toISOString());
+    // Lotofácil 3850 na quarta 09/12 (final 0): abre ter 08/12 às 21:45
+    expect(b).toMatchObject({ modalidade: 'lotofacil', numero: 3850 });
+    expect(b!.abreEm!.toISOString()).toBe(sp('2026-12-08T21:45:00').toISOString());
+  });
+  it('o especial já sorteado sai da lista', () => {
+    const depois = proximosEspeciais(sp('2026-12-06T12:00:00'), '2026-12-06', 1);
+    expect(depois[0]).toMatchObject({ modalidade: 'lotofacil', numero: 3850 });
   });
 });

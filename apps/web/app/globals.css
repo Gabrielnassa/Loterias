@@ -581,3 +581,8 @@ html[data-letra='maior'] {
     padding-right: 0;
   }
 }
+
+/* Faixa do alto das telas (FundoCabecalho): petróleo um tom acima da mesa, sem sombra. */
+.cabecalho-pagina {
+  background: linear-gradient(135deg, #134250 0%, #0f303b 52%, #0c2730 100%);
+}

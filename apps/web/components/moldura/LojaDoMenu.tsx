@@ -8,8 +8,8 @@ import { lojaAtual } from '@radar/core';
 const CHAVE = 'radar-loja';
 
 /**
- * Loja atual no pé do menu lateral, num cartão (contas com várias lojas escolhem aqui): a escolha vale para as
- * telas da Minha lotérica (vira o ?loja= delas) e fica neste navegador. "Adicionar outra" leva para Equipe e
+ * Loja atual no pé do menu lateral, num cartão (contas com várias lojas escolhem aqui): a escolha vale para o Início e
+ * as telas da Minha lotérica (vira o ?loja= delas) e fica neste navegador. "Adicionar outra" leva para Equipe e
  * lojas; o selo mostra o plano da conta.
  */
 export function LojaDoMenu({ lojas, adicionarHref, plano = null }: { lojas: { codigoCaixa: string; nome: string }[]; adicionarHref: string | null; plano?: string | null }) {
@@ -37,9 +37,10 @@ export function LojaDoMenu({ lojas, adicionarHref, plano = null }: { lojas: { co
     return `${caminho}?${q.toString()}`;
   };
 
-  // nas telas da loja sem ?loja=, aplica a loja escolhida no menu
+  // nas telas da loja (e no Início) sem ?loja=, aplica a loja escolhida no menu
+  const daLoja = caminho === '/' || caminho.startsWith('/minha');
   useEffect(() => {
-    if (!guardada || params.get('loja') || !caminho.startsWith('/minha')) return;
+    if (!guardada || params.get('loja') || !daLoja) return;
     const escolhida = lojaAtual(codigos, null, guardada);
     if (escolhida && escolhida !== codigos[0]) router.replace(comLoja(escolhida));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -53,7 +54,7 @@ export function LojaDoMenu({ lojas, adicionarHref, plano = null }: { lojas: { co
       // só nesta navegação
     }
     setGuardada(codigo);
-    if (caminho.startsWith('/minha')) router.push(comLoja(codigo));
+    if (daLoja) router.push(comLoja(codigo));
     else router.refresh();
   };
   return (

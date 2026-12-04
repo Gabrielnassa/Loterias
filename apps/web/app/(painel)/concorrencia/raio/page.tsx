@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { RAIOS_KM } from '@radar/core';
 import { contexto } from '@/lib/contexto';
@@ -29,13 +30,10 @@ export default async function ConcorrentesPorRaio({ searchParams }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Concorrentes por distância</h1>
-        <p className="text-sm text-zinc-500">
-          As lotéricas a até {raio} km da sua loja e como elas se saem na abertura nas últimas {semanas} semanas. A CAIXA não informa o endereço das lotéricas: diga abaixo onde fica cada
-          uma (a sua também). Distância em linha reta. Por bairro e cidade: <Link className="link" href="/concorrencia">Concorrência por bairro</Link>.
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Concorrentes por distância">
+        As lotéricas a até {raio} km da sua loja e como elas se saem na abertura nas últimas {semanas} semanas. A CAIXA não informa o endereço das lotéricas: diga abaixo onde fica cada
+        uma (a sua também). Distância em linha reta. Por bairro e cidade: <Link className="link" href="/concorrencia">Concorrência por bairro</Link>.
+      </CabecalhoPagina>
       {msg ? <p className="rounded-md border border-sky-600/40 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-500/10">{msg}</p> : null}
       {sp.erro ? <p className="rounded-md border border-rose-500/40 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">{sp.erro}</p> : null}
 

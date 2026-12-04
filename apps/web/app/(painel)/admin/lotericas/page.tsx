@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { ErroAdmin, aprovacaoLigada, lojasParaAprovar } from '@/lib/admin-lotericas';
 import { contexto } from '@/lib/contexto';
 import { fmtDataCurta } from '@/lib/formato';
@@ -26,13 +27,10 @@ export default async function AprovarLotericas({ searchParams }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Aprovar lotéricas</h1>
-        <p className="text-sm text-zinc-500">
-          Lotéricas cadastradas nas contas que ainda não valem. Confira o código CAIXA e quem é o titular antes de aprovar: só depois disso a conta vê a Minha lotérica, o site e
-          os alertas dessa loja.
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Aprovar lotéricas">
+        Lotéricas cadastradas nas contas que ainda não valem. Confira o código CAIXA e quem é o titular antes de aprovar: só depois disso a conta vê a Minha lotérica, o site e
+        os alertas dessa loja.
+      </CabecalhoPagina>
       {!aprovacaoLigada() ? <p className="cartao text-sm text-zinc-500">Sem administradores em RADAR_ADMINS, a aprovação está desligada: toda loja vale assim que é cadastrada.</p> : null}
       {mensagem ? <p className="rounded-md border border-sky-600/40 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-500/10">{mensagem}</p> : null}
       {erro || sp.erro ? <p className="rounded-md border border-rose-500/40 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">{erro ?? sp.erro}</p> : null}

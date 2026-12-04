@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { ABAS_CENTRAL, lerAbaCentral, MODOS_VENDAS, naAba, NOME_CATEGORIA, RESUMO_SEMANAL } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
@@ -42,20 +43,23 @@ export default async function Notificacoes({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Notificações</h1>
-          <p className="text-sm text-zinc-500">{naoLidas ? `${naoLidas} não lidas` : 'Tudo lido'} · preferências por aparelho</p>
-        </div>
-        {naoLidas ? (
-          <FormAcao acao="/api/notificacoes">
-            <input type="hidden" name="acao" value="ler-todas" />
-            <button type="submit" className="botao">
-              Marcar todas como lidas
-            </button>
-          </FormAcao>
-        ) : null}
-      </div>
+      <CabecalhoPagina
+        titulo="Notificações"
+        acoes={
+          <>
+            {naoLidas ? (
+              <FormAcao acao="/api/notificacoes">
+                <input type="hidden" name="acao" value="ler-todas" />
+                <button type="submit" className="botao">
+                  Marcar todas como lidas
+                </button>
+              </FormAcao>
+            ) : null}
+          </>
+        }
+      >
+        {naoLidas ? `${naoLidas} não lidas` : 'Tudo lido'} · preferências por aparelho
+      </CabecalhoPagina>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
 
       <section id="este-aparelho" className="cartao scroll-mt-20 space-y-3">

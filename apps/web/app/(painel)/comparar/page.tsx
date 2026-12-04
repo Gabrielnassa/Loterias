@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -23,10 +24,9 @@ export default async function Comparar({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Comparar aberturas</h1>
-        <p className="text-sm text-zinc-500">Você + até 5 concorrentes na mesma grade. ★ = quem chegou primeiro no dia.</p>
-      </div>
+      <CabecalhoPagina titulo="Comparar aberturas">
+        Você + até 5 concorrentes na mesma grade. ★ = quem chegou primeiro no dia.
+      </CabecalhoPagina>
       <section className="cartao">
         <FormFiltros>
           <label className="flex min-w-72 flex-1 flex-col gap-1">

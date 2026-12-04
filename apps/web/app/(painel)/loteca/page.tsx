@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { CompartilharTexto } from '@/components/CompartilharTexto';
 import { fmtInt, fmtMoeda, fmtPct } from '@/lib/formato';
 import { analisarLoteca, GRADE_EXEMPLO } from '@/lib/loteca';
@@ -21,10 +22,9 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
   const q = (dd: number, tt: number) => `/loteca?${new URLSearchParams({ grade: texto, d: String(dd), t: String(tt) })}`;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Loteca</h1>
-        <p className="text-sm text-zinc-500">Chance de cada jogo e a melhor marcação para cada quantidade de duplos e triplos. Com odds, tiramos a margem da casa; sem odds, um modelo de força (Elo + mando + forma).</p>
-      </div>
+      <CabecalhoPagina titulo="Loteca">
+        Chance de cada jogo e a melhor marcação para cada quantidade de duplos e triplos. Com odds, tiramos a margem da casa; sem odds, um modelo de força (Elo + mando + forma).
+      </CabecalhoPagina>
       <form method="get" className="cartao space-y-2">
         <label className="flex flex-col gap-1">
           <span className="rotulo">Grade (uma linha por jogo: Time A x Time B; odd 1; odd X; odd 2)</span>

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { Abas } from '@/components/Abas';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
@@ -45,28 +46,29 @@ export default async function Monitoramento({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Monitoramento MKP</h1>
-          <p className="text-sm text-zinc-500">
-            {m.retrato ? `Retrato de ${fmtDataLonga(m.em)} às ${hm(m.em)}` : `Ao vivo · ${fmtDataLonga(m.em)} ${fmtHora(m.em)}`} · {sp.uf || 'Brasil'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {minhaUf ? (
-            sp.uf === minhaUf ? (
-              <Link className="botao" href={`/mercado?${new URLSearchParams({ ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) })}`}>
-                Ver o Brasil
-              </Link>
-            ) : (
-              <Link className="botao" href={`/mercado?${new URLSearchParams({ uf: minhaUf, ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) })}`}>
-                Ver só {minhaUf}
-              </Link>
-            )
-          ) : null}
-          {m.retrato ? <Link className="botao" href={`/mercado${sp.uf ? `?uf=${sp.uf}` : ''}`}>Voltar ao vivo</Link> : <AtualizarSozinho segundos={60} />}
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo="Monitoramento MKP"
+        acoes={
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              {minhaUf ? (
+                sp.uf === minhaUf ? (
+                  <Link className="botao" href={`/mercado?${new URLSearchParams({ ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) })}`}>
+                    Ver o Brasil
+                  </Link>
+                ) : (
+                  <Link className="botao" href={`/mercado?${new URLSearchParams({ uf: minhaUf, ...(sp.em ? { em: sp.em } : {}), ...(sel ? { concurso: sel.concurso.chave } : {}) })}`}>
+                    Ver só {minhaUf}
+                  </Link>
+                )
+              ) : null}
+              {m.retrato ? <Link className="botao" href={`/mercado${sp.uf ? `?uf=${sp.uf}` : ''}`}>Voltar ao vivo</Link> : <AtualizarSozinho segundos={60} />}
+            </div>
+          </>
+        }
+      >
+        {m.retrato ? `Retrato de ${fmtDataLonga(m.em)} às ${hm(m.em)}` : `Ao vivo · ${fmtDataLonga(m.em)} ${fmtHora(m.em)}`} · {sp.uf || 'Brasil'}
+      </CabecalhoPagina>
 
       <section className="cartao">
         <FormFiltros>

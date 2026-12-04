@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { MODALIDADES, textoAcertoZerar, type AcertoZerar, type RecomendacaoAbrir, type VereditoZerar } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
@@ -33,13 +34,10 @@ export default async function VaiZerar() {
   const r = await vaiZerar(fonteDeDados());
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Vai zerar?</h1>
-        <p className="text-sm text-zinc-500">
-          Previsão de fechamento de cada concurso à venda, comparando com concursos parecidos na mesma altura da janela de vendas. Leitura de {fmtDataCurta(r.agora)} {fmtHora(r.agora)} ·{' '}
-          <AtualizarSozinho segundos={60} />
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Vai zerar?">
+        Previsão de fechamento de cada concurso à venda, comparando com concursos parecidos na mesma altura da janela de vendas. Leitura de {fmtDataCurta(r.agora)} {fmtHora(r.agora)} ·{' '}
+        <AtualizarSozinho segundos={60} />
+      </CabecalhoPagina>
 
       {r.itens.length ? (
         <div className="grid gap-4 lg:grid-cols-2">

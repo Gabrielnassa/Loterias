@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { ehCriterioTop } from '@radar/core';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
@@ -26,10 +27,9 @@ export default async function EstatisticasLotericas({ searchParams }: { searchPa
   const q = new URLSearchParams({ criterio, dias: String(dias), ...(sp.uf ? { uf: sp.uf } : {}) });
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Estatísticas › Lotéricas</h1>
-        <p className="text-sm text-zinc-500">Busque qualquer lotérica pelo nome, cidade ou código · <Link className="link" href="/estatisticas">Loterias</Link></p>
-      </div>
+      <CabecalhoPagina titulo="Estatísticas › Lotéricas">
+        Busque qualquer lotérica pelo nome, cidade ou código · <Link className="link" href="/estatisticas">Loterias</Link>
+      </CabecalhoPagina>
       <section className="cartao space-y-3">
         <form method="get" className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-64 flex-1 flex-col gap-1">

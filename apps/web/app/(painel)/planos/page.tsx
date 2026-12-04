@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { resumoIndicacoes } from '@/lib/planos/indicacao';
 import Link from 'next/link';
 import { planoQueLibera, TELAS, type PlanoId } from '@radar/core';
@@ -46,13 +47,10 @@ export default async function Planos({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Plano</h1>
-        <p className="text-sm text-zinc-500">
-          Conta {ctx.conta?.nome} · agora: <strong>{p.planos.find((x) => x.id === atual)?.nome}</strong> ({MOTIVO[p.efetivo.motivo]}
-          {p.efetivo.diasRestantesTeste ? `, faltam ${p.efetivo.diasRestantesTeste} dias` : ''})
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Plano">
+        Conta {ctx.conta?.nome} · agora: <strong>{p.planos.find((x) => x.id === atual)?.nome}</strong> ({MOTIVO[p.efetivo.motivo]}
+        {p.efetivo.diasRestantesTeste ? `, faltam ${p.efetivo.diasRestantesTeste} dias` : ''})
+      </CabecalhoPagina>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
       {telaPedida && libera ? (
         <p className="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">

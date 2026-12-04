@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { saudeDoColetor, type SaudeColetor } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
 import { Kpi } from '@/components/Kpi';
@@ -86,12 +87,9 @@ export default async function Status() {
   const e = ESTADO[s.estado];
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl">Status do coletor</h1>
-        <p className="text-sm text-zinc-500">
-          Últimas {s.janelaH} horas da tabela de leituras · <AtualizarSozinho segundos={30} />
-        </p>
-      </div>
+      <CabecalhoPagina titulo="Status do coletor">
+        Últimas {s.janelaH} horas da tabela de leituras · <AtualizarSozinho segundos={30} />
+      </CabecalhoPagina>
 
       <section className="cartao flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
         <div className="min-w-0 flex-1">

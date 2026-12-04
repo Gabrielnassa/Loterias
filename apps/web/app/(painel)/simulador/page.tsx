@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import { Kpi } from '@/components/Kpi';
 import { fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { FormatosSalvos } from '@/components/FormatosSalvos';
@@ -34,10 +35,9 @@ export default async function Simulador({ searchParams }: { searchParams: Promis
   const novaSemente = (semente ?? Math.floor(Math.random() * 1e9)) + 7919;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Simulador de bolões</h1>
-        <p className="text-sm text-zinc-500">Custo, valor da cota, margem e cotas, com e sem franquia, conferindo os limites oficiais do Bolão CAIXA.</p>
-      </div>
+      <CabecalhoPagina titulo="Simulador de bolões">
+        Custo, valor da cota, margem e cotas, com e sem franquia, conferindo os limites oficiais do Bolão CAIXA.
+      </CabecalhoPagina>
       <form method="get" className="cartao flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1"><span className="rotulo">Loteria</span>
           <select name="modalidade" defaultValue={modalidade} className="campo">{MODS.map((m) => <option key={m} value={m}>{NOME_MODALIDADE[m]}</option>)}</select>
