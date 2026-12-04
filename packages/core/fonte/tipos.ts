@@ -54,6 +54,11 @@ export interface ConsultaBoloes {
   uf?: string;
   cidade?: string;
   codigoLoterica?: string;
+  /**
+   * Até onde ler a lista nesta consulta (cidade → estado → Brasil). Sem ele vale o da fonte (CAIXA_ESCOPOS). O modo
+   * normal pode ler o Brasil inteiro (CAIXA_ESCOPOS_NORMAL) enquanto a abertura fica só no escopo curto.
+   */
+  escopo?: 'cidade' | 'estado' | 'brasil';
 }
 
 export interface PaginaBoloes {

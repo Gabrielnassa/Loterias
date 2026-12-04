@@ -148,7 +148,7 @@ A fazer (código):
 - [x] P0 · Gravar o JSON bruto completo da lista e do detalhe do bolão na 1ª sessão real (feito: `CAIXA_GUARDAR_BRUTO` + `pnpm caixa:cacar-campos`; falta rodar na sessão real, que é do Gabriel) (pasta local fora do git,
       nada de dado de apostador) e um comando que procura campos de situação (esgotado / retirado / cancelado),
       cotas impressas, cotas em confirmação e hora de inclusão. Se existirem: migração, `normalizarBolao`, telas.
-- [ ] P0 · Coleta do Brasil inteiro fora da abertura (`CAIXA_ESCOPOS=brasil` num ritmo de ~1 min) medindo se o VPS
+- [x] P0 · Coleta do Brasil inteiro fora da abertura (feito: `CAIXA_ESCOPOS_NORMAL=brasil` + medição em Status; ligar e medir no VPS é do Gabriel) (`CAIXA_ESCOPOS=brasil` num ritmo de ~1 min) medindo se o VPS
       aguenta; dentro da abertura continua só o concurso recém-aberto.
 - [ ] P0 · Ranking dos concursos especiais: procurar se a CAIXA publica a classificação por arrecadação numa página
       pública (`docs/fonte-caixa.md`); se só existir no portal de parceiros, continua sem (não logar lá).

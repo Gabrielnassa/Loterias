@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoPelaIdade, saudeDoColetor, type ColetaResumo } from '../coleta/saude';
+import { capacidadeDaVarredura, estadoPelaIdade, saudeDoColetor, type ColetaResumo } from '../coleta/saude';
 
 const AGORA = new Date('2026-11-30T15:00:00Z');
 const min = (m: number) => new Date(AGORA.getTime() - m * 60_000);
@@ -65,5 +65,22 @@ describe('saúde do coletor', () => {
     expect(s.estado).toBe('sem-leituras');
     expect(s.ultimaLeitura).toBeNull();
     expect(s.buracos).toEqual([]);
+  });
+
+  it('capacidade da varredura normal: duração, páginas por minuto e se acompanha o intervalo', () => {
+    const agora = new Date('2026-12-04T15:00:00Z');
+    const v = (min: number, durS: number, paginas: number, extra: Partial<ColetaResumo> = {}): ColetaResumo => {
+      const ini = new Date(agora.getTime() - min * 60_000);
+      return { iniciouEm: ini, terminouEm: new Date(ini.getTime() + durS * 1000), erro: null, tipo: 'varredura', modo: 'normal', modalidade: 'mega-sena', paginas, completa: true, ...extra };
+    };
+    const coletas = [v(10, 40, 200), v(9, 50, 250), v(8, 45, 220), v(7, 30, 150, { completa: false }), v(6, 99, 300, { modo: 'abertura' }), v(5, 20, 0, { erro: 'x' })];
+    const c = capacidadeDaVarredura(coletas, agora, { intervaloMs: 60_000 });
+    expect(c.leituras).toBe(3);
+    expect(c.duracaoMedianaS).toBe(45);
+    expect(c.paginasMediana).toBe(220);
+    expect(c.paginasPorMinuto).toBe(Math.round(((670 / 135) * 60) * 10) / 10);
+    expect(c.acompanha).toBe(true);
+    expect(capacidadeDaVarredura(coletas, agora, { intervaloMs: 30_000 }).acompanha).toBe(false);
+    expect(capacidadeDaVarredura([], agora)).toMatchObject({ leituras: 0, acompanha: null, paginasPorMinuto: null });
   });
 });

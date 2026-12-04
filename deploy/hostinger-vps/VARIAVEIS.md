@@ -59,7 +59,9 @@ Para passar para a vitrine real:
 | `CAIXA_SESSAO_JSON` | com `caixa-navegador` | **sim** | vazio | Sessão do navegador (storageState do Playwright) em base64. Contém cookies da conta: trate como senha |
 | `CAIXA_CONTA_DEDICADA` | não | não | `false` | `true` quando a sessão é de uma conta DEDICADA logada (voltar para a home = sessão expirada) |
 | `CAIXA_MODALIDADES` | não | não | `mega-sena,lotofacil,quina` | Modalidades acompanhadas na vitrine |
-| `CAIXA_ESCOPOS` | não | não | `cidade` | Até onde ler a lista: `cidade`, `estado` ou `brasil` |
+| `CAIXA_ESCOPOS` | não | não | `cidade` | Até onde ler a lista: `cidade`, `estado` ou `brasil` (vale na abertura) |
+| `CAIXA_ESCOPOS_NORMAL` | não | não | vazio | Escopo FORA da abertura (ex.: `brasil`); vazio = o mesmo de `CAIXA_ESCOPOS`. Vá aos poucos e confira em Status se a varredura acompanha o intervalo |
+| `COLETA_VARREDURA_NORMAL_MIN` | não | não | `5` | Intervalo da varredura completa fora da abertura (minutos; ~1 para o Brasil inteiro se o Status mostrar que acompanha) |
 | `CAIXA_INTERVALO_MS` | não | não | `3000` | Pausa mínima entre páginas (ritmo baixo e educado; não diminua sem motivo) |
 | `CAIXA_LOTERICAS` | com `caixa-links` | não | vazio | Códigos das lotéricas monitoradas pelos links públicos, separados por vírgula (ex.: `2894,1234`) |
 | `VITRINE_ORDEM` | não | não | `fila-chegada` | Ordem dentro da fila na colocação calculada (`fila-chegada` ou `fila-aleatoria`; decidir com `pnpm analisar-abertura`) |

@@ -217,7 +217,12 @@ export class Coletor {
       const leitura =
         plano.tipo === 'borda'
           ? await lerPaginas(this.d.fonte, ref, plano.paginas, { agora: () => relogio.agora() })
-          : await varrerConcurso(this.d.fonte, ref, { maxPaginas: this.cfg.maxPaginas[t.modo], agora: () => relogio.agora() });
+          : await varrerConcurso(this.d.fonte, ref, {
+              maxPaginas: this.cfg.maxPaginas[t.modo],
+              agora: () => relogio.agora(),
+              // fora da abertura dá para ler mais longe (ex.: o Brasil inteiro); na abertura vale o escopo curto da fonte
+              ...(t.modo === 'normal' && this.cfg.escopoNormal ? { escopo: this.cfg.escopoNormal } : {}),
+            });
       if (plano.tipo === 'completa' && leitura.completa) {
         this.ultimaCompleta.set(k, { em: leitura.iniciouEm.getTime(), duracaoMs: leitura.terminouEm.getTime() - leitura.iniciouEm.getTime() });
       }

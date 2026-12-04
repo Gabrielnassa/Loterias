@@ -34,6 +34,8 @@ export interface OpcoesVarredura {
   maxPaginas?: number;
   sinal?: AbortSignal;
   agora?: () => Date;
+  /** Escopo da lista nesta leitura (ver `ConsultaBoloes.escopo`); sem ele vale o da fonte. */
+  escopo?: 'cidade' | 'estado' | 'brasil';
 }
 
 /**
@@ -64,7 +66,7 @@ export async function varrerConcurso(
     let pagina;
     try {
       pagina = validarPagina(
-        await fonte.pagina({ modalidade: alvo.modalidade, concurso: alvo.concurso, pagina: p }, opcoes.sinal),
+        await fonte.pagina({ modalidade: alvo.modalidade, concurso: alvo.concurso, pagina: p, ...(opcoes.escopo ? { escopo: opcoes.escopo } : {}) }, opcoes.sinal),
       );
     } catch (e) {
       if (p === 1) throw e;

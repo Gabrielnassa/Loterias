@@ -16,6 +16,8 @@ export interface ColetaResumo {
   modo: 'normal' | 'abertura';
   modalidade: string | null;
   paginas?: number | null;
+  /** Leitura chegou ao fim da lista (varredura completa). */
+  completa?: boolean | null;
 }
 
 export type EstadoColetor = 'ok' | 'atrasado' | 'parado' | 'sem-leituras';
@@ -143,5 +145,41 @@ export function saudeDoColetor(
       .slice(0, 10)
       .map((c) => ({ em: c.iniciouEm, tipo: c.tipo, modalidade: c.modalidade, erro: c.erro! })),
     porTipo,
+  };
+}
+
+/**
+ * O coletor acompanha o ritmo do modo normal? (comparação de 04/12/2026: ler o Brasil inteiro fora da abertura a cada
+ * ~1 min.) Olha as varreduras COMPLETAS do modo normal na janela: duração mediana e P90, páginas por leitura e por
+ * minuto. Acompanha = P90 da duração cabe no intervalo pedido; senão as leituras atrasam umas às outras.
+ */
+export interface CapacidadeVarredura {
+  leituras: number;
+  duracaoMedianaS: number | null;
+  duracaoP90S: number | null;
+  paginasMediana: number | null;
+  paginasPorMinuto: number | null;
+  intervaloS: number;
+  acompanha: boolean | null;
+}
+
+export function capacidadeDaVarredura(coletas: readonly ColetaResumo[], agora: Date, o: { intervaloMs?: number; janelaH?: number } = {}): CapacidadeVarredura {
+  const intervaloMs = o.intervaloMs ?? 60_000;
+  const desde = agora.getTime() - (o.janelaH ?? 24) * HORA;
+  const boas = coletas.filter((c) => c.tipo === 'varredura' && c.modo === 'normal' && c.completa === true && c.erro === null && c.terminouEm !== null && c.iniciouEm.getTime() >= desde);
+  const dur = boas.map((c) => (c.terminouEm!.getTime() - c.iniciouEm.getTime()) / 1000).sort((a, b) => a - b);
+  const pags = boas.map((c) => c.paginas ?? 0).filter((p) => p > 0).sort((a, b) => a - b);
+  const totalS = dur.reduce((s, d) => s + d, 0);
+  const totalP = pags.reduce((s, p) => s + p, 0);
+  const p90 = quantil(dur, 0.9);
+  const r1 = (x: number | null) => (x === null ? null : Math.round(x * 10) / 10);
+  return {
+    leituras: boas.length,
+    duracaoMedianaS: r1(quantil(dur, 0.5)),
+    duracaoP90S: r1(p90),
+    paginasMediana: quantil(pags, 0.5),
+    paginasPorMinuto: totalS > 0 && totalP > 0 ? r1((totalP / totalS) * 60) : null,
+    intervaloS: intervaloMs / 1000,
+    acompanha: p90 === null ? null : p90 * 1000 <= intervaloMs,
   };
 }

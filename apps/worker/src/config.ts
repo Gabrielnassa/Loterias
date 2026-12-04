@@ -28,6 +28,8 @@ const esquema = z.object({
   COLETA_CONTAGENS_S: z.coerce.number().positive().default(60),
   COLETA_MAX_PAGINAS_ABERTURA: z.coerce.number().int().positive().default(200),
   COLETA_MAX_PAGINAS_NORMAL: z.coerce.number().int().positive().default(4000),
+  // modo normal pode ler até o Brasil inteiro; vazio = o mesmo de CAIXA_ESCOPOS (a abertura fica sempre nele)
+  CAIXA_ESCOPOS_NORMAL: z.enum(['', 'cidade', 'estado', 'brasil']).default(''),
   COLETA_KEYFRAME_MIN: z.coerce.number().positive().default(10),
   COLETA_LEITURAS_PARA_SUMICO: z.coerce.number().int().positive().default(2),
   COLETA_PAUSA_BLOQUEIO_MIN: z.coerce.number().positive().default(30),
@@ -90,6 +92,8 @@ export interface ConfigColetor {
   intervaloAberturaMs: number;
   /** Leitura completa forçada a cada X ms no modo borda. */
   completaACadaMs: number;
+  /** Escopo da lista no modo NORMAL (ex.: 'brasil'); a abertura fica no da fonte (CAIXA_ESCOPOS). */
+  escopoNormal?: 'cidade' | 'estado' | 'brasil';
 }
 
 export const CONFIG_COLETOR_PADRAO: ConfigColetor = {
@@ -130,6 +134,7 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): ConfigWorker {
       pausaAcaoHumanaMs: amb.COLETA_PAUSA_ACAO_HUMANA_MIN * 60_000,
       intervaloAberturaMs: amb.COLETA_INTERVALO_RAPIDO_MS,
       completaACadaMs: amb.COLETA_COMPLETA_A_CADA_S * 1000,
+      ...(amb.CAIXA_ESCOPOS_NORMAL ? { escopoNormal: amb.CAIXA_ESCOPOS_NORMAL } : {}),
     },
   };
 }

@@ -400,7 +400,7 @@ export class FonteCaixaNavegador implements FonteBoloes {
       const r = registrarEscopo(aba.escopos ?? [], consulta.pagina, c);
       aba.escopos = r.escopos;
       p.escopo = { indice: r.indice, nome: ESCOPOS_VITRINE[Math.min(r.indice, 2)]!, pagina: c.paginaAtual, totalPaginas: c.ultimaPagina, totalItens: c.totalRegistros };
-      const maxEscopo = Math.max(0, ESCOPOS_VITRINE.indexOf(this.o.escopos ?? 'cidade'));
+      const maxEscopo = Math.max(0, ESCOPOS_VITRINE.indexOf(consulta.escopo ?? this.o.escopos ?? 'cidade'));
       if (maxEscopo > 0) {
         // numeração GLOBAL: a varredura segue do fim da cidade para a 1ª página do estado
         p.pagina = consulta.pagina;

@@ -98,6 +98,9 @@ services:
       CAIXA_INTERVALO_MS: ${CAIXA_INTERVALO_MS:-3000}
       CAIXA_MODALIDADES: ${CAIXA_MODALIDADES:-mega-sena,lotofacil,quina}
       CAIXA_ESCOPOS: ${CAIXA_ESCOPOS:-cidade}
+      # fora da abertura dá para ler mais longe (ex.: brasil); vazio = o mesmo de CAIXA_ESCOPOS
+      CAIXA_ESCOPOS_NORMAL: ${CAIXA_ESCOPOS_NORMAL:-}
+      COLETA_VARREDURA_NORMAL_MIN: ${COLETA_VARREDURA_NORMAL_MIN:-5}
       CAIXA_LOTERICAS: ${CAIXA_LOTERICAS:-}
       VITRINE_ORDEM: ${VITRINE_ORDEM:-fila-chegada}
       RADAR_LIMITES_ZERAR: ${RADAR_LIMITES_ZERAR:-}
@@ -136,6 +139,10 @@ services:
       EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
       ASAAS_AMBIENTE: sandbox
       RADAR_LIMITES_ZERAR: ${RADAR_LIMITES_ZERAR:-}
+      # o /status compara a varredura com o intervalo pedido (mesmos valores do worker)
+      CAIXA_ESCOPOS: ${CAIXA_ESCOPOS:-cidade}
+      CAIXA_ESCOPOS_NORMAL: ${CAIXA_ESCOPOS_NORMAL:-}
+      COLETA_VARREDURA_NORMAL_MIN: ${COLETA_VARREDURA_NORMAL_MIN:-5}
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

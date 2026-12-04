@@ -1,5 +1,5 @@
 import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
-import { saudeDoColetor, type SaudeColetor } from '@radar/core';
+import { capacidadeDaVarredura, saudeDoColetor, type SaudeColetor } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -85,6 +85,10 @@ export default async function Status() {
   }
   const s = saudeDoColetor(coletas, agora);
   const e = ESTADO[s.estado];
+  // o modo normal acompanha o intervalo pedido? (COLETA_VARREDURA_NORMAL_MIN; ~1 min para ler o Brasil inteiro)
+  const intervaloNormalMin = Number(process.env.COLETA_VARREDURA_NORMAL_MIN) || 5;
+  const cap = capacidadeDaVarredura(coletas, agora, { intervaloMs: intervaloNormalMin * 60_000 });
+  const escopoNormal = process.env.CAIXA_ESCOPOS_NORMAL || process.env.CAIXA_ESCOPOS || 'cidade';
   return (
     <div className="space-y-6">
       <CabecalhoPagina titulo="Status do coletor">
@@ -137,6 +141,24 @@ export default async function Status() {
         </div>
         {s.leituras + s.erros ? <GraficoHoras s={s} /> : <p className="py-6 text-sm text-zinc-500 dark:text-zinc-400">Nenhuma leitura nas últimas {s.janelaH} horas.</p>}
       </section>
+      {cap.leituras ? (
+        <section className="cartao space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold">Varredura completa do modo normal</h2>
+            <span className={`selo ${cap.acompanha ? 'faixa-pag1' : 'faixa-pag2-3'}`}>{cap.acompanha ? 'acompanha o intervalo' : 'mais lenta que o intervalo'}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Kpi rotulo="Leituras completas (24 h)" valor={fmtInt(cap.leituras)} detalhe={`escopo: ${escopoNormal}`} />
+            <Kpi rotulo="Duração mediana" valor={`${String(cap.duracaoMedianaS ?? '—').replace('.', ',')} s`} detalhe={`P90 ${String(cap.duracaoP90S ?? '—').replace('.', ',')} s`} />
+            <Kpi rotulo="Páginas por leitura" valor={cap.paginasMediana === null ? '—' : fmtInt(cap.paginasMediana)} detalhe="mediana" />
+            <Kpi rotulo="Páginas por minuto" valor={cap.paginasPorMinuto === null ? '—' : String(cap.paginasPorMinuto).replace('.', ',')} detalhe={`intervalo pedido: ${intervaloNormalMin} min`} />
+          </div>
+          <p className="text-xs text-zinc-500">
+            Para ler o Brasil inteiro fora da abertura, ligue <code className="codigo">CAIXA_ESCOPOS_NORMAL=brasil</code> e diminua <code className="codigo">COLETA_VARREDURA_NORMAL_MIN</code> aos
+            poucos. Se o P90 passar do intervalo, as leituras atrasam umas às outras: aumente o intervalo ou volte o escopo. A abertura continua no escopo curto.
+          </p>
+        </section>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="cartao">

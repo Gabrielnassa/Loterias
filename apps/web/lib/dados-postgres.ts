@@ -278,11 +278,11 @@ export class FontePostgresRaioX implements FonteDadosRaioX {
   }
 
   async coletas(desde: Date): Promise<ColetaResumo[]> {
-    const linhas = await this.sql<{ iniciou_em: Date | string; terminou_em: Date | string | null; erro: string | null; tipo: string; modo: 'normal' | 'abertura'; modalidade: string | null; paginas: number | null }[]>`
-      select iniciou_em, terminou_em, erro, tipo, modo, modalidade, paginas
+    const linhas = await this.sql<{ iniciou_em: Date | string; terminou_em: Date | string | null; erro: string | null; tipo: string; modo: 'normal' | 'abertura'; modalidade: string | null; paginas: number | null; completa: boolean | null }[]>`
+      select iniciou_em, terminou_em, erro, tipo, modo, modalidade, paginas, completa
       from coletas where iniciou_em >= ${desde.toISOString()}::timestamptz
       order by iniciou_em limit 100000`;
-    return linhas.map((l) => ({ iniciouEm: new Date(l.iniciou_em), terminouEm: l.terminou_em === null ? null : new Date(l.terminou_em), erro: l.erro, tipo: l.tipo, modo: l.modo, modalidade: l.modalidade, paginas: l.paginas }));
+    return linhas.map((l) => ({ iniciouEm: new Date(l.iniciou_em), terminouEm: l.terminou_em === null ? null : new Date(l.terminou_em), erro: l.erro, tipo: l.tipo, modo: l.modo, modalidade: l.modalidade, paginas: l.paginas, completa: l.completa }));
   }
 
   async ultimaLeitura(): Promise<{ coletor: boolean; em: Date | null }> {
