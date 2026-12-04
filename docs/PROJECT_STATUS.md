@@ -1,6 +1,6 @@
 # Estado do projeto (fonte de continuidade)
 
-Atualizado em 02/12/2026, ao receber o "prompt mestre v2". Estados: não iniciado, em implementação, implementado,
+Atualizado em 04/12/2026 (criado em 02/12/2026, ao receber o "prompt mestre v2"). Estados: não iniciado, em implementação, implementado,
 testado (testes automáticos passando), validado (conferido com dados reais) e bloqueado.
 
 O sistema já existia quando o prompt v2 chegou: a maior parte dos módulos M1 a M7 está implementada e testada,
@@ -27,11 +27,11 @@ coleta real é decisão do dono, na opção 3 do `Radar.bat`; recomendação: le
 | M3 Raio-X de concorrentes | testado | `/`, `/comparar`, `/ranking`, `/ao-vivo`, `/concorrencia`, `/concorrencia/raio`, `/elite`, `/monitoradas`, ficha em `/estatisticas/lotericas/[codigo]`, `packages/core/raio-x` | — (G4 e G5 feitos em 02/12) |
 | M4 Monitoramento e "Vai zerar?" | testado | `/mercado`, `/mercado/vai-zerar`, `/minha/sugestoes`, `packages/core/mercado` (previsão com backtest exibido na tela), alertas em `packages/avisos` | — (G7, G8 e G9 feitos em 02/12) |
 | M5 Estatísticas e filas | testado | `/mercado/filas`, `/estatisticas`, `/mega-da-virada`, ficha da lotérica | — (G6 fechado em 03/12: a CAIXA não publica ranking oficial por lotérica; fica a colocação estimada) |
-| M6 Mídias e site | testado | `apps/web/lib/artes.ts`, `/minha/midias`, `/minha/site`, `app/(site)/[slug]` | Artes saem sob demanda (sempre com o último resultado); aviso "arte pronta" depois do sorteio é opcional |
+| M6 Mídias e site | testado | `apps/web/lib/artes.ts`, `/minha/midias`, `/minha/site`, `app/(site)/[slug]` | — (04/12: vídeo do resultado no navegador, galeria de prêmios com link por prêmio e aviso "arte pronta" quando o resultado chega) |
 | M7 Apoio | testado | `/calendario`, `/simulador`, `/notificacoes`, `/equipe`, `/planos` | — (tarifa "até 35%" confirmada em 03/12) |
 | Fora do escopo do prompt (gestão da loja) | testado | `/gestao/*` | Já tinha sido pedido antes; fica como está |
 | Segurança | testado | `apps/web/lib/contas`, `middleware.ts`, auditoria (migração 0027), aprovação de lotérica | — (G1, G11 e G11b feitos em 02/12) |
-| Testes | testado | 631 testes (vitest) + e2e com Playwright; integração com Postgres; CI sobe os dois compose e roda o e2e ([`TEST_REPORT.md`](TEST_REPORT.md)) | — |
+| Testes | testado | 670 testes (vitest) + e2e com Playwright; integração com Postgres; CI sobe os dois compose e roda o e2e ([`TEST_REPORT.md`](TEST_REPORT.md)) | — |
 | Documentação | implementado | `docs/` (todos os documentos do prompt v2, menos o `SYSTEM_INVENTORY.md`, que não veio e fica fora do git) | — |
 
 ## Lacunas (fazer depois da aprovação da Fase 0)
@@ -65,11 +65,11 @@ coleta real é decisão do dono, na opção 3 do `Radar.bat`; recomendação: le
 
 ## Última tarefa concluída
 
-03/12/2026: página de apresentação `/conheca` (web e demo), feita contra a página de entrada de um concorrente:
-cadastro aberto, preço visível, telas reais com dados simulados; sem conta, `/` leva a ela (e2e confere).
-Antes, no mesmo dia: o dono não achou o termo do cadastro; a busca achou o endereço (`#/termo-de-uso`) e o termo do
-Marketplace no Conexão Parceiros; G6 fechado (sem ranking oficial); tarifa "até 35%" confirmada. Antes, em 02/12,
-G1 a G15 com teste e commit. Os 4 workflows verdes, inclusive o e2e contra o kit do computador.
+04/12/2026 (sessão 16): a lista do Gabriel (vídeo do resultado, "acertou X de Y" no alerta pode zerar, galeria de
+prêmios com link por prêmio, atalhos de período na Conferência, design sem cara de IA em três etapas) e, em
+seguida, "continue com os próximos passos": verificação de layout em 33 telas no computador e no celular (rolagem
+lateral e números cortados corrigidos), aviso "arte pronta" quando o resultado oficial chega e aviso diário de
+fiados a cobrar. Detalhe em [`proximos-passos.md`](proximos-passos.md), sessão 16.
 
 ## Próxima tarefa
 

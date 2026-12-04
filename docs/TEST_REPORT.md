@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Atualizado em 02/12/2026. Rodar tudo (a integração com banco precisa de um Postgres local):
+Atualizado em 04/12/2026. Rodar tudo (a integração com banco precisa de um Postgres local):
 
 ```bash
 pnpm typecheck
@@ -14,16 +14,16 @@ DATABASE_URL_TESTE=postgres://postgres@localhost:5432/postgres pnpm test --concu
 E2E_URL=http://localhost:3000 E2E_LINK_CMD="./deploy/computador/radar.sh link" NODE_PATH=apps/worker/node_modules node e2e/fluxos.e2e.cjs
 ```
 
-## Resultado da última execução (02/12/2026)
+## Resultado da última execução (04/12/2026)
 
 | Pacote | Testes | O que cobre |
 | --- | ---: | --- |
-| `@radar/core` | 469 | Regras puras: fila, posição, página, franquia (sem balcão e estorno), financeiro em centavos inteiros (tarifa truncada, comissão, sobra, lucro, break-even com e sem comissão, zerados e arredondamento), conferência de prêmios contra as tabelas oficiais, previsão e backtest, Vai zerar e limites configuráveis, alertas (45 min, 6 h finais, mudança de padrão), sugestões, Raio-X, concorrentes por distância, aprovação de lotérica, auditoria, prêmio informado, site, gestão |
-| `@radar/web` | 114 | Rotas e telas com memória e Postgres: contas (cadastro, link, senha com regravação do hash, convites, papéis, aprovação de lotérica, auditoria, exclusão LGPD), Minha lotérica (bolões, detalhe, franquia, financeiro, conferência, estorno, sobra), localizações, prêmio informado, mercado, site, API pública, gestão, planos |
+| `@radar/core` | 503 | Regras puras: fila, posição, página, franquia (sem balcão e estorno), financeiro em centavos inteiros (tarifa truncada, comissão, sobra, lucro, break-even com e sem comissão, zerados e arredondamento), conferência de prêmios contra as tabelas oficiais, previsão e backtest, Vai zerar e limites configuráveis, alertas (45 min, 6 h finais, mudança de padrão, acertou X de Y, arte pronta, fiados a cobrar), sugestões, Raio-X, concorrentes por distância, aprovação de lotérica, auditoria, prêmio informado, site, gestão |
+| `@radar/web` | 116 | Rotas e telas com memória e Postgres: contas (cadastro, link, senha com regravação do hash, convites, papéis, aprovação de lotérica, auditoria, exclusão LGPD), Minha lotérica (bolões, detalhe, franquia, financeiro, conferência, estorno, sobra), localizações, prêmio informado, mercado, site, API pública, gestão, planos |
 | `@radar/worker` | 32 | Coletor contra um portal falso: paginação, escopos, sessão expirada, bloqueio, fim de janela, Postgres |
-| `@radar/db` | 11 | Migrações 0001 a 0027 e espelho Drizzle, partições e retenção, exclusão de contas |
-| `@radar/avisos` | 5 | Gerador de alertas no Postgres (abertura, vendas, "vai zerar" do mercado nas 6 h finais com 45 min) |
-| **Total** | **631** | Todos passando; `pnpm typecheck` sem erros |
+| `@radar/db` | 13 | Migrações 0001 a 0027 e espelho Drizzle, partições e retenção, exclusão de contas |
+| `@radar/avisos` | 6 | Gerador de alertas no Postgres (abertura, vendas, resultado com "arte pronta" só para quem abre Mídias, "vai zerar" do mercado nas 6 h finais com 45 min, fiados a cobrar 1x por dia às 9h) |
+| **Total** | **670** | Todos passando; `pnpm typecheck` sem erros |
 
 ## Ponta a ponta (Playwright)
 
@@ -53,3 +53,11 @@ reais, corrigidos no mesmo dia:
   falso com as respostas observadas).
 - Conferência em paralelo com os números da operação real por uma semana (critério do MVP).
 - `radar.ps1` num Windows de verdade (testado no PowerShell 7 com Docker).
+
+## Verificação de layout (04/12/2026)
+
+Script de apoio (fora do repositório, rodado contra `next dev` com a simulação): abre 33 rotas no Chromium a 1360 px
+e a 390 px e lista texto cortado (`scrollWidth > clientWidth` em `.truncate` e nos indicadores) e rolagem lateral
+da página. Achou rolagem lateral no celular em 5 telas e números cortados na Mega da Virada; depois das correções,
+sobram só cortes intencionais (legendas longas das ilustrações de `/conheca`).
+
