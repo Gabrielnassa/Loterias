@@ -292,14 +292,21 @@ export function alertaZerar(r: { loterica: LotericaRef; modalidade: ModalidadeSl
 
 // ---------------------------------------------------------------- resultados e prêmios
 
-export function alertaResultado(r: { modalidade: ModalidadeSlug; concurso: number; dezenas: readonly number[]; acumulou?: boolean | null; em: Date }): AlertaAviso {
+/**
+ * Resultado novo. Com `dataSorteio` (AAAA-MM-DD) e `paraMidias`, o aviso é o de "arte pronta": leva a Mídias já no
+ * dia e na loteria do resultado (arte e vídeo para postar). Quem não abre Mídias recebe o mesmo aviso (mesma chave,
+ * uma notificação por pessoa) com o link da Conferência.
+ */
+export function alertaResultado(r: { modalidade: ModalidadeSlug; concurso: number; dezenas: readonly number[]; acumulou?: boolean | null; em: Date; dataSorteio?: string | null; paraMidias?: boolean }): AlertaAviso {
   const dz = r.dezenas.map((d) => String(d).padStart(2, '0')).join(' ');
+  const midias = r.paraMidias && r.modalidade !== 'loteca';
+  const dia = r.dataSorteio && /^\d{4}-\d{2}-\d{2}$/.test(r.dataSorteio) ? r.dataSorteio : diaSP(r.em);
   return {
     chave: `resultado:${r.modalidade}-${r.concurso}`,
     categoria: 'resultado',
     titulo: `Resultado ${nomeMod(r.modalidade)} ${r.concurso}`,
-    corpo: `${dz}${r.acumulou ? ' · acumulou' : ''}`,
-    url: '/minha/conferencia',
+    corpo: `${dz}${r.acumulou ? ' · acumulou' : ''}${midias ? ' · arte e vídeo prontos para postar' : ''}`,
+    url: midias ? `/minha/midias?dia=${dia}&vmod=${r.modalidade}#resultado` : '/minha/conferencia',
     em: r.em,
   };
 }

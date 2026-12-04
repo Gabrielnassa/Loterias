@@ -129,7 +129,8 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
         </section>
       ) : null}
 
-      <section className="space-y-3">
+      {/* o aviso "arte pronta" do resultado traz para cá (?dia=&vmod=#resultado) */}
+      <section id="resultado" className="scroll-mt-20 space-y-3">
         <h2 className="text-lg font-semibold">Resultados do dia</h2>
         <form method="get" className="flex flex-wrap items-end gap-2">
           {manter(['dia'])}

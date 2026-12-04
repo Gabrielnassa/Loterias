@@ -467,3 +467,9 @@ texto cortado e de rolagem lateral em 33 rotas, no computador (1360 px) e no cel
 - temas do site em Meu site com o nome de código ("classico"): nomes de verdade;
 - gráficos de uma série só no verde vivo: na cor de destaque (azul-petróleo); cantos internos de 8 px para 6 px.
 
+Aviso "arte pronta" (lacuna do M6): quando o resultado oficial chega, quem abre Mídias numa conta com lotérica
+liberada recebe o aviso do resultado com "arte e vídeo prontos para postar" e o link direto
+(`/minha/midias?dia=AAAA-MM-DD&vmod=loteria#resultado`, a data do sorteio vem de `resultados.data_apuracao`); quem
+não abre Mídias (colaborador sem a tela) recebe o mesmo aviso com o link da Conferência. Mesma chave: uma notificação
+por pessoa. Testado no PostgreSQL (dono e colaborador).
+

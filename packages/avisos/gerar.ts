@@ -30,6 +30,7 @@ import {
   somarDias,
   noDiaSP,
   tarifaPorCota,
+  telasEfetivas,
   vaiZerar,
   type AberturaInfo,
   type AlertaAviso,
@@ -328,17 +329,35 @@ export class GeradorDeAlertas {
     return n;
   }
 
+  /** Pessoas que abrem Mídias numa conta com lotérica liberada (aprovada, quando há administradores). */
+  private async usuariosComMidias(usuarios: readonly { usuarioId: string; contaId: string }[]): Promise<{ usuarioId: string; contaId: string }[]> {
+    const codigos = await this.sql<{ c: string }[]>`select distinct loterica_codigo as c from conta_lojas`;
+    const contas = new Set<string>();
+    for (const { c } of codigos) for (const id of await this.repo.contasComLoja(c)) contas.add(id);
+    const saida: { usuarioId: string; contaId: string }[] = [];
+    for (const conta of contas) {
+      const podem = new Set((await this.repo.membrosDaConta(conta)).filter((m) => telasEfetivas(m).includes('minha-midias')).map((m) => m.usuarioId));
+      for (const u of usuarios) if (u.contaId === conta && podem.has(u.usuarioId)) saida.push(u);
+    }
+    return saida;
+  }
+
   /** Resultado oficial novo (para todos que quiserem) e prêmios nos bolões das lojas das contas. */
   async resultadosEPremios(agora: Date): Promise<number> {
-    const novos = await this.sql<{ concurso_id: string; slug: ModalidadeSlug; numero: number; dezenas: number[]; acumulado: boolean; obtido_em: Date }[]>`
-      select r.concurso_id::text, m.slug, c.numero, r.dezenas, r.acumulado, r.obtido_em
+    const novos = await this.sql<{ concurso_id: string; slug: ModalidadeSlug; numero: number; dezenas: number[]; acumulado: boolean; obtido_em: Date; dia: string }[]>`
+      select r.concurso_id::text, m.slug, c.numero, r.dezenas, r.acumulado, r.obtido_em, to_char(r.data_apuracao, 'YYYY-MM-DD') as dia
       from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
       where r.origem = 'caixa' and r.obtido_em > ${new Date(agora.getTime() - 3 * 3_600_000).toISOString()}::timestamptz`;
     if (!novos.length) return 0;
     let n = 0;
     const usuarios = await this.repo.usuariosComConta();
+    // "arte pronta": quem abre Mídias numa conta com lotérica liberada recebe o link da arte e do vídeo do resultado;
+    // depois, o mesmo aviso (mesma chave) com o link da Conferência para os outros
+    const comMidias = await this.usuariosComMidias(usuarios);
     for (const r of novos) {
-      n += (await despachar(this.repo, alertaResultado({ modalidade: r.slug, concurso: r.numero, dezenas: r.dezenas, acumulou: r.acumulado, em: new Date(r.obtido_em) }), { usuarios }, this.enviar)).notificacoes;
+      const base = { modalidade: r.slug, concurso: r.numero, dezenas: r.dezenas, acumulou: r.acumulado, em: new Date(r.obtido_em), dataSorteio: r.dia };
+      if (comMidias.length) n += (await despachar(this.repo, alertaResultado({ ...base, paraMidias: true }), { usuarios: comMidias }, this.enviar)).notificacoes;
+      n += (await despachar(this.repo, alertaResultado(base), { usuarios }, this.enviar)).notificacoes;
     }
     // "Saiu aqui!" pela lista oficial de ganhadores (quando a CAIXA traz o nome da lotérica)
     const listas = await this.sql<{ concurso_id: string; lista: unknown; rateios: { faixa: number; descricao: string; valor: string | number }[] }[]>`

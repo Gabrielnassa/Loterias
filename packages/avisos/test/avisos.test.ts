@@ -110,15 +110,21 @@ const URL_TESTE = process.env.DATABASE_URL_TESTE;
     const bruto = { listaMunicipioUFGanhadores: [{ ganhadores: 1, municipio: 'SAO PAULO', nomeFatansiaUL: 'LOTERICA MINHA LOJA', posicao: 2, serie: '', uf: 'SP' }] };
     await sql`insert into resultados (concurso_id, data_apuracao, dezenas, acumulado, obtido_em, bruto) values (${cid}, '2026-11-22', ${[4, 15, 23, 31, 42, 58]}, false, ${agora.toISOString()}::timestamptz, ${sql.json(bruto)})`;
     await sql`insert into rateios (concurso_id, faixa, descricao, acertos, ganhadores, valor_premio) values (${cid}, 1, '6 acertos', 6, 1, 1000000), (${cid}, 2, '5 acertos', 5, 30, 30000), (${cid}, 3, '4 acertos', 4, 2000, 1000)`;
+    // colaborador sem a tela Mídias: recebe o resultado com o link da Conferência
+    const [col] = await sql`insert into usuarios (email, nome, email_verificado_em) values ('col@exemplo.com', 'Col', now()) returning id`;
+    await sql`insert into membros (conta_id, usuario_id, papel, telas) values ((select id from contas limit 1), ${col!.id}, 'colaborador', ${['monitoradas']})`;
     const g2 = new GeradorDeAlertas(sql, repo, enviar);
     const c = await g2.rodar(new Date(agora.getTime() + 60_000));
-    expect(c.resultado).toBe(3); // resultado + lista oficial + prêmio no bolão
+    expect(c.resultado).toBe(4); // resultado (dono e colaborador) + lista oficial + prêmio no bolão
+    // "arte pronta": quem abre Mídias vai direto à arte e ao vídeo daquele resultado
+    expect(pushes.find((p) => p.titulo === 'Resultado Mega-Sena 3089')).toMatchObject({ url: '/minha/midias?dia=2026-11-22&vmod=mega-sena#resultado', corpo: '04 15 23 31 42 58 · arte e vídeo prontos para postar' });
+    expect((await repo.notificacoes(col!.id as string)).map((n) => [n.categoria, n.url])).toEqual([['resultado', '/minha/conferencia']]);
     const titulos = pushes.slice(-3).map((p) => p.titulo);
     expect(titulos).toContain('Resultado Mega-Sena 3089');
     expect(titulos).toContain('Saiu prêmio na Minha Loja!');
     expect(titulos).toContain('Saiu aqui! Mega-Sena 3089');
     expect(pushes.find((p) => p.titulo === 'Saiu aqui! Mega-Sena 3089')!.corpo).toMatch(/30\.000,00/);
-    const [u] = await sql`select id from usuarios`;
+    const [u] = await sql`select id from usuarios where email = 'dono@exemplo.com'`;
     expect((await repo.notificacoes(u!.id as string)).map((n) => n.categoria).sort()).toEqual(['monitorada-abertura', 'pagina', 'premio', 'premio', 'resultado', 'venda']);
   });
 

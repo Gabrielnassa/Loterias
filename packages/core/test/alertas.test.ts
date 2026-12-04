@@ -79,6 +79,13 @@ describe('alertas: vendas, zerar, resultado, prêmio', () => {
   it('resultado e prêmio', () => {
     const em = new Date();
     expect(alertaResultado({ modalidade: 'mega-sena', concurso: 3088, dezenas: [4, 15, 23, 31, 42, 58], acumulou: true, em })).toMatchObject({ chave: 'resultado:mega-sena-3088', corpo: '04 15 23 31 42 58 · acumulou' });
+    // arte pronta: quem abre Mídias vai direto ao dia e à loteria do resultado; mesma chave (uma notificação por pessoa)
+    const arte = alertaResultado({ modalidade: 'mega-sena', concurso: 3088, dezenas: [4, 15, 23, 31, 42, 58], em, dataSorteio: '2026-11-20', paraMidias: true });
+    expect(arte).toMatchObject({ chave: 'resultado:mega-sena-3088', url: '/minha/midias?dia=2026-11-20&vmod=mega-sena#resultado', corpo: '04 15 23 31 42 58 · arte e vídeo prontos para postar' });
+    expect(alertaResultado({ modalidade: 'mega-sena', concurso: 3088, dezenas: [1], em }).url).toBe('/minha/conferencia');
+    // sem a data do sorteio, vale o dia (SP) em que o resultado chegou; Loteca não tem arte de resultado
+    expect(alertaResultado({ modalidade: 'quina', concurso: 7000, dezenas: [1], em: new Date('2026-11-21T01:30:00Z'), paraMidias: true }).url).toBe('/minha/midias?dia=2026-11-20&vmod=quina#resultado');
+    expect(alertaResultado({ modalidade: 'loteca', concurso: 1200, dezenas: [], em, paraMidias: true }).url).toBe('/minha/conferencia');
     const p = alertaPremio({ loterica: L('1', 'Loja Centro'), modalidade: 'quina', concurso: 7173, bolaoId: '99', faixa: 'Quadra', premioTotal: 812.4, premioLoterica: 162.48, em });
     expect(p.titulo).toBe('Saiu prêmio na Loja Centro!');
     expect(p.chave).toBe('premio:99');
