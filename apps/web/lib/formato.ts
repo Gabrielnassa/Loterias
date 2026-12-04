@@ -14,6 +14,22 @@ export const fmtDataCurta = (d: Date | string) => dataCurta.format(typeof d === 
 export const fmtDataLonga = (d: Date | string) => dataLonga.format(new Date(d));
 /** Negativo com o sinal de menos tipográfico (−): o hífen deixava o navegador quebrar a linha entre o sinal e o valor. */
 export const fmtMoeda = (v: number) => moeda.format(v).replace('-', '\u2212');
+/**
+ * Dinheiro abreviado para indicadores estreitos: "R$ 850 mi", "R$ 3,92 mi", "R$ 48,7 mil"; abaixo de R$ 10 mil, o
+ * valor inteiro. O valor completo vai no `title` do indicador.
+ */
+export function fmtMoedaCurta(v: number): string {
+  const a = Math.abs(v);
+  const sinal = v < 0 ? '\u2212' : '';
+  const num = (x: number) => {
+    const casas = x < 10 ? 2 : x < 100 ? 1 : 0;
+    return x.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: casas });
+  };
+  if (a >= 1e9) return `${sinal}R$ ${num(a / 1e9)} bi`;
+  if (a >= 1e6) return `${sinal}R$ ${num(a / 1e6)} mi`;
+  if (a >= 1e4) return `${sinal}R$ ${num(a / 1e3)} mil`;
+  return fmtMoeda(v);
+}
 export const fmtInt = (v: number) => inteiro.format(v);
 export const fmtPct = (v: number | null | undefined, casas = 0) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(casas).replace('.', ',').replace('-', '\u2212')}%`);
 

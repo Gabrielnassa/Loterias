@@ -4,7 +4,7 @@ import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Grafico } from '@/components/Grafico';
 import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { fmtDataCurta, fmtDataLonga, fmtHora, fmtInt, fmtMoeda, fmtPct } from '@/lib/formato';
+import { fmtDataCurta, fmtDataLonga, fmtHora, fmtInt, fmtMoeda, fmtMoedaCurta, fmtPct } from '@/lib/formato';
 import { lerFiltro, painelMegaDaVirada } from '@/lib/mercado';
 
 export const dynamic = 'force-dynamic';
@@ -35,17 +35,17 @@ export default async function MegaDaVirada({ searchParams }: { searchParams: Pro
           <Seletor nome="uf" rotulo="UF" valor={sp.uf ?? ''} opcoes={[['', 'Brasil'], ...p.ufs.map((u) => [u, u] as [string, string])]} />
         </FormFiltros>
       </section>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <Kpi rotulo="Prêmio estimado" valor={c.premioEstimado ? fmtMoeda(c.premioEstimado).replace(',00', '') : '—'} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Kpi rotulo="Prêmio estimado" valor={c.premioEstimado ? fmtMoedaCurta(c.premioEstimado) : '—'} completo={c.premioEstimado ? fmtMoeda(c.premioEstimado) : undefined} />
         <Kpi rotulo="Bolões à venda" valor={fmtInt(r.boloes)} detalhe={`${fmtInt(r.inseridos)} inseridos`} />
         <Kpi rotulo="Lotéricas" valor={fmtInt(r.lotericas)} />
         <Kpi rotulo="Páginas / filas" valor={`${fmtInt(r.paginas)} / ${fmtInt(r.filas)}`} />
-        <Kpi rotulo="À venda" valor={fmtMoeda(r.valor)} detalhe={`ticket ${r.ticketMedio === null ? '—' : fmtMoeda(r.ticketMedio)}`} />
-        <Kpi rotulo="Vendido" valor={fmtMoeda(r.valorVendido)} detalhe={`${fmtPct(r.pctEsgotado)} esgotados`} />
+        <Kpi rotulo="À venda" valor={fmtMoedaCurta(r.valor)} completo={fmtMoeda(r.valor)} detalhe={`ticket ${r.ticketMedio === null ? '—' : fmtMoeda(r.ticketMedio)}`} />
+        <Kpi rotulo="Vendido" valor={fmtMoedaCurta(r.valorVendido)} completo={fmtMoeda(r.valorVendido)} detalhe={`${fmtPct(r.pctEsgotado)} esgotados`} />
       </div>
       <section className="cartao space-y-3">
         <h2 className="font-semibold">Dia a dia</h2>
-        <Grafico tipo="barras" rotulos={p.porDia.map((x) => fmtDataCurta(new Date(x.t.getTime() - 86_400_000)))} series={[{ nome: 'bolões novos', valores: p.porDia.map((x) => x.novos), cor: 'text-emerald-500' }]} />
+        <Grafico tipo="barras" rotulos={p.porDia.map((x) => fmtDataCurta(new Date(x.t.getTime() - 86_400_000)))} series={[{ nome: 'bolões novos', valores: p.porDia.map((x) => x.novos), cor: 'text-sky-600' }]} />
         <Grafico rotulos={p.porDia.map((x) => fmtDataCurta(new Date(x.t.getTime() - 86_400_000)))} series={[{ nome: 'bolões à venda', valores: p.porDia.map((x) => x.boloes), cor: 'text-sky-500' }]} />
       </section>
       <section className="cartao space-y-3">
@@ -147,10 +147,12 @@ export default async function MegaDaVirada({ searchParams }: { searchParams: Pro
       ) : null}
       <section className="cartao space-y-3">
         <h2 className="font-semibold">Maiores bolões</h2>
+        <div className="overflow-x-auto">
         <table className="tabela tabular">
           <thead><tr><th>Lotérica</th><th>Cidade</th><th>Formato</th><th className="text-right">Bolão</th><th className="text-right">Vendido</th></tr></thead>
           <tbody>{filas.maiores.map((b) => <tr key={b.id}><td><Link className="link" href={`/estatisticas/lotericas/${b.loterica.codigoCaixa}`}>{b.loterica.nome}</Link></td><td>{b.loterica.cidade}/{b.loterica.uf}</td><td className="font-mono text-xs">{b.formato}</td><td className="text-right">{fmtMoeda(b.valorTotal)}</td><td className="text-right">{fmtPct(b.pctVendido)}</td></tr>)}</tbody>
         </table>
+        </div>
       </section>
       <p className="text-xs text-zinc-500">Estimativas a partir de leituras da vitrine pública. Escala esperada: ~100 mil bolões e ~3.300 páginas.</p>
     </div>

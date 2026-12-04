@@ -160,7 +160,7 @@ kbd,
 @layer components {
   /* painel: borda fina, canto pequeno, sem sombra */
   .cartao {
-    @apply rounded-md border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply min-w-0 rounded-md border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
   }
 
   /*
@@ -174,6 +174,18 @@ kbd,
   }
   .kpi {
     @apply min-w-0 bg-white px-4 py-3.5 dark:bg-zinc-900;
+  }
+  .kpi-valor {
+    font-size: 22px;
+  }
+  /* na faixa, cada célula é um contêiner: número longo encolhe na célula estreita em vez de sair com "..." */
+  :where(.grid) > .kpi {
+    container-type: inline-size;
+  }
+  @container (width < 200px) {
+    .kpi-valor[data-longo] {
+      font-size: 17px;
+    }
   }
   /* última célula sozinha na linha (número ímpar de indicadores em 2 colunas): ocupa a linha toda */
   @media (width < 48rem) {

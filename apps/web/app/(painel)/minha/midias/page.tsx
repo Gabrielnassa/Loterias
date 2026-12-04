@@ -183,9 +183,9 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
         {boloes.length ? (
           <form method="get" className="flex flex-wrap items-end gap-2">
             {manter(['bolao'])}
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 max-w-full flex-col gap-1">
               <span className="rotulo">Bolão</span>
-              <select name="bolao" defaultValue={bolao?.id} className="campo">
+              <select name="bolao" defaultValue={bolao?.id} className="campo max-w-full">
                 {boloes.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.nomeModalidade} {b.concurso} · {b.formato} · {fmtMoeda(b.valorCota)} · restam {b.disponiveis}

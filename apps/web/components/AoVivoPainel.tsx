@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { fmtAtraso, fmtHora } from '@/lib/formato';
+import { Kpi } from '@/components/Kpi';
+import { fmtAtraso, fmtHora, NOME_MODALIDADE } from '@/lib/formato';
 
 interface Linha {
   ordem: number;
@@ -44,27 +45,24 @@ export function AoVivoPainel({ uf, destaque, inicial }: { uf: string; destaque: 
   const minha = d.linhas.find((l) => l.destaque);
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="cartao">
-          <div className="rotulo">{d.emAndamento ? 'Abertura em andamento' : 'Nenhuma abertura agora: última'}</div>
-          <div className="tabular mt-1 text-lg font-semibold">T0 {fmtHora(d.t0)}</div>
-          <div className="text-xs text-zinc-500">{d.modalidade}</div>
-        </div>
-        <div className="cartao">
-          <div className="rotulo">Última leitura</div>
-          <div className="tabular mt-1 text-lg font-semibold">{d.ultimaLeitura ? fmtHora(d.ultimaLeitura) : '—'}</div>
-          <div className={`text-xs ${conectado ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}`}>{conectado ? '● ao vivo' : 'conectando…'}</div>
-        </div>
-        <div className="cartao">
-          <div className="rotulo">Lotéricas na UF</div>
-          <div className="tabular mt-1 text-lg font-semibold">{d.linhas.length}</div>
-          <div className="text-xs text-zinc-500">{d.total} no Brasil</div>
-        </div>
-        <div className={`cartao ${minha ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''}`}>
-          <div className="rotulo">Sua posição</div>
-          <div className="tabular mt-1 text-lg font-semibold">{minha ? `${minha.ordem}º a chegar` : 'ainda não entrou'}</div>
-          <div className="text-xs text-zinc-500">{minha ? `${minha.posUf}º na UF · pág. ${minha.paginaUf} · ${fmtAtraso(minha.atrasoS)}` : ''}</div>
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4">
+        <Kpi
+          rotulo={d.emAndamento ? 'Abertura em andamento' : 'Última abertura'}
+          valor={`T0 ${fmtHora(d.t0)}`}
+          detalhe={NOME_MODALIDADE[d.modalidade] ?? d.modalidade}
+        />
+        <Kpi
+          rotulo="Última leitura"
+          valor={d.ultimaLeitura ? fmtHora(d.ultimaLeitura) : '—'}
+          detalhe={<span className={conectado ? 'text-emerald-700 dark:text-emerald-400' : undefined}>{conectado ? 'ao vivo' : 'conectando…'}</span>}
+        />
+        <Kpi rotulo="Lotéricas na UF" valor={String(d.linhas.length)} detalhe={`${d.total} no Brasil`} />
+        <Kpi
+          rotulo="Sua posição"
+          destaque
+          valor={minha ? `${minha.ordem}º a chegar` : 'ainda não entrou'}
+          detalhe={minha ? `${minha.posUf}º na UF · pág. ${minha.paginaUf} · ${fmtAtraso(minha.atrasoS)}` : undefined}
+        />
       </div>
       <div className="cartao overflow-x-auto">
         <table className="tabela min-w-[640px]">

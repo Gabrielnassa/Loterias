@@ -289,6 +289,7 @@ export default async function Equipe({ searchParams }: Props) {
           <h2 className="text-base font-semibold">Atividade da conta</h2>
           <p className="text-sm text-zinc-500">As últimas ações sensíveis: entradas, senha, equipe, lojas, estornos e correções. Só o responsável e os sócios veem.</p>
           {p.atividade.length ? (
+            <div className="overflow-x-auto">
             <table className="tabela text-sm">
               <tbody>
                 {p.atividade.map((a, i) => (
@@ -301,6 +302,7 @@ export default async function Equipe({ searchParams }: Props) {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="text-sm text-zinc-500">Nada registrado ainda.</p>
           )}

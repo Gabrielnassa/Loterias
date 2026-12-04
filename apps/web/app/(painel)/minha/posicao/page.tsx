@@ -108,6 +108,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         </section>
         <section className="cartao space-y-2">
           <h2 className="font-semibold">Concorrência por dia da semana (8 semanas, UF)</h2>
+          <div className="overflow-x-auto">
           <table className="tabela">
             <thead>
               <tr>
@@ -128,6 +129,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
               ))}
             </tbody>
           </table>
+          </div>
           <p className="text-xs text-zinc-500">Comparado com a média dos dias: abaixo de 75% = baixa, até 100% = média, até 125% = alta, acima = muito alta.</p>
         </section>
       </div>
@@ -195,7 +197,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
         </div>
         <div className="grid gap-3 lg:grid-cols-3">
           {plano.faixas.map((f) => (
-            <div key={f.faixa} className="flex flex-col rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+            <div key={f.faixa} className="flex flex-col rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-semibold">{f.faixa === '10+' ? 'Pág. 10 ou depois' : `Págs. ${f.faixa.replace('-', ' a ')}`}</h3>
                 <span className={`selo ${f.faixa === '1-2' ? 'faixa-pag1' : f.faixa === '3-9' ? 'faixa-pag2-3' : 'faixa-pag4+'}`}>{f.faixa === '1-2' ? 'zona quente' : f.faixa === '3-9' ? 'visível' : 'pouca visibilidade'}</span>
@@ -204,6 +206,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
                 Quem cai aqui entra em média {f.atrasoMedianoS === null ? '—' : fmtAtraso(f.atrasoMedianoS)} depois do horário · base: {f.base === 'cidade' ? d.loterica.cidade : f.base === 'uf' ? d.loterica.uf : 'Brasil'} ({f.entradas})
               </p>
               {f.itens.length ? (
+                <div className="overflow-x-auto">
                 <table className="tabela mt-3 text-[13px]">
                   <thead>
                     <tr>
@@ -226,6 +229,7 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
                     ))}
                   </tbody>
                 </table>
+                </div>
               ) : (
                 <p className="mt-3 text-sm text-zinc-500">Sem entradas nesta faixa no período.</p>
               )}

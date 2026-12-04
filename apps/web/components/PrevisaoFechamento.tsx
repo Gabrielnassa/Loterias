@@ -33,6 +33,7 @@ export function PrevisaoFechamento({ d, em }: { d: Dados; em: Date }) {
         ) : null}
         <details className="text-sm">
           <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">{p.parecidos.length} concursos parecidos (a {fmtPct(p.fracao)} da janela)</summary>
+          <div className="overflow-x-auto">
           <table className="tabela tabular mt-2">
             <thead><tr><th>Concurso</th><th>Abriu</th><th className="text-right">Distância</th><th className="text-right">Sobra / à venda</th><th className="text-right">Sobraram</th></tr></thead>
             <tbody>
@@ -41,13 +42,15 @@ export function PrevisaoFechamento({ d, em }: { d: Dados; em: Date }) {
               ))}
             </tbody>
           </table>
+          </div>
         </details>
       </div>
-      <div className="space-y-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+      <div className="space-y-2 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
         <h3 className="font-semibold">Backtest</h3>
         <p className="text-sm">
           Acertou a faixa em <strong>{b.acertos} de {b.n}</strong> concursos anteriores; erro mediano da previsão central {b.erroMedianoPct === null ? '—' : fmtPct(b.erroMedianoPct, 1)}.
         </p>
+        <div className="overflow-x-auto">
         <table className="tabela tabular text-xs">
           <thead><tr><th>Concurso</th><th className="text-right">Previsto</th><th className="text-right">Real</th><th /></tr></thead>
           <tbody>
@@ -56,6 +59,7 @@ export function PrevisaoFechamento({ d, em }: { d: Dados; em: Date }) {
             ))}
           </tbody>
         </table>
+        </div>
         <p className="text-xs text-zinc-500">Cada previsão do backtest usou só os concursos fechados antes dele.</p>
       </div>
     </div>

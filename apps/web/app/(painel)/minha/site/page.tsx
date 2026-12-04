@@ -55,11 +55,14 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
               </a>
             </>
           ) : null}{' '}
-          · temas:{' '}
-          {(['classico', 'noite', 'sorte'] as const).map((t) => (
-            <a key={t} className="link mr-2" href={`/${site.slug}?tema=${t}`} target="_blank" rel="noopener noreferrer">
-              {t}
-            </a>
+          · ver nos temas{' '}
+          {([['classico', 'Clássico'], ['noite', 'Noite'], ['sorte', 'Sorte']] as const).map(([t, nome], i) => (
+            <span key={t}>
+              {i ? ', ' : ''}
+              <a className="link" href={`/${site.slug}?tema=${t}`} target="_blank" rel="noopener noreferrer">
+                {nome}
+              </a>
+            </span>
           ))}
         </p>
         <p className="text-xs text-zinc-500">Configuração: {site.origem === 'banco' ? 'banco' : site.origem === 'configuracao' ? 'variável RADAR_SITES' : 'padrão (complete abaixo)'}.</p>
@@ -88,6 +91,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
           ))}
         </div>
         {m.porOrigem.length ? (
+          <div className="overflow-x-auto">
           <table className="tabela">
             <thead>
               <tr>
@@ -106,6 +110,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
               ))}
             </tbody>
           </table>
+          </div>
         ) : null}
       </section>
       <section className="cartao">
@@ -251,7 +256,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
         <div className="flex flex-wrap items-center gap-4">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt="Logo atual" className="size-20 rounded-lg border border-zinc-200 object-contain dark:border-zinc-700" />
+            <img src={logo} alt="Logo atual" className="size-20 rounded-md border border-zinc-200 object-contain dark:border-zinc-700" />
           ) : (
             <span className="text-sm text-zinc-500">Sem logo.</span>
           )}
@@ -279,7 +284,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
         <div className="flex flex-wrap items-center gap-4">
           {fachada ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={fachada} alt="Fachada atual" className="h-20 w-36 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />
+            <img src={fachada} alt="Fachada atual" className="h-20 w-36 rounded-md border border-zinc-200 object-cover dark:border-zinc-700" />
           ) : (
             <span className="text-sm text-zinc-500">Sem foto.</span>
           )}
@@ -399,6 +404,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
               </div>
             </form>
             {balcao.length ? (
+              <div className="overflow-x-auto">
               <table className="tabela">
                 <thead>
                   <tr>
@@ -444,6 +450,7 @@ export default async function MeuSite({ searchParams }: { searchParams: Promise<
                   ))}
                 </tbody>
               </table>
+              </div>
             ) : (
               <p className="text-sm text-zinc-500">Nenhum bolão de balcão cadastrado.</p>
             )}

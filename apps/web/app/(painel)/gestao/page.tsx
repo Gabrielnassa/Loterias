@@ -82,6 +82,7 @@ export default async function Financeiro({ searchParams }: Props) {
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="cartao space-y-3">
           <h2 className="font-semibold">Fluxo de caixa</h2>
+          <div className="overflow-x-auto">
           <table className="tabela">
             <thead>
               <tr>
@@ -108,6 +109,7 @@ export default async function Financeiro({ searchParams }: Props) {
               ))}
             </tbody>
           </table>
+          </div>
           {!p.fluxo.dias.length ? <p className="text-sm text-zinc-500">Nenhum lançamento neste mês.</p> : null}
         </div>
 

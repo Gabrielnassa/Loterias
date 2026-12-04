@@ -76,6 +76,7 @@ export default async function Filas({ searchParams }: Props) {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Vendido por faixa de preço da cota</h2>
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead><tr><th>Cota</th><th className="text-right">Bolões</th><th className="text-right">% vendido</th><th className="text-right">Sobra relativa</th></tr></thead>
             <tbody>
@@ -84,11 +85,12 @@ export default async function Filas({ searchParams }: Props) {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="text-xs text-zinc-500">Sobra relativa: quanto sobra em proporção à faixa mais barata (2x = sobra o dobro).</p>
         </section>
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Bolões novos por dia</h2>
-          <Grafico tipo="barras" rotulos={r.novosPorDia.map((x) => fmtDataCurta(x.dia))} series={[{ nome: 'novos', valores: r.novosPorDia.map((x) => x.novos), cor: 'text-emerald-500' }]} />
+          <Grafico tipo="barras" rotulos={r.novosPorDia.map((x) => fmtDataCurta(x.dia))} series={[{ nome: 'novos', valores: r.novosPorDia.map((x) => x.novos), cor: 'text-sky-600' }]} />
         </section>
       </div>
       <section className="cartao space-y-3">

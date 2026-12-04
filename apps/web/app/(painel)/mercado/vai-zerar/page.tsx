@@ -132,6 +132,7 @@ export default async function VaiZerar() {
                 {p?.sobraPorFaixa.some((f) => f.pctSobra !== null) ? (
                   <details className="so-analista text-sm">
                     <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">Sobra por faixa de cota nos concursos parecidos</summary>
+                    <div className="overflow-x-auto">
                     <table className="tabela mt-2">
                       <thead>
                         <tr>
@@ -150,6 +151,7 @@ export default async function VaiZerar() {
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   </details>
                 ) : null}
 

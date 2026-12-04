@@ -41,13 +41,15 @@ export default async function Comparar({ searchParams }: Props) {
 
       <section className="cartao">
         <h2 className="mb-2 font-semibold">Vezes em que chegou primeiro</h2>
-        <ul className="flex flex-wrap gap-3 text-sm">
+        <ul className="grid gap-x-8 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {c.lotericas.map((l, i) => (
-            <li key={l.codigoCaixa} className="rounded-md border border-zinc-200 px-3 py-1.5 dark:border-zinc-800">
-              {i === 0 ? <span className="mr-1 text-xs text-sky-600">você</span> : null}
-              <Link className="link" href={`/lotericas/${l.codigoCaixa}`}>
-                {l.nome}
-              </Link>{' '}
+            <li key={l.codigoCaixa} className="flex items-baseline justify-between gap-3 border-b border-zinc-100 py-1.5 dark:border-zinc-800">
+              <span className="min-w-0 truncate">
+                <Link className="link" href={`/lotericas/${l.codigoCaixa}`}>
+                  {l.nome}
+                </Link>
+                {i === 0 ? <span className="ml-1.5 text-xs text-zinc-500">(você)</span> : null}
+              </span>
               <span className="tabular font-semibold">{c.vitorias[l.codigoCaixa]}</span>
             </li>
           ))}

@@ -46,6 +46,7 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
               'Aposte com responsabilidade. 18+',
             ].join('\n')}
           />
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead><tr><th>#</th><th>Jogo</th><th className="text-right">1</th><th className="text-right">X</th><th className="text-right">2</th><th>Marcar</th><th className="text-right">Acerta</th></tr></thead>
             <tbody>
@@ -63,11 +64,13 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
               })}
             </tbody>
           </table>
+          </div>
         </section>
       ) : null}
       {a.tabela.length ? (
         <section className="cartao space-y-2">
           <h2 className="font-semibold">Todas as combinações do volante</h2>
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead><tr><th>Duplos</th><th>Triplos</th><th className="text-right">Apostas</th><th className="text-right">Valor</th><th className="text-right">14 acertos</th><th className="text-right">13 acertos</th><th /></tr></thead>
             <tbody>
@@ -80,6 +83,7 @@ export default async function Loteca({ searchParams }: { searchParams: Promise<R
               ))}
             </tbody>
           </table>
+          </div>
           <p className="text-xs text-zinc-500">Aposta simples R$ 2,00; o volante exige ao menos 1 duplo ou 1 triplo. Chances são estimativas a partir das odds ou do modelo, não garantia.</p>
         </section>
       ) : null}

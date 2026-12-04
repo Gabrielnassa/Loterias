@@ -136,6 +136,7 @@ export default async function ConcorrentesPorRaio({ searchParams }: Props) {
               </button>
             </form>
             {r?.salvas.length ? (
+              <div className="overflow-x-auto">
               <table className="tabela text-sm">
                 <tbody>
                   {r.salvas.map((s) => (
@@ -160,6 +161,7 @@ export default async function ConcorrentesPorRaio({ searchParams }: Props) {
                   ))}
                 </tbody>
               </table>
+              </div>
             ) : null}
           </section>
         </>

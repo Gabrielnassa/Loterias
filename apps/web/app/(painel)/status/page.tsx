@@ -141,6 +141,7 @@ export default async function Status() {
         <section className="cartao">
           <h2 className="mb-2 font-semibold">Buracos (sem leitura por mais de 5 min)</h2>
           {s.buracos.length ? (
+            <div className="overflow-x-auto">
             <table className="tabela">
               <thead>
                 <tr>
@@ -161,6 +162,7 @@ export default async function Status() {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="text-sm text-zinc-500">Nenhum nas últimas 24 horas.</p>
           )}

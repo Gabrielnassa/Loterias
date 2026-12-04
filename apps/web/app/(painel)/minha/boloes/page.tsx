@@ -115,6 +115,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
       {d.breakEven.length && !porConcurso ? (
         <section className="cartao">
           <h2 className="mb-2 font-semibold">Break-even dos bolões à venda</h2>
+          <div className="overflow-x-auto">
           <table className="tabela max-w-2xl">
             <thead>
               <tr>
@@ -143,6 +144,7 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       ) : null}
 

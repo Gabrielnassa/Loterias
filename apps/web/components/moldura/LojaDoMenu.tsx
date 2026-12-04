@@ -56,7 +56,7 @@ export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: str
     else router.refresh();
   };
   return (
-    <div className="mx-2.5 mb-3 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-[13px] shadow-painel dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="mx-2.5 mb-3 rounded-md border border-zinc-200 bg-white px-2.5 py-2 text-[13px] shadow-painel dark:border-zinc-800 dark:bg-zinc-900">
       <div className="text-[11.5px] text-zinc-500">Loja atual</div>
       {lojas.length > 1 ? (
         <select

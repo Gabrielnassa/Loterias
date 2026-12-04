@@ -19,7 +19,7 @@ export async function QrDoSite({ slug, nome }: { slug: string; nome: string }) {
   const arquivo = `qr-${slug}.svg`;
   return (
     <div className="flex flex-wrap items-center gap-5">
-      <div className="w-40 shrink-0 rounded-lg border border-zinc-200 bg-white p-2 dark:border-zinc-700" aria-label={`QR code para ${url}`} role="img" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="w-40 shrink-0 rounded-md border border-zinc-200 bg-white p-2 dark:border-zinc-700" aria-label={`QR code para ${url}`} role="img" dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="min-w-0 space-y-2 text-sm">
         <p>
           Aponte a câmera do celular: abre <span className="break-all font-mono text-xs">{url}</span>

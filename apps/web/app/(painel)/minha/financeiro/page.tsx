@@ -117,6 +117,7 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
         <section className="cartao space-y-4">
           <div>
             <h2 className="mb-2 font-semibold">Por loteria</h2>
+            <div className="overflow-x-auto">
             <table className="tabela">
               <tbody className="tabular">
                 {d.porModalidade.map((x) => (
@@ -128,10 +129,12 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
           {(['maioresLucros', 'maioresPrejuizos'] as const).map((k) => (
             <div key={k}>
               <h2 className="mb-2 font-semibold">{k === 'maioresLucros' ? 'Maiores lucros' : 'Maiores prejuízos'}</h2>
+              <div className="overflow-x-auto">
               <table className="tabela">
                 <tbody className="tabular">
                   {d[k].map((b) => (
@@ -144,6 +147,7 @@ export default async function FinanceiroMkp({ searchParams }: { searchParams: Pr
                   ))}
                 </tbody>
               </table>
+              </div>
               {d[k].length === 0 ? <p className="text-sm text-zinc-500">Nenhum.</p> : null}
             </div>
           ))}

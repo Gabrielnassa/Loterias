@@ -100,6 +100,7 @@ export function DetalheBolao({ d, fechar }: { d: Dados; fechar: string }) {
         <div>
           <h3 className="rotulo mb-1">O que aconteceu</h3>
           {x.eventos.length ? (
+            <div className="overflow-x-auto">
             <table className="tabela text-sm">
               <tbody>
                 {x.eventos.map((e, i) => (
@@ -116,6 +117,7 @@ export function DetalheBolao({ d, fechar }: { d: Dados; fechar: string }) {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="text-sm text-zinc-500">{d.comBanco ? 'Sem eventos registrados ainda.' : 'O histórico de eventos aparece com o sistema completo (banco de dados).'}</p>
           )}

@@ -166,24 +166,30 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           {dias.map((d) => {
             const feriado = feriadoSemSorteio(d.dia);
             return (
-              <div key={d.dia} className={`cartao min-h-24 space-y-1 p-1.5 ${d.dia === hoje ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''} ${feriado ? 'bg-zinc-50 dark:bg-zinc-900/60' : ''}`}>
+              <div key={d.dia} className={`cartao min-h-14 space-y-1 p-1.5 md:min-h-24 ${d.dia === hoje ? 'border-sky-600/50 ring-1 ring-sky-600/30 dark:border-sky-400/50' : ''} ${feriado ? 'bg-zinc-50 dark:bg-zinc-900/60' : ''}`}>
                 <div className="flex items-baseline justify-between gap-1">
                   <span className="font-semibold">{Number(d.dia.slice(8))}</span>
-                  {feriado ? <span className="truncate text-[10.5px] text-zinc-500">feriado</span> : null}
+                  {feriado ? <span className="truncate text-[10.5px] text-zinc-500 max-md:sr-only">feriado</span> : null}
                 </div>
-                {sorteiosNumerados(d.dia, refs).map((s) => (
-                  <div key={s.modalidade} className="flex items-start gap-1" title={`${NOME_MODALIDADE[s.modalidade]} ${s.numero ?? ''} · sorteio ${fmtHora(s.sorteioEm).slice(0, 5)} · bolões abrem ${fmtHora(s.aberturaEm).slice(0, 5)}${s.destaque ? ` · ${s.destaque}` : ''}`}>
-                    <span className="mt-[5px] inline-block size-2 shrink-0 rounded-full" style={{ background: MODALIDADES[s.modalidade].cor }} />
-                    <span className={`min-w-0 leading-snug break-words ${s.destaque ? 'font-semibold' : ''}`}>
-                      {s.especial ?? NOME_MODALIDADE[s.modalidade]}
-                      {s.destaque ? ` ${s.numero ?? ''}` : ''}
-                    </span>
-                  </div>
-                ))}
+                {/* no celular a célula é estreita: só as bolinhas (a cor de cada loteria está na lista acima); especial = bolinha com anel */}
+                <div className="flex flex-wrap gap-1 md:block md:space-y-1">
+                  {sorteiosNumerados(d.dia, refs).map((s) => (
+                    <div key={s.modalidade} className="flex items-start gap-1" title={`${NOME_MODALIDADE[s.modalidade]} ${s.numero ?? ''} · sorteio ${fmtHora(s.sorteioEm).slice(0, 5)} · bolões abrem ${fmtHora(s.aberturaEm).slice(0, 5)}${s.destaque ? ` · ${s.destaque}` : ''}`}>
+                      <span
+                        className={`inline-block size-2 shrink-0 rounded-full md:mt-[5px] ${s.destaque ? 'max-md:ring-2 max-md:ring-amber-500 max-md:ring-offset-1 max-md:ring-offset-white dark:max-md:ring-offset-zinc-900' : ''}`}
+                        style={{ background: MODALIDADES[s.modalidade].cor }}
+                      />
+                      <span className={`min-w-0 leading-snug break-words max-md:sr-only ${s.destaque ? 'font-semibold' : ''}`}>
+                        {s.especial ?? NOME_MODALIDADE[s.modalidade]}
+                        {s.destaque ? ` ${s.numero ?? ''}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
                 {d.avisos
                   .filter((a) => !a.startsWith('Feriado'))
                   .map((a) => (
-                    <div key={a} className="text-amber-700 dark:text-amber-400">
+                    <div key={a} className="text-amber-700 max-md:sr-only dark:text-amber-400">
                       {a}
                     </div>
                   ))}

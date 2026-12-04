@@ -139,7 +139,7 @@ export function CartaoConcursoMkp({
         </ul>
       </div>
 
-      <dl className="mx-4 mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-zinc-200 bg-zinc-200 text-[12px] dark:border-zinc-800 dark:bg-zinc-800">
+      <dl className="mx-4 mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-zinc-200 bg-zinc-200 text-[12px] dark:border-zinc-800 dark:bg-zinc-800">
         {(
           [
             ['cidade', 'Cidade'],
@@ -177,7 +177,7 @@ export function CartaoConcursoMkp({
           const v = l.vendidasInternet + l.vendidasBalcao;
           return (
             <li key={l.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${l.estornado ? 'opacity-55' : ''}`}>
-              <a className="codigo link min-w-0 flex-1 truncate text-xs" href={linkBolao(l.id)} title="Ver o detalhe do bolão">
+              <a className="codigo link flex-1 text-xs" href={linkBolao(l.id)} title="Ver o detalhe do bolão">
                 {l.formato}
               </a>
               <span className="w-12 text-right tabular-nums" title="vendidas (internet + balcão) / total">

@@ -1,3 +1,4 @@
+import { Kpi } from '@/components/Kpi';
 import { FormFiltros, Seletor } from '@/components/FormFiltros';
 import { Grafico } from '@/components/Grafico';
 import { Indisponivel } from '@/components/Indisponivel';
@@ -32,16 +33,20 @@ export default async function Simulador({ searchParams }: { searchParams: Promis
           <Seletor nome="dia" rotulo="Dia da semana" valor={String(s.diaSemana)} opcoes={DIAS_SEMANA.map((d, i) => [String(i + 1), d] as [string, string])} />
           <Seletor nome="modalidade" rotulo="Loteria" valor={s.modalidade} opcoes={[['todas', 'Todas'], ...(['lotofacil', 'quina', 'mega-sena'] as const).map((m) => [m, NOME_MODALIDADE[m]!] as [string, string])]} />
         </FormFiltros>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid md:grid-cols-3">
           {s.porEscopo.map((e) => (
-            <div key={e.escopo} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-              <div className="rotulo">{e.escopo === 'cidade' ? s.loterica.cidade : e.escopo === 'uf' ? s.loterica.uf : 'Brasil'} · {NOME_ESCOPO[e.escopo]}</div>
-              <div className="tabular mt-1 text-2xl font-semibold">{e.paginaMediana === null ? '—' : `pág. ${e.paginaMediana}`}</div>
-              <div className="text-sm text-zinc-500">
-                {e.posicaoMediana === null ? 'sem aberturas no período' : `~${e.posicaoMediana}º (entre ${e.posicaoP10}º e ${e.posicaoP90}º) · ${fmtPct(e.chancePagina1)} de chance na pág. 1`}
-              </div>
-              <div className="mt-1 text-xs text-zinc-500">Pág. 1: {limite(e.escopo)}</div>
-            </div>
+            <Kpi
+              key={e.escopo}
+              rotulo={`${e.escopo === 'cidade' ? s.loterica.cidade : e.escopo === 'uf' ? s.loterica.uf : 'Brasil'} · ${NOME_ESCOPO[e.escopo]}`}
+              valor={e.paginaMediana === null ? '—' : `pág. ${e.paginaMediana}`}
+              detalhe={
+                <>
+                  {e.posicaoMediana === null ? 'sem aberturas no período' : `~${e.posicaoMediana}º (entre ${e.posicaoP10}º e ${e.posicaoP90}º) · ${fmtPct(e.chancePagina1)} de chance na pág. 1`}
+                  <br />
+                  Pág. 1: {limite(e.escopo)}
+                </>
+              }
+            />
           ))}
         </div>
         <p className="text-xs text-zinc-500">

@@ -49,14 +49,17 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Por loteria</h2>
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead><tr><th>Loteria</th><th className="text-right">Bolões</th><th className="text-right">R$ inserido</th><th className="text-right">% vendido</th><th className="text-right">Lucro</th></tr></thead>
             <tbody>{f.porLoteria.map((l) => <tr key={l.modalidade}><td>{NOME_MODALIDADE[l.modalidade]}</td><td className="text-right">{fmtInt(l.boloes)}</td><td className="text-right">{fmtMoeda(l.valorInserido)}</td><td className="text-right">{fmtPct(l.pctVendido)}</td><td className="text-right">{fmtMoeda(l.lucro)}</td></tr>)}</tbody>
           </table>
+          </div>
         </section>
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Evolução mês a mês (6 meses)</h2>
           <Grafico tipo="barras" rotulos={f.evolucao.map((m) => m.mes.slice(5) + '/' + m.mes.slice(2, 4))} series={[{ nome: 'R$ inserido', valores: f.evolucao.map((m) => m.valorInserido), cor: 'text-sky-500' }, { nome: 'lucro', valores: f.evolucao.map((m) => Math.max(0, m.lucro)), cor: 'text-emerald-500' }]} altura={160} />
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead>
               <tr>
@@ -81,6 +84,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
               ))}
             </tbody>
           </table>
+          </div>
           <p className="text-xs text-zinc-500">*Lucro estimado só dos concursos encerrados (terceiros: o balcão não aparece na vitrine).</p>
         </section>
       </div>
@@ -155,10 +159,12 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Perfil dos bolões</h2>
           <p className="text-sm">Cota média {f.perfil.cotaMedia === null ? '—' : fmtMoeda(f.perfil.cotaMedia)} · {f.perfil.cotasMedias ?? '—'} cotas por bolão · bolão médio {f.perfil.bolaoMedio === null ? '—' : fmtMoeda(f.perfil.bolaoMedio)}</p>
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead><tr><th>Formato</th><th className="text-right">Bolões</th><th className="text-right">% vendido</th></tr></thead>
             <tbody>{f.perfil.formatos.map((x) => <tr key={x.formato}><td className="font-mono text-xs">{x.formato}</td><td className="text-right">{x.boloes}</td><td className="text-right">{fmtPct(x.pctVendido)}</td></tr>)}</tbody>
           </table>
+          </div>
         </section>
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Velocidade de venda</h2>
@@ -171,6 +177,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
       </div>
       <section className="cartao space-y-3">
         <h2 className="font-semibold">Comparação</h2>
+        <div className="overflow-x-auto">
         <table className="tabela tabular">
           <thead><tr><th /><th className="text-right">Esta lotérica</th><th className="text-right">Mediana {f.loterica.cidade} ({f.comparacao.lotericasNaCidade})</th><th className="text-right">Mediana {f.loterica.uf} ({f.comparacao.lotericasNaUf})</th></tr></thead>
           <tbody>
@@ -181,22 +188,27 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
             {linhaComparacao('Lucro por bolão', 'lucroPorBolao', (v) => (v === null ? '—' : fmtMoeda(v)))}
           </tbody>
         </table>
+        </div>
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Maiores bolões</h2>
+          <div className="overflow-x-auto">
           <table className="tabela tabular">
             <thead><tr><th>Loteria</th><th>Formato</th><th className="text-right">Bolão</th><th className="text-right">Vendido</th><th>Entrou</th></tr></thead>
             <tbody>{f.maiores.map((b) => <tr key={b.id}><td>{NOME_MODALIDADE[b.modalidade]} {b.concurso}</td><td className="font-mono text-xs">{b.formato}</td><td className="text-right">{fmtMoeda(b.valorTotal)}</td><td className="text-right">{fmtPct(b.pctVendido)}</td><td>{fmtDataCurta(b.entrouEm)} {fmtHora(b.entrouEm).slice(0, 5)}</td></tr>)}</tbody>
           </table>
+          </div>
         </section>
         <section className="cartao space-y-3">
           <h2 className="font-semibold">Bolões à venda agora</h2>
           {f.aVendaAgora.length ? (
+            <div className="overflow-x-auto">
             <table className="tabela tabular">
               <thead><tr><th>Loteria</th><th>Formato</th><th className="text-right">Cota</th><th className="text-right">Restam</th></tr></thead>
               <tbody>{f.aVendaAgora.map((b) => <tr key={b.id}><td>{NOME_MODALIDADE[b.modalidade]} {b.concurso}</td><td className="font-mono text-xs">{b.formato}</td><td className="text-right">{fmtMoeda(b.valorCotaBase)}</td><td className="text-right">{b.disponiveis}/{b.cotasTotal}</td></tr>)}</tbody>
             </table>
+            </div>
           ) : <p className="text-sm text-zinc-500">Nenhum bolão à venda agora.</p>}
         </section>
       </div>

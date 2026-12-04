@@ -448,3 +448,22 @@ guardado (antes saía o exemplo da Mega com o nome de outra loteria).
 Ambiente novo: o Postgres local pede senha; os testes de integração usam um usuário local de teste
 (`DATABASE_URL_TESTE=postgres://radar:radar-local@localhost:5432/postgres`), criado só neste container.
 
+### Sessão 16, continuação (04/12/2026) — "continue com os próximos passos"
+
+Design sem cara de IA (3), nas 25 telas que não tinham sido revistas, com um verificador automático (Playwright) de
+texto cortado e de rolagem lateral em 33 rotas, no computador (1360 px) e no celular (390 px). Achado e corrigido:
+- rolagem lateral no celular em Posição, Mídias, ficha da lotérica, Loteca e Mega da Virada (e de 14 px no
+  computador na ficha): 26 tabelas sem invólucro de rolagem (agora `overflow-x-auto`) e cartões que alargavam a
+  grade (`.cartao` com `min-w-0`); o seletor de bolão do story em Mídias não passa mais da tela;
+- Mega da Virada com "R$ 850.000...." e "R$ 3.921.14...": dinheiro grande abreviado (`fmtMoedaCurta`: "R$ 850 mi",
+  "R$ 3,92 mi"; valor inteiro ao passar o mouse) e, em qualquer faixa de indicadores, o número longo encolhe na
+  célula estreita em vez de sair cortado;
+- Calendário no celular ilegível (nomes quebrados letra por letra): no celular a grade do mês mostra só as bolinhas
+  (especial = bolinha com anel ocre), o resto fica para a tela larga;
+- código do bolão cortado ("10…") nos cartões por concurso no celular;
+- placar do Cronômetro/Ao vivo e as 3 páginas do Simulador de posição eram cartões soltos (um com anel azul): viraram
+  a faixa de indicadores; "lotofacil" virou "Lotofácil";
+- "Vezes em que chegou primeiro" (Comparar) em etiquetas com borda: virou lista com o número alinhado;
+- temas do site em Meu site com o nome de código ("classico"): nomes de verdade;
+- gráficos de uma série só no verde vivo: na cor de destaque (azul-petróleo); cantos internos de 8 px para 6 px.
+

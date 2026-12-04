@@ -105,7 +105,7 @@ export default async function Sugestoes({ searchParams }: { searchParams: Promis
               <h3 className="font-semibold">{NOME_MODALIDADE[o.modalidade]}</h3>
               <div className="grid gap-3 md:grid-cols-3">
                 {o.prontos.map((p) => (
-                  <div key={p.opcao.formato} className="flex flex-col rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div key={p.opcao.formato} className="flex flex-col rounded-md border border-zinc-200 p-3.5 dark:border-zinc-800">
                     <div className="flex items-center justify-between gap-2 text-[12.5px]">
                       <span className="selo">{NOME_FAIXA[p.faixa]}</span>
                       <span className={COR_RISCO[p.opcao.risco]}>risco {p.opcao.risco}</span>

@@ -118,6 +118,7 @@ export default async function Concorrencia({ searchParams }: Props) {
                   </span>
                 </summary>
                 <div className="px-2 pb-3 pl-7">
+                  <div className="overflow-x-auto">
                   <table className="tabela">
                     <thead>
                       <tr>
@@ -143,6 +144,7 @@ export default async function Concorrencia({ searchParams }: Props) {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </details>
             );
