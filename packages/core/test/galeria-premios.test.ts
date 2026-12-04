@@ -41,6 +41,9 @@ describe('galeria de prêmios do site', () => {
     // a mesma faixa em jogos diferentes soma
     const onze = { acertos: 11, quantidade: 15, descricao: '11 acertos' };
     expect(descreverFaixas('lotofacil', [onze, onze, { acertos: 12, quantidade: 1, descricao: '12 acertos' }, onze, onze])).toBe('12 acertos e 60 prêmios de 11 acertos');
+    const f = (acertos: number, quantidade: number) => ({ acertos, quantidade, descricao: `${acertos} acertos` });
+    expect(descreverFaixas('lotofacil', [f(11, 90), f(14, 3), f(12, 101), f(13, 42)])).toBe('3 prêmios de 14 acertos, 42 prêmios de 13 acertos, 101 prêmios de 12 acertos e mais 90 prêmios menores');
+    expect(descreverFaixas('quina', [f(3, 21), f(2, 161), f(4, 1)])).toBe('Quadra, 21 ternos e 161 duques');
     const [g] = galeriaDePremios([p('mega-sena', 3088, '2026-11-19', 'Quadra', 730.43, 'bolao')], { dias: 30, hoje: '2026-12-04' });
     expect(tituloDoPremio(g!)).toBe('Mega-Sena 3.088: Quadra');
     expect(textoCompartilharPremio(g!, 'Lotérica Trevo de Ouro', 'https://exemplo.com/trevo/premios/mega-sena-3088')).toBe(

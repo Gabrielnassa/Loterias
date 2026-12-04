@@ -43,17 +43,11 @@ export function AvisoNotificacoes() {
     setVisivel(false);
   };
   return (
-    <section className="cartao flex flex-wrap items-center gap-x-5 gap-y-3 border-l-[3px] border-l-sky-700 py-3.5 dark:border-l-sky-400" aria-label="Avisos neste aparelho">
-      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
-      </span>
-      <div className="min-w-0 flex-1 basis-64">
-        <p className="font-semibold">Receba os avisos neste aparelho</p>
-        <p className="text-[13px] text-zinc-600 dark:text-zinc-400">Venda dos seus bolões, mudança de página, &ldquo;pode zerar&rdquo; e resultados chegam na hora, mesmo com o Radar fechado.</p>
-      </div>
+    <section className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-sky-200 bg-sky-50/60 px-4 py-3 dark:border-sky-900 dark:bg-sky-950/30" aria-label="Avisos neste aparelho">
+      <p className="min-w-0 flex-1 basis-64 text-sm">
+        <strong className="font-semibold">Avisos neste aparelho estão desligados.</strong>{' '}
+        <span className="text-zinc-600 dark:text-zinc-400">Vendas, mudança de página, &ldquo;pode zerar&rdquo; e resultados chegam mesmo com o Radar fechado.</span>
+      </p>
       <div className="flex shrink-0 items-center gap-2">
         <Link className="botao botao-primario" href="/notificacoes#este-aparelho">
           Ativar avisos

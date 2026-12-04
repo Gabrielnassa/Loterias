@@ -190,7 +190,7 @@ export function arteBoloes(d: DadosBoloes, marca: Marca): No {
   const corpo = d.itens.length
     ? h('div', { flexDirection: 'column' }, ...linhas, d.itens.length > 5 ? h('div', { fontSize: 26, color: T.suave, marginTop: 4 }, `+ ${d.itens.length - 5} bolões à venda`) : null)
     : h('div', { fontSize: 44, fontWeight: 600 }, 'Novos bolões em breve. Fale com a gente!');
-  return moldura(cor, 'Bolões disponíveis', 'Garanta sua cota', 'Cotas oficiais CAIXA, com tarifa de serviço', corpo, marca);
+  return moldura(cor, 'Bolões disponíveis', 'À venda na loja', 'Cotas oficiais CAIXA, com tarifa de serviço', corpo, marca);
 }
 
 /** Linhas de números do bolão; os acertados na cor da loteria, os outros só contornados. */
@@ -385,7 +385,7 @@ export function arteBalcao(d: DadosBalcao, estilo: EstiloBalcao, marca: Marca): 
       d.sorteio ? h('div', { fontSize: 36, marginTop: 36, fontWeight: 600 }, `Sorteio ${d.sorteio}`) : null,
       h('div', { fontSize: 23, marginTop: 28, color: 'rgba(255,255,255,0.6)' }, aviso),
     );
-    return moldura(m.cor, 'Bolão no balcão', nome, 'Garanta a sua cota na loja', corpo, marca, { escuro: true });
+    return moldura(m.cor, 'Bolão no balcão', nome, 'Cotas à venda no balcão', corpo, marca, { escuro: true });
   }
   if (estilo === 'minimo') {
     return h(
@@ -442,7 +442,7 @@ export function arteAmanha(d: DadosAmanha, marca: Marca): No {
       h('div', { fontSize: 40, fontWeight: 700, letterSpacing: -1, color: i.premioEstimado ? T.tinta : T.suave }, i.premioEstimado ? brl(i.premioEstimado) : 'aposte já'),
     ),
   );
-  const corpo = d.itens.length ? h('div', { flexDirection: 'column' }, ...linhas) : h('div', { fontSize: 44, fontWeight: 600 }, 'Sem sorteio amanhã. Aproveite para garantir a sua cota!');
+  const corpo = d.itens.length ? h('div', { flexDirection: 'column' }, ...linhas) : h('div', { fontSize: 44, fontWeight: 600 }, 'Sem sorteio amanhã. Os bolões dos próximos concursos já estão à venda.');
   return moldura(cor, 'Corre amanhã', 'Prêmios de amanhã', d.dia, corpo, marca, { compacto: d.itens.length > 4 });
 }
 
@@ -507,7 +507,7 @@ export function arteVirada(d: DadosVirada, marca: Marca): No {
     d.dias === 0 ? null : h('div', { fontSize: 44, fontWeight: 600, marginTop: 4 }, d.dias === 1 ? 'dia para a Virada' : 'dias para a Virada'),
     d.premioEstimado ? h('div', { fontSize: 32, marginTop: 34, color: 'rgba(255,255,255,0.75)' }, 'Prêmio estimado') : null,
     d.premioEstimado ? h('div', { fontSize: 76, fontWeight: 700, letterSpacing: -2, color: ouro }, brl(d.premioEstimado)) : null,
-    h('div', { fontSize: 34, fontWeight: 600, marginTop: d.premioEstimado ? 26 : 40 }, d.cotaDesde ? `Cotas de bolão a partir de ${brl(d.cotaDesde)}` : 'Garanta a sua cota de bolão'),
+    h('div', { fontSize: 34, fontWeight: 600, marginTop: d.premioEstimado ? 26 : 40 }, d.cotaDesde ? `Cotas de bolão a partir de ${brl(d.cotaDesde)}` : 'Bolões da Mega da Virada à venda'),
   );
   return moldura(ouro, `Mega da Virada ${d.ano}`, 'A maior do ano', `Sorteio em ${d.quando}`, corpo, marca, { escuro: true });
 }

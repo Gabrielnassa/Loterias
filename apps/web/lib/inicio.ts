@@ -109,11 +109,11 @@ export function checklistDoSite(site: ConfigSite | null) {
 }
 
 /** Próximo concurso especial (a Mega da Virada, pelo cronograma: a de 2026 é em 01/01 às 11h). Só nos últimos 60 dias. */
-export function proximoEspecial(agora: Date): { nome: string; dia: string; dias: number; href: string; sorteioEm: Date; quando: string } | null {
+export function proximoEspecial(agora: Date): { nome: string; dia: string; dias: number; href: string; sorteioEm: Date; apostasAte: Date; quando: string } | null {
   const v = proximaVirada(agora);
   const dias = diasAteAVirada(v, diaSP(agora));
   if (dias < 0 || dias > 60) return null;
-  return { nome: 'Mega da Virada', dia: diaSP(v.sorteioEm), dias, href: '/mega-da-virada', sorteioEm: v.sorteioEm, quando: quandoEhAVirada(v) };
+  return { nome: 'Mega da Virada', dia: diaSP(v.sorteioEm), dias, href: '/mega-da-virada', sorteioEm: v.sorteioEm, apostasAte: v.apostasAte, quando: quandoEhAVirada(v) };
 }
 
 export interface ProximoPremio {

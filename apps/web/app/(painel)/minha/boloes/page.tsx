@@ -6,7 +6,7 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { diaSP, resumoPorConcurso } from '@radar/core';
 import { CartaoConcursoMkp } from '@/components/CartaoConcursoMkp';
-import { fmtDataCurta, fmtHora, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
+import { fmtDataCurta, fmtHora, fmtInt, fmtMoeda, fmtPct, NOME_MODALIDADE } from '@/lib/formato';
 import { boloesMkp, detalheBolaoMkp, MinhaIndisponivel } from '@/lib/minha';
 import { DetalheBolao } from '@/components/DetalheBolao';
 import { extrasBoloesMkp } from '@/lib/minha-extras';
@@ -115,17 +115,34 @@ export default async function BoloesMkp({ searchParams }: { searchParams: Promis
       {d.breakEven.length && !porConcurso ? (
         <section className="cartao">
           <h2 className="mb-2 font-semibold">Break-even dos bolões à venda</h2>
-          <ul className="flex flex-wrap gap-3 text-sm">
-            {d.breakEven.map((b) => (
-              <li key={`${b.modalidade}${b.concurso}`} className="rounded-md border border-zinc-200 px-3 py-2 dark:border-zinc-800">
-                {NOME_MODALIDADE[b.modalidade]} {b.concurso}:{' '}
-                <strong>
-                  {b.breakEven.cotasFaltando === null ? 'não empata nem vendendo tudo' : b.breakEven.cotasFaltando === 0 ? 'já empatou' : `${b.breakEven.cotasFaltando} cotas pro break-even`}
-                </strong>
-                {b.breakEven.pctNecessario !== null ? <span className="text-zinc-500"> ({fmtPct(b.breakEven.pctNecessario)} do total vendido)</span> : null}
-              </li>
-            ))}
-          </ul>
+          <table className="tabela max-w-2xl">
+            <thead>
+              <tr>
+                <th>Concurso</th>
+                <th className="text-right">Cotas que faltam</th>
+                <th className="text-right">Vendido necessário</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.breakEven.map((b) => (
+                <tr key={`${b.modalidade}${b.concurso}`}>
+                  <td>
+                    <span className="font-medium">{NOME_MODALIDADE[b.modalidade]}</span> <span className="tabular text-xs text-zinc-500">{b.concurso}</span>
+                  </td>
+                  <td className="tabular text-right">
+                    {b.breakEven.cotasFaltando === null ? (
+                      <span className="text-rose-600 dark:text-rose-400">não empata vendendo tudo</span>
+                    ) : b.breakEven.cotasFaltando === 0 ? (
+                      <span className="text-emerald-700 dark:text-emerald-400">já empatou</span>
+                    ) : (
+                      fmtInt(b.breakEven.cotasFaltando)
+                    )}
+                  </td>
+                  <td className="tabular text-right text-zinc-600 dark:text-zinc-400">{b.breakEven.pctNecessario !== null ? `${fmtPct(b.breakEven.pctNecessario)} do total` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       ) : null}
 

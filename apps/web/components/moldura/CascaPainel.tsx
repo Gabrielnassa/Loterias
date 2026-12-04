@@ -228,7 +228,7 @@ export function CascaPainel({
             {topo ? <div className="flex shrink-0 items-center gap-0.5">{topo}</div> : null}
           </div>
         </header>
-        <main key={caminho} className="mx-auto w-full max-w-[1280px] flex-1 animate-surgir px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main key={caminho} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

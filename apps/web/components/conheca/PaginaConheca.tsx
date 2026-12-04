@@ -27,8 +27,8 @@ function Secao({ id, titulo, intro, children, fundo = false }: { id: string; tit
   return (
     <section id={id} className={`scroll-mt-20 py-16 sm:py-24 ${fundo ? 'border-y border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900' : ''}`}>
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6">
-        <h2 className="max-w-[760px] text-[30px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[40px]">{titulo}</h2>
-        {intro ? <p className="mt-4 max-w-[680px] text-[17px] text-pretty text-zinc-600 dark:text-zinc-400">{intro}</p> : null}
+        <h2 className="max-w-[760px] text-[26px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance sm:text-[32px]">{titulo}</h2>
+        {intro ? <p className="mt-3 max-w-[680px] text-[16.5px] text-pretty text-zinc-600 dark:text-zinc-400">{intro}</p> : null}
         <div className="mt-10 sm:mt-12">{children}</div>
       </div>
     </section>
@@ -40,7 +40,7 @@ function Itens({ itens }: { itens: { t: string; d: string }[] }) {
     <ul className="grid gap-5">
       {itens.map((i) => (
         <li key={i.t} className="grid grid-cols-[auto_1fr] gap-3">
-          <span className="mt-[9px] inline-block size-1.5 rounded-full bg-sky-600 dark:bg-sky-400" aria-hidden />
+          <span className="mt-[11px] inline-block h-px w-3 bg-zinc-400 dark:bg-zinc-500" aria-hidden />
           <span>
             <span className="font-semibold">{/[.!?]$/.test(i.t) ? i.t : `${i.t}.`}</span> <span className="text-zinc-600 dark:text-zinc-400">{i.d}</span>
           </span>
@@ -52,7 +52,7 @@ function Itens({ itens }: { itens: { t: string; d: string }[] }) {
 
 function Quadro({ legenda, children, className = '' }: { legenda: string; children: ReactNode; className?: string }) {
   return (
-    <figure className={`overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-flutuante dark:border-zinc-800 dark:bg-zinc-900 ${className}`}>
+    <figure className={`overflow-hidden rounded-md border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900 ${className}`}>
       <figcaption className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-2.5 text-[12.5px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         <span className="truncate">{legenda}</span>
         <span className="shrink-0">dados simulados</span>
@@ -63,7 +63,7 @@ function Quadro({ legenda, children, className = '' }: { legenda: string; childr
 }
 
 function Celular({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`overflow-hidden rounded-[28px] border-[6px] border-zinc-900 bg-zinc-900 shadow-flutuante dark:border-zinc-700 ${className}`}>{children}</div>;
+  return <div className={`overflow-hidden rounded-[24px] border-[6px] border-zinc-900 bg-zinc-900 dark:border-zinc-700 ${className}`}>{children}</div>;
 }
 
 export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
@@ -197,41 +197,31 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
       <main>
         {/* abertura da página */}
         <section className="relative overflow-hidden">
-          <svg aria-hidden viewBox="0 0 600 600" className="pointer-events-none absolute -top-40 -right-48 w-[640px] text-zinc-200 sm:-right-24 lg:-top-24 dark:text-zinc-800">
-            <circle cx="300" cy="300" r="290" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="300" cy="300" r="210" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="300" cy="300" r="130" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="300" cy="300" r="50" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="452" cy="148" r="14" className="fill-ocre-claro" />
-          </svg>
           <div className="relative mx-auto max-w-[1180px] px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
             <div className="lg:grid lg:grid-cols-[1fr_220px] lg:items-center lg:gap-16">
               <div>
-                <p className="flex items-center gap-2 text-[14px] font-medium text-sky-700 dark:text-sky-300">
-                  <span className="inline-block size-2 rounded-full bg-ocre-claro" aria-hidden />
-                  Para lotéricas que vendem no Marketplace de Bolões da CAIXA
-                </p>
-                <h1 className="mt-5 max-w-[900px] text-[42px] leading-[1.02] font-semibold tracking-[-0.035em] text-balance sm:text-[60px] lg:text-[68px]">
-                  O bolão certo, na hora certa, na página certa.
+                <p className="text-[14px] font-medium text-zinc-500 dark:text-zinc-400">Para lotéricas que vendem no Marketplace de Bolões da CAIXA</p>
+                <h1 className="mt-3 max-w-[820px] text-[36px] leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-[48px]">
+                  A vitrine de bolões da CAIXA, lida o dia inteiro para a sua lotérica.
                 </h1>
-                <p className="mt-6 max-w-[640px] text-[18px] leading-relaxed text-pretty text-zinc-600 dark:text-zinc-400">
+                <p className="mt-5 max-w-[640px] text-[17px] leading-relaxed text-pretty text-zinc-600 dark:text-zinc-400">
                   O Radar lê a vitrine de bolões o dia inteiro e transforma cada leitura em decisão: quanto subir da franquia, em qual formato, quando abrir e em que página o
                   apostador vai encontrar o seu bolão.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link href={acaoPrincipal.href} className="botao botao-primario h-12 px-6 text-[16px]">
+                  <Link href={acaoPrincipal.href} className="botao botao-primario h-11 px-5 text-[15px]">
                     {acaoPrincipal.texto}
                   </Link>
                   {demo ? (
-                    <a href="#dia" className="botao h-12 px-6 text-[16px]">
+                    <a href="#dia" className="botao h-11 px-5 text-[15px]">
                       Ver o que ele faz
                     </a>
                   ) : demoUrl ? (
-                    <a href={demoUrl} className="botao h-12 px-6 text-[16px]" target="_blank" rel="noopener noreferrer">
+                    <a href={demoUrl} className="botao h-11 px-5 text-[15px]" target="_blank" rel="noopener noreferrer">
                       Ver a demonstração
                     </a>
                   ) : (
-                    <Link href="/entrar" className="botao h-12 px-6 text-[16px]">
+                    <Link href="/entrar" className="botao h-11 px-5 text-[15px]">
                       Já tenho conta
                     </Link>
                   )}
@@ -266,29 +256,25 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         </section>
 
         {/* números do produto */}
-        <section aria-label="O Radar em números" className="border-y border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-          <dl className="mx-auto grid max-w-[1180px] grid-cols-2 gap-px px-4 sm:px-6 lg:grid-cols-4">
+        <section aria-label="O que o Radar mede" className="border-y border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <ul className="mx-auto flex max-w-[1180px] flex-wrap gap-x-8 gap-y-2 px-4 py-5 text-[14.5px] text-zinc-600 sm:px-6 dark:text-zinc-400">
             {[
-              { n: '5 s', t: 'entre leituras na meia hora da abertura' },
-              { n: '3', t: 'colocações por bolão: cidade, estado e Brasil' },
-              { n: '10', t: 'loterias, com conferência de prêmios em todas' },
-              { n: '16', t: 'concursos anteriores testam cada previsão' },
-            ].map((x) => (
-              <div key={x.t} className="py-7 pr-4">
-                <dt className="sr-only">{x.t}</dt>
-                <dd>
-                  <span className="block text-[34px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{x.n}</span>
-                  <span className="mt-2 block max-w-[220px] text-[14px] text-zinc-600 dark:text-zinc-400">{x.t}</span>
-                </dd>
-              </div>
+              ['5 s', 'entre leituras na meia hora da abertura'],
+              ['3 escopos', 'de colocação: cidade, estado e Brasil'],
+              ['10 loterias', 'com conferência de prêmios'],
+              ['16 concursos', 'anteriores testam cada previsão'],
+            ].map(([n, t]) => (
+              <li key={t}>
+                <strong className="font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">{n}</strong> {t}
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
 
         {/* o dia da lotérica */}
         <Secao
           id="dia"
-          titulo="Um dia de lotérica, de ponta a ponta"
+          titulo="O dia da lotérica, hora a hora"
           intro="Da franquia que abre às 5h até a abertura das 21:45, cada momento do dia tem uma tela pronta para a decisão daquela hora."
         >
           <ol className="relative grid gap-8 lg:grid-cols-5 lg:gap-6">
@@ -315,7 +301,7 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         <Secao
           id="vitrine"
           fundo
-          titulo="Saiba em que página o apostador encontra o seu bolão"
+          titulo="Em que página o apostador encontra o seu bolão"
           intro="A vitrine mostra primeiro o 1º bolão de cada lotérica (a 1ª fila), depois o 2º, e assim por diante, 30 por página. O Radar mostra onde cada bolão seu caiu e o que fazer para subir."
         >
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.35fr] lg:items-center">
@@ -356,7 +342,7 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         {/* concorrência */}
         <Secao
           id="concorrencia"
-          titulo="Quem abre antes de você, noite após noite"
+          titulo="Quem abre antes de você"
           intro="O Raio-X de abertura registra, para qualquer lotérica da vitrine, a hora do 1º bolão e a colocação em cada abertura. Dá para ver quem chega primeiro na sua cidade e desde quando."
         >
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
@@ -408,7 +394,7 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         <Secao
           id="vender"
           fundo
-          titulo="Venda além do balcão, com a marca da sua lotérica"
+          titulo="Site e artes com a marca da sua lotérica"
           intro="Um site próprio com os bolões à venda e pedido pelo WhatsApp, e artes prontas para o Instagram e o status, sempre com os dados do dia."
         >
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-center">
@@ -460,10 +446,10 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         {/* loja */}
         <Secao
           id="loja"
-          titulo="E a loja física cabe na mesma conta"
+          titulo="Gestão da loja física"
           intro="Para quem quer fechar o caixa, cuidar do cofre e cobrar os fiados no mesmo lugar onde acompanha os bolões."
         >
-          <div className="grid gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800 dark:bg-zinc-800">
+          <div className="grid gap-px overflow-hidden rounded-md border border-zinc-200 bg-zinc-200 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800 dark:bg-zinc-800">
             {[
               {
                 t: 'Fechamento de caixa',
@@ -499,8 +485,8 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         </Secao>
 
         {/* confiança */}
-        <Secao id="confianca" fundo titulo="Números com origem, não palpite" intro="Uma ferramenta de decisão só serve se você souber de onde vem cada número.">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <Secao id="confianca" fundo titulo="De onde vêm os números" intro="Cada número do painel diz se é medido, estimado ou informado por você.">
+          <dl className="grid gap-x-12 sm:grid-cols-2">
             {[
               {
                 t: 'Estimativa tem nome',
@@ -519,37 +505,45 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
                 d: 'só a vitrine pública e o que você mesmo informa sobre a sua loja.',
               },
             ].map((x) => (
-              <div key={x.t} className="rounded-2xl border border-zinc-200 p-6 dark:border-zinc-800">
-                <span aria-hidden className="block size-2 rounded-full bg-ocre-claro" />
-                <h3 className="mt-4 text-[17px] font-semibold">{x.t}</h3>
-                <p className="mt-2 text-[15px] text-zinc-600 dark:text-zinc-400">{x.d}</p>
+              <div key={x.t} className="border-t border-zinc-200 py-5 dark:border-zinc-800">
+                <dt className="text-[16px] font-semibold">{x.t}</dt>
+                <dd className="mt-1 text-[15px] text-zinc-600 dark:text-zinc-400">{x.d}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Secao>
 
         {/* planos */}
-        <Secao id="planos" titulo="Preço aberto, sem surpresa" intro={`Toda conta começa com ${DIAS_TESTE} dias de tudo liberado. Depois você escolhe o plano, ou fica no Grátis.`}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PLANOS.map((p) => (
-              <div key={p.id} className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-6 shadow-painel dark:border-zinc-800 dark:bg-zinc-900">
-                <h3 className="text-[17px] font-semibold">{p.nome}</h3>
-                <p className="mt-3">
-                  <span className="text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{reais(p.precoMensal)}</span>
-                  <span className="text-[14px] text-zinc-500"> /mês</span>
-                </p>
-                <p className="mt-4 flex-1 text-[15px] text-zinc-600 dark:text-zinc-400">{p.resumo}.</p>
-                <p className="mt-5 border-t border-zinc-200 pt-4 text-[13.5px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                  até {p.limites.lojas} {p.limites.lojas === 1 ? 'lotérica' : 'lotéricas'} · {p.limites.pessoas} pessoas · {p.limites.monitoradas} monitoradas
-                </p>
-              </div>
-            ))}
+        <Secao id="planos" titulo="Planos e preços" intro={`Toda conta começa com ${DIAS_TESTE} dias de tudo liberado. Depois você escolhe o plano, ou fica no Grátis.`}>
+          <div className="overflow-x-auto rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <table className="w-full min-w-[640px] text-left text-[15px]">
+              <thead className="border-b border-zinc-200 text-[13px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Plano</th>
+                  <th className="px-5 py-3 text-right font-medium">Por mês</th>
+                  <th className="px-5 py-3 font-medium">Inclui</th>
+                  <th className="px-5 py-3 font-medium">Limites</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {PLANOS.map((p) => (
+                  <tr key={p.id} className="align-top">
+                    <td className="px-5 py-4 font-semibold whitespace-nowrap">{p.nome}</td>
+                    <td className="px-5 py-4 text-right font-semibold whitespace-nowrap tabular-nums">{reais(p.precoMensal)}</td>
+                    <td className="px-5 py-4 text-zinc-600 dark:text-zinc-400">{p.resumo}.</td>
+                    <td className="px-5 py-4 text-[14px] text-zinc-500 dark:text-zinc-400">
+                      {p.limites.lojas} {p.limites.lojas === 1 ? 'lotérica' : 'lotéricas'} · {p.limites.pessoas} pessoas · {p.limites.monitoradas} monitoradas
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p className="mt-6 text-[14px] text-zinc-500 dark:text-zinc-400">Valores por conta, por mês, no Pix ou no cartão. Cancele quando quiser.</p>
+          <p className="mt-4 text-[14px] text-zinc-500 dark:text-zinc-400">Valores por conta, por mês, no Pix ou no cartão. Cancele quando quiser.</p>
         </Secao>
 
         {/* perguntas */}
-        <Secao id="perguntas" fundo titulo="Perguntas que todo lotérico faz">
+        <Secao id="perguntas" fundo titulo="Perguntas frequentes">
           <div className="grid max-w-[860px] divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
             {perguntas.map((q) => (
               <details key={q.p} className="group py-5">
@@ -566,29 +560,20 @@ export function PaginaConheca({ demo = false, demoUrl = null }: PropsConheca) {
         </Secao>
 
         {/* chamada final */}
-        <section className="px-4 py-16 sm:px-6 sm:py-24">
-          <div className="relative mx-auto max-w-[1180px] overflow-hidden rounded-3xl bg-zinc-900 px-6 py-14 text-white sm:px-14 dark:bg-zinc-100 dark:text-zinc-900">
-            <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -right-24 -bottom-32 w-[420px] text-white/10 dark:text-zinc-900/10">
-              <circle cx="200" cy="200" r="190" fill="none" stroke="currentColor" strokeWidth="2" />
-              <circle cx="200" cy="200" r="120" fill="none" stroke="currentColor" strokeWidth="2" />
-              <circle cx="200" cy="200" r="50" fill="none" stroke="currentColor" strokeWidth="2" />
-              <circle cx="300" cy="100" r="12" className="fill-ocre-claro" />
-            </svg>
-            <h2 className="relative max-w-[640px] text-[32px] leading-[1.08] font-semibold tracking-[-0.025em] text-balance sm:text-[44px]">
-              Chegue na próxima abertura sabendo onde vai cair.
-            </h2>
-            <p className="relative mt-4 max-w-[560px] text-[17px] text-white/70 dark:text-zinc-600">
-              {demo ? 'Abra a demonstração e veja cada tela com lotéricas fictícias.' : `Cadastre a sua lotérica pelo código da CAIXA e use tudo por ${DIAS_TESTE} dias.`}
-            </p>
-            <div className="relative mt-8 flex flex-wrap gap-3">
-              <Link
-                href={acaoPrincipal.href}
-                className="botao h-12 border-white bg-white px-6 text-[16px] text-zinc-900 hover:bg-zinc-100 dark:border-zinc-900 dark:bg-zinc-900 dark:text-white"
-              >
+        <section className="mx-auto max-w-[1180px] px-4 py-14 sm:px-6 sm:py-20">
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-zinc-300 pt-8 dark:border-zinc-700">
+            <div>
+              <h2 className="text-[24px] leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">{demo ? 'Veja as telas com dados de exemplo' : 'Teste com a sua lotérica'}</h2>
+              <p className="mt-2 max-w-[560px] text-[16px] text-zinc-600 dark:text-zinc-400">
+                {demo ? 'A demonstração usa lotéricas fictícias e roda no seu navegador.' : `Cadastre a lotérica pelo código da CAIXA e use tudo por ${DIAS_TESTE} dias.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href={acaoPrincipal.href} className="botao botao-primario h-11 px-5 text-[15px]">
                 {acaoPrincipal.texto}
               </Link>
               {demo ? null : (
-                <Link href="/entrar" className="botao h-12 border-white/30 bg-transparent px-6 text-[16px] text-white hover:bg-white/10 dark:border-zinc-900/30 dark:text-zinc-900">
+                <Link href="/entrar" className="botao h-11 px-5 text-[15px]">
                   Entrar
                 </Link>
               )}

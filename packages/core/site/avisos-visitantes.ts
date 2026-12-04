@@ -40,5 +40,5 @@ export function avisoParaVisitantes(i: { agora: Date; ultimoAviso: Date | null; 
   const partes = lista.slice(0, 3).map((g) => `${g.nome} ${g.concurso}${g.n > 1 ? ` (${g.n})` : ''}`);
   if (lista.length > 3) partes.push(`e mais ${lista.length - 3}`);
   const n = i.novos.length;
-  return { titulo: `${i.nomeLoja}: ${n === 1 ? 'bolão novo' : `${n} bolões novos`}`, corpo: `${partes.join(', ')}. Garanta a sua cota.` };
+  return { titulo: `${i.nomeLoja}: ${n === 1 ? 'bolão novo' : `${n} bolões novos`}`, corpo: `${partes.join(', ')}. Veja no site.` };
 }

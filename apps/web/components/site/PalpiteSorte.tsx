@@ -28,13 +28,19 @@ export function PalpiteSorte({ opcoes }: { opcoes: [ModalidadeSlug, string][] })
     c.width = c.offsetWidth;
     c.height = c.offsetHeight;
     ctx.globalCompositeOperation = 'source-over';
-    const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-    g.addColorStop(0, '#9ca3af');
-    g.addColorStop(1, '#d1d5db');
-    ctx.fillStyle = g;
+    // cor lisa de raspadinha (sem degradê); linhas finas na diagonal dão a textura do papel
+    ctx.fillStyle = '#c9c8c2';
     ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = '#374151';
-    ctx.font = '600 15px system-ui, sans-serif';
+    ctx.strokeStyle = 'rgba(28, 28, 26, 0.06)';
+    ctx.lineWidth = 1;
+    for (let x = -c.height; x < c.width; x += 7) {
+      ctx.beginPath();
+      ctx.moveTo(x, c.height);
+      ctx.lineTo(x + c.height, 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#3b3a36';
+    ctx.font = '600 15px "IBM Plex Sans Variable", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('Raspe aqui com o dedo ou o mouse', c.width / 2, c.height / 2 + 5);
   }, [numeros, raspado]);

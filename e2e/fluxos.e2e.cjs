@@ -56,7 +56,7 @@ async function tela(p, caminho, o = {}) {
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle', timeout: 90_000 });
   if (!/\/conheca\/?$/.test(new URL(p.url()).pathname)) falhou(`sem conta, "/" foi para ${p.url()} (esperava /conheca)`);
   else ok('sem conta, "/" leva à apresentação');
-  await tela(p, '/conheca', { titulo: /bolão certo/, contem: ['Criar conta grátis', 'Preço aberto'] });
+  await tela(p, '/conheca', { titulo: /vitrine de bolões/, contem: ['Criar conta grátis', 'Planos e preços'] });
   {
     const anon = await navegador.newContext({ viewport: { width: 390, height: 844 } });
     const pa = await anon.newPage();

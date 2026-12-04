@@ -11,7 +11,7 @@ import { boloesBalcao } from '@/lib/balcao';
 import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
-import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
+import { fmtDataCurta, fmtDataLonga, fmtHora, fmtHoraMin, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
 import { ehFundoSite, escolherPremiados, idDoPremio } from '@radar/core';
 import { boloesDoSite, premiadosDaLoja, saiuAquiDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlFachada, urlLogo, type TemaSite } from '@/lib/site';
 import {
@@ -216,7 +216,9 @@ export default async function SitePublico({ params, searchParams }: Props) {
                 <div className="font-semibold">
                   {especial.nome}: sorteio em {especial.quando}
                 </div>
-                <div className="site-suave text-sm">Garanta a sua cota antes que acabe.</div>
+                <div className="site-suave text-sm">
+                  Apostas até {fmtDataCurta(especial.apostasAte)} às {fmtHoraMin(especial.apostasAte)}.
+                </div>
               </div>
               <div className="[&_.visor]:!text-xl">
                 <Contagem alvo={especial.sorteioEm.toISOString()} />
@@ -376,7 +378,7 @@ export default async function SitePublico({ params, searchParams }: Props) {
                     <div className="text-2xl font-semibold" style={{ color: 'var(--s-destaque)' }}>
                       {fmtMoeda(p.premio)}
                     </div>
-                    <div className="site-suave text-xs">{p.faixas.join(' · ')}</div>
+                    <div className="site-suave text-sm">{p.descricao}</div>
                   </article>
                 ))}
               </div>

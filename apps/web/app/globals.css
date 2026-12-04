@@ -44,8 +44,9 @@
   --color-ocre: #c58a1a;
   --color-ocre-claro: #e8b44c;
 
-  --shadow-painel: 0 1px 2px 0 rgb(28 28 26 / 0.05);
-  --shadow-flutuante: 0 12px 32px -12px rgb(28 28 26 / 0.28), 0 2px 6px -2px rgb(28 28 26 / 0.08);
+  /* painéis só com borda (sem sombra); sombra só no que flutua sobre a tela (menus, paleta, diálogos) */
+  --shadow-painel: 0 0 #0000;
+  --shadow-flutuante: 0 10px 28px -14px rgb(28 28 26 / 0.3), 0 1px 3px rgb(28 28 26 / 0.08);
 
   --animate-pulso: pulso 2s ease-in-out infinite;
   --animate-surgir: surgir 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -123,6 +124,10 @@ kbd,
   font-family: var(--font-mono);
   font-size: 0.92em;
 }
+/* código do bolão (10J-6D-10C) nunca quebra no hífen */
+.codigo {
+  white-space: nowrap;
+}
 
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -147,73 +152,98 @@ kbd,
   background: var(--color-zinc-950);
 }
 
-.cartao {
-  @apply rounded-[10px] border border-zinc-200 bg-white p-4 shadow-painel dark:border-zinc-800 dark:bg-zinc-900;
-}
-[data-modo="escuro"] .cartao {
-  box-shadow: none;
-}
+/*
+ * Peças do painel na camada "components": as utilidades do Tailwind (camada acima) ajustam cada uso
+ * (`botao h-8 text-xs`, `cartao p-0`, `selo bg-amber-50`, `text-right` no título da coluna). Fora da camada, a peça
+ * vencia qualquer utilidade e esses ajustes não apareciam.
+ */
+@layer components {
+  /* painel: borda fina, canto pequeno, sem sombra */
+  .cartao {
+    @apply rounded-md border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
+  }
 
-/* rótulo de campo/indicador: frase normal, sem caixa-alta nem espaçamento largo */
-.rotulo {
-  @apply text-[12.5px] font-medium leading-snug text-zinc-500 dark:text-zinc-400;
-}
+  /*
+   * Indicadores: uma faixa só, dividida por linhas finas (como um painel de instrumentos), em vez de um cartão por
+   * número. O container é a grade que recebe os <Kpi> (classe .kpi); a linha é o fundo aparecendo no gap de 1px.
+   */
+  :where(.grid):has(> .kpi) {
+    gap: 1px !important;
+    overflow: hidden;
+    @apply rounded-md border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800;
+  }
+  .kpi {
+    @apply min-w-0 bg-white px-4 py-3.5 dark:bg-zinc-900;
+  }
+  /* última célula sozinha na linha (número ímpar de indicadores em 2 colunas): ocupa a linha toda */
+  @media (width < 48rem) {
+    :where(.grid-cols-2) > .kpi:last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
+  }
 
-.campo {
-  @apply h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm shadow-[inset_0_1px_1px_rgb(28_28_26/0.03)] outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 hover:border-zinc-400 focus:border-sky-600 focus:ring-[3px] focus:ring-sky-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-600 dark:focus:border-sky-400 dark:focus:ring-sky-400/20;
-}
-textarea.campo,
-select[multiple].campo {
-  @apply h-auto py-2;
-}
+  /* rótulo de campo/indicador: frase normal, sem caixa-alta nem espaçamento largo */
+  .rotulo {
+    @apply text-[12.5px] font-medium leading-snug text-zinc-500 dark:text-zinc-400;
+  }
 
-.botao {
-  @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 shadow-[0_1px_1px_rgb(28_28_26/0.04)] transition-[background-color,border-color,box-shadow] hover:border-zinc-400 hover:bg-zinc-50 active:bg-zinc-100 disabled:pointer-events-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
-}
-/* ação principal da tela: tinta cheia */
-.botao-primario {
-  @apply border-zinc-900 bg-zinc-900 text-white shadow-[0_1px_2px_rgb(28_28_26/0.18)] hover:border-zinc-800 hover:bg-zinc-800 active:bg-zinc-700 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:border-white dark:hover:bg-white;
-}
+  .campo {
+    @apply h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 hover:border-zinc-400 focus:border-sky-600 focus:ring-[3px] focus:ring-sky-600/15 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-600 dark:focus:border-sky-400 dark:focus:ring-sky-400/20;
+  }
+  textarea.campo,
+  select[multiple].campo {
+    @apply h-auto py-2;
+  }
 
-.link {
-  @apply font-medium text-sky-700 underline decoration-transparent underline-offset-[3px] transition-colors hover:decoration-sky-700/60 dark:text-sky-300 dark:hover:decoration-sky-300/60;
-}
+  .botao {
+    @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 transition-[background-color,border-color] hover:border-zinc-400 hover:bg-zinc-50 active:bg-zinc-100 disabled:pointer-events-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
+  }
+  /* ação principal da tela: tinta cheia */
+  .botao-primario {
+    @apply border-zinc-900 bg-zinc-900 text-white hover:border-zinc-800 hover:bg-zinc-800 active:bg-zinc-700 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:border-white dark:hover:bg-white;
+  }
 
-/* link dentro de texto corrido: sublinhado sempre (não depende só da cor) */
-p .link,
-li .link:not(:only-child) {
-  @apply decoration-sky-700/35 dark:decoration-sky-300/35;
-}
+  .link {
+    @apply font-medium text-sky-700 underline decoration-transparent underline-offset-[3px] transition-colors hover:decoration-sky-700/60 dark:text-sky-300 dark:hover:decoration-sky-300/60;
+  }
 
-/* selo pequeno (estado, contagem) */
-.selo {
-  @apply inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-px text-[11.5px] font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300;
-}
+  /* link dentro de texto corrido: sublinhado sempre (não depende só da cor) */
+  p .link,
+  li .link:not(:only-child) {
+    @apply decoration-sky-700/35 dark:decoration-sky-300/35;
+  }
 
-.tabela {
-  @apply w-full border-collapse text-sm;
-}
-.tabela th {
-  @apply border-b border-zinc-200 px-2.5 py-2 text-left text-[12px] font-medium whitespace-nowrap text-zinc-500 dark:border-zinc-800 dark:text-zinc-400;
-}
-.tabela td {
-  @apply border-b border-zinc-100 px-2.5 py-2 dark:border-zinc-800/80;
-}
-.tabela tbody tr:last-child td {
-  @apply border-b-0;
-}
-.tabela tbody tr {
-  @apply transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40;
-}
+  /* selo pequeno (estado): etiqueta de canto reto, não pílula; usar pouco (um por linha, só quando muda a leitura) */
+  .selo {
+    @apply inline-flex items-center gap-1 rounded-[3px] border border-zinc-200 bg-zinc-50 px-1.5 py-px text-[11.5px] font-medium leading-[1.45] text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300;
+  }
 
-.faixa-pag1 {
-  @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200;
-}
-.faixa-pag2-3 {
-  @apply bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200;
-}
-.faixa-pag4\+ {
-  @apply bg-rose-50 text-rose-800 dark:bg-rose-500/12 dark:text-rose-200;
+  .tabela {
+    @apply w-full border-collapse text-sm;
+  }
+  .tabela th {
+    @apply border-b border-zinc-200 px-2.5 py-2 text-[12px] font-medium whitespace-nowrap text-zinc-500 dark:border-zinc-800 dark:text-zinc-400;
+    text-align: left;
+  }
+  .tabela td {
+    @apply border-b border-zinc-100 px-2.5 py-2 dark:border-zinc-800/80;
+  }
+  .tabela tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .tabela tbody tr {
+    @apply transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40;
+  }
+
+  .faixa-pag1 {
+    @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200;
+  }
+  .faixa-pag2-3 {
+    @apply bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200;
+  }
+  .faixa-pag4\+ {
+    @apply bg-rose-50 text-rose-800 dark:bg-rose-500/12 dark:text-rose-200;
+  }
 }
 
 /* Site público da lotérica: 3 temas (tokens trocados pelo atributo data-tema) */
@@ -226,7 +256,7 @@ li .link:not(:only-child) {
   --s-destaque: #16586b;
   --s-destaque-texto: #ffffff;
   --s-trilho: #ecebe7;
-  --s-sombra: 0 1px 2px rgb(28 28 26 / 0.05);
+  --s-sombra: none;
   background: var(--s-fundo);
   color: var(--s-texto);
   font-size: 0.9375rem;
@@ -262,8 +292,7 @@ li .link:not(:only-child) {
 .site-cartao {
   background: var(--s-cartao);
   border: 1px solid var(--s-borda);
-  border-radius: 12px;
-  box-shadow: var(--s-sombra);
+  border-radius: 6px;
 }
 .site-suave {
   color: var(--s-suave);
@@ -276,7 +305,7 @@ li .link:not(:only-child) {
   gap: 0.4rem;
   min-height: 2.5rem;
   padding: 0 1rem;
-  border-radius: 8px;
+  border-radius: 6px;
   font-weight: 600;
   font-size: 0.875rem;
   white-space: nowrap;
@@ -304,7 +333,7 @@ li .link:not(:only-child) {
 .site-campo {
   background: var(--s-cartao);
   border: 1px solid var(--s-borda);
-  border-radius: 8px;
+  border-radius: 6px;
   min-height: 2.5rem;
   padding: 0 0.65rem;
   font-size: 0.875rem;
@@ -323,8 +352,8 @@ textarea.site-campo {
   gap: 0.4rem;
   border: 1px solid var(--s-borda);
   background: var(--s-cartao);
-  border-radius: 999px;
-  padding: 0.15rem 0.65rem;
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
   font-size: 0.8125rem;
   font-weight: 500;
 }

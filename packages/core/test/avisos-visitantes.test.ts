@@ -12,7 +12,7 @@ describe('aviso de bolão novo para visitantes do site', () => {
   it('agrupa os bolões novos numa mensagem só', () => {
     expect(avisoParaVisitantes({ agora: sp('2026-11-30T10:00:00'), ultimoAviso: null, novos, nomeLoja: 'Lotérica Exemplo' })).toEqual({
       titulo: 'Lotérica Exemplo: 3 bolões novos',
-      corpo: 'Mega-Sena 3089 (2), Lotofácil 3790. Garanta a sua cota.',
+      corpo: 'Mega-Sena 3089 (2), Lotofácil 3790. Veja no site.',
     });
   });
   it('no máximo 1 a cada 3 h; nada novo = nada', () => {
@@ -29,6 +29,6 @@ describe('aviso de bolão novo para visitantes do site', () => {
   });
   it('muitas loterias: as 3 com mais bolões e "e mais"', () => {
     const v = [3089, 3090, 3091, 3092].map((c) => ({ modalidade: 'quina' as const, concurso: c }));
-    expect(avisoParaVisitantes({ agora: sp('2026-11-30T12:00:00'), ultimoAviso: null, novos: v, nomeLoja: 'X' })!.corpo).toBe('Quina 3089, Quina 3090, Quina 3091, e mais 1. Garanta a sua cota.');
+    expect(avisoParaVisitantes({ agora: sp('2026-11-30T12:00:00'), ultimoAviso: null, novos: v, nomeLoja: 'X' })!.corpo).toBe('Quina 3089, Quina 3090, Quina 3091, e mais 1. Veja no site.');
   });
 });

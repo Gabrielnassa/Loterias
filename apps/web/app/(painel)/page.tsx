@@ -12,11 +12,6 @@ import { rankingPeriodo } from '@/lib/servico';
 
 export const dynamic = 'force-dynamic';
 
-function saudacao(agora: Date): string {
-  const h = Number(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }).format(agora));
-  return h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-}
-
 /** Barra fina de progresso (vendido, franquia). */
 function Barra({ fracao, alerta = false }: { fracao: number; alerta?: boolean }) {
   const p = Math.max(0, Math.min(1, fracao));
@@ -28,12 +23,12 @@ function Barra({ fracao, alerta = false }: { fracao: number; alerta?: boolean })
 }
 
 const ATALHOS: [string, string, string][] = [
-  ['/minha/cronometro', 'Cronômetro', 'fila pré-montada e alerta 2 min antes'],
-  ['/minha/sugestoes', 'Sugestões', 'como dividir a franquia de amanhã'],
-  ['/ao-vivo', 'Ao vivo', 'ordem de chegada na abertura'],
-  ['/minha/midias', 'Mídias', 'artes de resultado e premiados'],
-  ['/mercado', 'Monitoramento', 'vitrine agora e previsão'],
-  ['/minha/simulador', 'Simulador de posição', 'em que página você cai'],
+  ['/minha/cronometro', 'Cronômetro', 'fila pronta, alerta 2 min antes'],
+  ['/minha/sugestoes', 'Sugestões', 'divisão da franquia'],
+  ['/ao-vivo', 'Ao vivo', 'chegada na abertura'],
+  ['/minha/midias', 'Mídias', 'resultado e premiados'],
+  ['/mercado', 'Monitoramento', 'vitrine e previsão'],
+  ['/minha/simulador', 'Simulador de posição', 'página provável'],
 ];
 
 export default async function Inicio() {
@@ -41,32 +36,28 @@ export default async function Inicio() {
   const [p, ctx, aberturas, ranking] = await Promise.all([painelInicio(fonte), contexto(), fonte.aberturas(), rankingPeriodo(fonte, { semanas: 1, criterio: 'mais_aberturas' })]);
   const recentes = [...aberturas].sort((a, b) => b.t0.getTime() - a.t0.getTime()).slice(0, 6);
   const h = p.hoje;
-  const nome = ctx?.usuario.nome.split(' ')[0];
   const diaHoje = diaSP(p.agora);
 
   return (
     <div className="space-y-6">
-      {/* cabeçalho: saudação, loja e a próxima abertura */}
+      {/* cabeçalho: a loja (é ela o assunto da tela) e a próxima abertura */}
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
           <p className="text-[13px] capitalize text-zinc-500 dark:text-zinc-400">{fmtDataLonga(p.agora)}</p>
-          <h1 className="mt-1 text-[26px] leading-tight sm:text-[30px]">
-            {saudacao(p.agora)}
-            {nome ? `, ${nome}` : ''}
-          </h1>
+          <h1 className="mt-1 text-[24px] leading-tight sm:text-[28px]">{p.loja ? p.loja.nome : 'Início'}</h1>
           {p.loja ? (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-              <Link className="font-medium text-zinc-900 underline-offset-[3px] hover:underline dark:text-zinc-100" href={`/lotericas/${p.loja.codigoCaixa}`}>
-                {p.loja.nome}
-              </Link>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
               {p.loja.cidade ? <span>{`${p.loja.cidade}/${p.loja.uf}`}</span> : null}
+              <Link className="link" href={`/lotericas/${p.loja.codigoCaixa}`}>
+                Raio-X da loja
+              </Link>
               {h?.origem === 'vitrine' ? <span className="selo">estimativa pela vitrine</span> : null}
             </p>
           ) : (
-            <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">Cadastre a sua lotérica na conta para ver os seus números aqui.</p>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Cadastre a sua lotérica na conta para ver os seus números aqui.</p>
           )}
         </div>
-        <div className="cartao flex items-stretch gap-5 px-5 py-3.5">
+        <div className="flex items-stretch gap-5">
           <div>
             <p className="rotulo">{p.abertura.emAndamento ? 'Abertura em andamento desde' : 'Próxima abertura'}</p>
             <p className="visor mt-1 text-[26px] font-semibold leading-none">{fmtHora(p.abertura.t0).slice(0, 5)}</p>
@@ -183,10 +174,10 @@ export default async function Inicio() {
             </Link>
           </div>
           {p.mercado.length ? (
-            <ul className="space-y-2.5">
+            <ul className="-mx-4 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
               {p.mercado.slice(0, 6).map((c) => (
                 <li key={c.concurso.chave}>
-                  <Link href={`/mercado?concurso=${encodeURIComponent(c.concurso.chave)}`} className="group block rounded-lg border border-zinc-200 px-3 py-2.5 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50">
+                  <Link href={`/mercado?concurso=${encodeURIComponent(c.concurso.chave)}`} className="block px-4 py-2.5 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-sm font-medium">
                         {NOME_MODALIDADE[c.concurso.modalidade]} <span className="tabular text-xs text-zinc-500">{c.concurso.concurso}</span>
@@ -219,21 +210,31 @@ export default async function Inicio() {
               Calendário
             </Link>
           </div>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {p.premios.slice(0, 8).map((x) => (
-              <li key={x.modalidade} className="rounded-lg border border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
-                <div className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="font-medium">
-                    {NOME_MODALIDADE[x.modalidade]} <span className="text-zinc-500">{x.concurso}</span>
-                  </span>
-                  {x.acumulou ? <span className="selo border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">acumulou</span> : null}
-                </div>
-                <div className="mt-1 text-lg font-semibold leading-tight">{fmtMoeda(x.valor)}</div>
-                <div className="text-[12px] text-zinc-500">{x.dia ? `sorteio ${x.dia.split('-').reverse().join('/')}` : 'data a confirmar'}</div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-zinc-500">Estimativa divulgada pela CAIXA no resultado anterior de cada loteria.</p>
+          <div className="-mx-1 overflow-x-auto px-1">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Loteria</th>
+                  <th>Sorteio</th>
+                  <th className="text-right">Prêmio estimado</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {p.premios.slice(0, 8).map((x) => (
+                  <tr key={x.modalidade}>
+                    <td>
+                      <span className="font-medium">{NOME_MODALIDADE[x.modalidade]}</span> <span className="tabular text-xs text-zinc-500">{x.concurso}</span>
+                    </td>
+                    <td className="tabular text-zinc-600 dark:text-zinc-400">{x.dia ? x.dia.split('-').reverse().join('/') : 'a confirmar'}</td>
+                    <td className="tabular text-right font-semibold">{fmtMoeda(x.valor)}</td>
+                    <td className="w-0 whitespace-nowrap text-xs text-amber-700 dark:text-amber-300">{x.acumulou ? 'acumulou' : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">Estimativa da CAIXA no resultado anterior de cada loteria.</p>
         </section>
       ) : null}
 
@@ -278,23 +279,23 @@ export default async function Inicio() {
               </Link>
             </div>
             {p.metricasSite ? (
-              <div className="mb-3 grid grid-cols-3 gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-center dark:bg-zinc-800/50">
-                <div>
-                  <div className="text-lg font-semibold leading-tight">{fmtInt(p.metricasSite.visitas)}</div>
-                  <div className="text-[11.5px] text-zinc-500">visitas (7 dias)</div>
-                </div>
-                <div>
-                  <div className="text-lg font-semibold leading-tight">{fmtInt(p.metricasSite.pessoas)}</div>
-                  <div className="text-[11.5px] text-zinc-500">pessoas</div>
-                </div>
-                <div>
-                  <div className="text-lg font-semibold leading-tight">{fmtInt(p.metricasSite.whatsapp + p.metricasSite.caixa)}</div>
-                  <div className="text-[11.5px] text-zinc-500">cliques para comprar</div>
-                </div>
-              </div>
+              <dl className="mb-3 grid grid-cols-3 gap-2 border-b border-zinc-100 pb-3 dark:border-zinc-800">
+                {(
+                  [
+                    ['visitas', p.metricasSite.visitas],
+                    ['pessoas', p.metricasSite.pessoas],
+                    ['cliques p/ comprar', p.metricasSite.whatsapp + p.metricasSite.caixa],
+                  ] as const
+                ).map(([t, v]) => (
+                  <div key={t}>
+                    <dd className="visor text-lg font-semibold leading-tight">{fmtInt(v)}</dd>
+                    <dt className="text-[12px] text-zinc-500">{t}</dt>
+                  </div>
+                ))}
+              </dl>
             ) : null}
             <p className="mb-2 text-xs text-zinc-500">
-              {p.site.feitos} de {p.site.itens.length} itens preenchidos
+              Últimos 7 dias · {p.site.feitos} de {p.site.itens.length} itens preenchidos
               {p.site.site ? (
                 <>
                   {' · '}
@@ -306,11 +307,9 @@ export default async function Inicio() {
             </p>
             <ul className="space-y-1 text-sm">
               {p.site.itens.map(([t, ok]) => (
-                <li key={t} className="flex items-center gap-2">
-                  <span aria-hidden className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-950' : 'border border-zinc-300 dark:border-zinc-600'}`}>
-                    {ok ? '✓' : ''}
-                  </span>
+                <li key={t} className="flex items-baseline justify-between gap-2">
                   <span className={ok ? '' : 'text-zinc-500'}>{t}</span>
+                  <span className={`text-xs ${ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-400'}`}>{ok ? 'feito' : 'falta'}</span>
                 </li>
               ))}
             </ul>
@@ -319,12 +318,12 @@ export default async function Inicio() {
 
         <section className="cartao">
           <h2 className="mb-3 font-semibold">Atalhos</h2>
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
             {ATALHOS.map(([href, t, d]) => (
               <li key={href}>
-                <Link href={href} className="block h-full rounded-lg border border-zinc-200 px-3 py-2.5 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/50">
-                  <span className="block text-sm font-medium">{t}</span>
-                  <span className="mt-0.5 block text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">{d}</span>
+                <Link href={href} className="group flex items-baseline justify-between gap-3 py-1.5">
+                  <span className="font-medium text-sky-700 group-hover:underline dark:text-sky-300">{t}</span>
+                  <span className="truncate text-xs text-zinc-500">{d}</span>
                 </Link>
               </li>
             ))}

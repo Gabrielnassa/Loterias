@@ -15,7 +15,7 @@ const MEUS = [
 export function VitrineIlustrada() {
   const fila = (p: number) => FIM_DAS_FILAS.findIndex((f) => p <= f);
   return (
-    <figure className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-flutuante dark:border-zinc-800 dark:bg-zinc-900">
+    <figure className="overflow-hidden rounded-md border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900">
       <figcaption className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-2.5 text-[12.5px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         <span className="truncate">Mega-Sena · vitrine do estado · 30 bolões por página</span>
         <span className="shrink-0">exemplo</span>
@@ -72,7 +72,7 @@ export function VitrineIlustrada() {
           ))}
         </ul>
 
-        <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800">
+        <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800">
           {[
             { e: 'Cidade', pos: 41 },
             { e: 'Estado', pos: 74 },
@@ -106,7 +106,7 @@ const CHEGADA = [
 
 export function ChegadaIlustrada() {
   return (
-    <figure className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-flutuante dark:border-zinc-800 dark:bg-zinc-900">
+    <figure className="overflow-hidden rounded-md border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900">
       <figcaption className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-2.5 text-[12.5px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         <span className="flex min-w-0 items-center gap-2">
           <span aria-hidden className="inline-block size-2 shrink-0 rounded-full bg-emerald-500" />

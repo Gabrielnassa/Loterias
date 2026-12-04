@@ -12,9 +12,10 @@ export const fmtHora = (d: Date | string) => hora.format(new Date(d));
 export const fmtHoraMin = (d: Date | string) => horaMin.format(new Date(d));
 export const fmtDataCurta = (d: Date | string) => dataCurta.format(typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T15:00:00Z`) : new Date(d));
 export const fmtDataLonga = (d: Date | string) => dataLonga.format(new Date(d));
-export const fmtMoeda = (v: number) => moeda.format(v);
+/** Negativo com o sinal de menos tipográfico (−): o hífen deixava o navegador quebrar a linha entre o sinal e o valor. */
+export const fmtMoeda = (v: number) => moeda.format(v).replace('-', '\u2212');
 export const fmtInt = (v: number) => inteiro.format(v);
-export const fmtPct = (v: number | null | undefined, casas = 0) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(casas).replace('.', ',')}%`);
+export const fmtPct = (v: number | null | undefined, casas = 0) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(casas).replace('.', ',').replace('-', '\u2212')}%`);
 
 /** Atraso desde T0: "+7 s", "+2 min 05 s". */
 export function fmtAtraso(s: number | null | undefined): string {

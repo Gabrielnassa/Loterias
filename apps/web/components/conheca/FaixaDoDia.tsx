@@ -31,10 +31,9 @@ export function FaixaDoDia() {
   }, []);
 
   return (
-    <div className="grid gap-4 rounded-2xl border border-zinc-200 bg-white/80 p-4 shadow-painel backdrop-blur sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/80">
+    <div className="grid gap-4 rounded-md border border-zinc-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/80">
       <div className="min-w-0">
-        <p className="flex items-center gap-2 text-[13px] text-zinc-500 dark:text-zinc-400">
-          <span className="inline-block size-2 animate-pulso rounded-full bg-ocre-claro" aria-hidden />
+        <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
           {r ? `Hoje, ${DIAS[r.diaSemana]}, ${data(new Date(`${r.dia}T12:00:00-03:00`))}` : 'Hoje'}
           {r?.especial ? <span className="font-medium text-ocre">· {r.especial}</span> : null}
         </p>

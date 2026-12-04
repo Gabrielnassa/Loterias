@@ -60,9 +60,13 @@ const NOME_FAIXA: Partial<Record<ModalidadeSlug, Record<number, string>>> = {
   quina: { 5: 'Quina', 4: 'Quadra', 3: 'Terno', 2: 'Duque' },
 };
 
+/** "a", "a e b", "a, b e c". */
+const juntar = (partes: readonly string[]) => (partes.length < 2 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`);
+
 /**
  * Faixas premiadas de um bolão em palavras curtas, da maior para a menor, somando a mesma faixa de jogos diferentes:
- * "Quina e 2 quadras", "14 acertos", "60 prêmios de 11 acertos".
+ * "Quina e 2 quadras", "14 acertos", "60 prêmios de 11 acertos". Passando de 3 faixas, as menores viram
+ * "mais N prêmios menores" (a lista inteira não cabe num cartão nem numa prévia de link).
  */
 export function descreverFaixas(modalidade: ModalidadeSlug, faixas: readonly { acertos: number | null; quantidade: number; descricao: string }[]): string {
   const nomes = NOME_FAIXA[modalidade];
@@ -73,14 +77,15 @@ export function descreverFaixas(modalidade: ModalidadeSlug, faixas: readonly { a
     if (g) g.quantidade += f.quantidade;
     else grupos.set(k, { acertos: f.acertos, descricao: f.descricao, quantidade: f.quantidade });
   }
-  return [...grupos.values()]
-    .sort((a, b) => (b.acertos ?? -1) - (a.acertos ?? -1))
-    .map((f) => {
-      const curto = f.acertos !== null ? nomes?.[f.acertos] : undefined;
-      if (curto) return f.quantidade > 1 ? `${f.quantidade} ${curto.toLowerCase()}s` : curto;
-      return f.quantidade > 1 ? `${f.quantidade} prêmios de ${f.descricao}` : f.descricao;
-    })
-    .join(' e ');
+  const ordem = [...grupos.values()].sort((a, b) => (b.acertos ?? -1) - (a.acertos ?? -1));
+  const partes = ordem.slice(0, 3).map((f) => {
+    const curto = f.acertos !== null ? nomes?.[f.acertos] : undefined;
+    if (curto) return f.quantidade > 1 ? `${f.quantidade} ${curto.toLowerCase()}s` : curto;
+    return f.quantidade > 1 ? `${f.quantidade} prêmios de ${f.descricao}` : f.descricao;
+  });
+  const resto = ordem.slice(3).reduce((s, f) => s + f.quantidade, 0);
+  if (resto) partes.push(`mais ${resto} ${resto === 1 ? 'prêmio menor' : 'prêmios menores'}`);
+  return juntar(partes);
 }
 
 const moeda = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

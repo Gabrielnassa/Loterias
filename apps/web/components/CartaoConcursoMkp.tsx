@@ -60,10 +60,11 @@ export function CartaoConcursoMkp({
   const empate = r.emAberto && breakEven ? breakEven : null;
   const marca = empate?.pctNecessario ?? null;
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-painel dark:border-zinc-800 dark:bg-zinc-900" style={{ borderTopColor: m.cor, borderTopWidth: 3 }}>
+    <article className="flex flex-col overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3.5">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-[16px] font-semibold">
+            <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: m.cor }} />
             {m.nome} {r.concurso}
           </h3>
           <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400">
