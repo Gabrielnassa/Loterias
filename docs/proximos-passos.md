@@ -528,3 +528,14 @@ Curso no mesmo estilo.
   petróleo com textos nossos); Mídias avisa o que falta da loja no rodapé das artes; Comunicados com busca,
   assuntos em fichas, cartões e "foi útil?" (migração 0028); Curso com anel de progresso e barra por módulo.
 - Início: "Mídias prontas" (3 artes do dia com a marca da loja) e "Sua equipe" (pessoas e convites abertos).
+
+## 04/12/2026 — comparação completa (relatório do Gabriel, fora do git)
+
+Itens viraram a seção 9 de `docs/backlog-paridade.md` (a retomada automática a cada 3 h pega os [ ] de lá). Feitos
+hoje: Federal no calendário, Início com convites e lojas aguardando, franquia usada hoje por qualquer lotérica no
+Raio-X, prazo de cadastro do bolão no Vai zerar? (regra INFERIDA, `cadastroMin`), tempo típico por faixa com o
+"quanto preparar" no plano da abertura. Próximo da fila: prêmio editável no plano da abertura, previsão minuto a
+minuto, painel Elite/Top com franquia e fila média, aviso de página configurável, som de aviso, estilos do
+Monitoramento, anexo nos comunicados, mais fundos do site, mais aulas, vídeos com trilha própria; depois os P0 de
+dados (JSON bruto da 1ª sessão, coleta do Brasil inteiro, ranking oficial). Decisões do Gabriel: limite de franquia
+da loja, preços, OCR, arte por modelo, chat.
