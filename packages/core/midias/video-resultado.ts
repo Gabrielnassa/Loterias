@@ -123,3 +123,44 @@ export function gradeDasBolas(n: number, largura: number, topo: number, o: { rai
   }
   return { posicoes, altura: linhas * raio * 2 + (linhas - 1) * vao };
 }
+
+/**
+ * Trilha sonora PRÓPRIA do vídeo (gerada no navegador, sem arquivo de áudio nem direitos de terceiros): um acorde
+ * suave de fundo que troca a cada 2 s, uma nota curta em escala pentatônica subindo a cada dezena que entra, um
+ * acorde no destaque e outro no "próximo concurso". Só a partitura (instantes, frequências, volumes) sai daqui;
+ * quem toca é o WebAudio.
+ */
+export interface NotaTrilha {
+  /** Início em ms desde o começo do vídeo. */
+  em: number;
+  /** Duração em ms. */
+  dur: number;
+  freq: number;
+  /** 0..1 (o mixer final ainda abaixa). */
+  vol: number;
+  tipo: 'fundo' | 'bola' | 'acorde';
+}
+
+const hz = (semitonsDeLa: number) => Math.round(440 * 2 ** (semitonsDeLa / 12) * 100) / 100;
+// Dó maior em volta do lá 440: dó3 = -21, mi3 = -17, sol3 = -14, lá3 = -12, fá3 = -16, ré3 = -19
+const ACORDES_FUNDO = [
+  [-21, -17, -14], // dó
+  [-12, -9, -5], // lá menor
+  [-16, -12, -9], // fá
+  [-14, -10, -7], // sol
+];
+const PENTA = [3, 5, 7, 10, 12, 15, 17, 19, 22, 24]; // dó, ré, mi, sol, lá… acima do lá 440
+
+export function trilhaDoVideo(r: RoteiroVideo): NotaTrilha[] {
+  const notas: NotaTrilha[] = [];
+  for (let t = 0, i = 0; t < r.duracaoMs; t += 2000, i++) {
+    const dur = Math.min(2000, r.duracaoMs - t);
+    for (const s of ACORDES_FUNDO[i % ACORDES_FUNDO.length]!) notas.push({ em: t, dur, freq: hz(s), vol: 0.06, tipo: 'fundo' });
+  }
+  [...r.bolas, ...r.bolas2].forEach((b, i) => notas.push({ em: b.de, dur: 260, freq: hz(PENTA[i % PENTA.length]!), vol: 0.22, tipo: 'bola' }));
+  for (const j of [r.destaque, r.proximo]) {
+    if (!j) continue;
+    for (const s of [3, 7, 10]) notas.push({ em: j.de, dur: 900, freq: hz(s), vol: 0.12, tipo: 'acorde' });
+  }
+  return notas.sort((a, b) => a.em - b.em || a.freq - b.freq);
+}

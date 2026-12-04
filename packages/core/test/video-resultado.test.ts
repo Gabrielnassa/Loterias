@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gradeDasBolas, intervaloEntreBolas, quadroDoVideo, quicar, roteiroVideoResultado, suavizar } from '../midias/video-resultado';
+import { gradeDasBolas, intervaloEntreBolas, quadroDoVideo, quicar, roteiroVideoResultado, suavizar, trilhaDoVideo } from '../midias/video-resultado';
 
 describe('vídeo do resultado', () => {
   it('Mega-Sena: 6 bolas a cada 0,55 s, destaque, próximo concurso e pausa no fim', () => {
@@ -69,5 +69,22 @@ describe('vídeo do resultado', () => {
     expect(new Set(dupla.posicoes.map((p) => p.y)).size).toBe(1);
     expect(dupla.posicoes[0]!.raio).toBe(68);
     expect(dupla.altura).toBe(136);
+  });
+
+  it('trilha própria: acorde de fundo a cada 2 s, uma nota por dezena e acordes no destaque e no próximo', () => {
+    const r = roteiroVideoResultado({ bolas: 6, temProximo: true });
+    const n = trilhaDoVideo(r);
+    const bolas = n.filter((x) => x.tipo === 'bola');
+    expect(bolas.map((b) => b.em)).toEqual(r.bolas.map((b) => b.de));
+    // sobe a cada dezena
+    expect(bolas.every((b, i) => i === 0 || b.freq > bolas[i - 1]!.freq)).toBe(true);
+    expect(n.filter((x) => x.tipo === 'acorde').map((x) => x.em)).toEqual([r.destaque.de, r.destaque.de, r.destaque.de, r.proximo!.de, r.proximo!.de, r.proximo!.de]);
+    const fundo = n.filter((x) => x.tipo === 'fundo');
+    expect(fundo.length).toBe(Math.ceil(r.duracaoMs / 2000) * 3);
+    // nada passa do fim do vídeo e o lá de referência é 440 Hz
+    expect(fundo.every((x) => x.em + x.dur <= r.duracaoMs)).toBe(true);
+    expect(n.every((x) => x.vol > 0 && x.vol <= 0.25 && x.freq > 100 && x.freq < 2000)).toBe(true);
+    // Lotomania (20 dezenas) volta ao começo da escala sem quebrar
+    expect(trilhaDoVideo(roteiroVideoResultado({ bolas: 20 })).filter((x) => x.tipo === 'bola')).toHaveLength(20);
   });
 });

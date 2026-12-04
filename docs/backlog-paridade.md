@@ -163,8 +163,9 @@ A fazer (código):
       cada grupo, com seletor de dia (45 dias).
 - [x] P1 · Franquia usada hoje por qualquer lotérica (soma do valor sem tarifa dos bolões inseridos na janela),
       na ficha da lotérica e no Raio-X, marcada como estimativa (só internet).
-- [ ] P1 · Vídeos: trilha própria gerada no navegador (sem direitos autorais) no vídeo do resultado; vídeo do
-      "Saiu aqui!"; vídeo do maior bolão da Virada.
+- [x] P1 · Vídeos: trilha própria gerada no navegador (sem direitos autorais) no vídeo do resultado (`trilhaDoVideo`;
+      gravada junto no MP4/WebM).
+- [ ] P1 · Vídeos: vídeo do "Saiu aqui!" e vídeo do maior bolão da Virada (mesma técnica: canvas + trilha).
 - [x] P2 · Aviso de página configurável por aparelho: escolher cidade / UF / Brasil e avisar ao subir e/ou cair.
 - [x] P2 · Som ao chegar aviso com o painel aberto (opção por aparelho; útil onde o push chega mudo).
 - [ ] P2 · Monitoramento: estilo dos cards (claro / colorido / lista), botão de ampliar o gráfico e maiores bolões no

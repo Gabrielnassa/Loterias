@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { trilhaDoVideo } from '@radar/core';
+import { tocarTrilha } from '@/lib/trilha';
 import { ALTURA_VIDEO, desenharVideo, LARGURA_VIDEO, roteiroDoVideo, type DadosVideo } from '@/lib/video';
 
 /** Formatos que o MediaRecorder pode gravar, na ordem de preferência (MP4 é o que Instagram e WhatsApp aceitam). */
@@ -24,6 +26,10 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
   const [estado, setEstado] = useState<Estado>({ fase: 'previa' });
   const [segundos, setSegundos] = useState(0);
   const [formato, setFormato] = useState<string | null | undefined>(undefined);
+  // trilha sonora própria (gerada aqui, sem direitos de terceiros); dá para gravar sem som
+  const [comTrilha, setComTrilha] = useState(true);
+  const notas = useMemo(() => trilhaDoVideo(roteiro), [roteiro]);
+  const audio = useRef<AudioContext | null>(null);
   // o laço lê o início da passada daqui (gravar recomeça do zero sem recriar o laço)
   const passada = useRef({ inicio: 0, gravando: false, aoTerminar: null as null | (() => void) });
 
@@ -77,10 +83,25 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
       return;
     }
     const stream = c.captureStream(30);
-    const rec = new MediaRecorder(stream, { mimeType: formato, videoBitsPerSecond: 8_000_000 });
+    // a trilha vai direto para a gravação (não toca no alto-falante)
+    let mestre: GainNode | null = null;
+    if (comTrilha) {
+      try {
+        audio.current ??= new AudioContext();
+        const ctx = audio.current;
+        void ctx.resume();
+        const destino = ctx.createMediaStreamDestination();
+        mestre = tocarTrilha(ctx, destino, notas);
+        for (const t of destino.stream.getAudioTracks()) stream.addTrack(t);
+      } catch {
+        mestre = null; // sem áudio neste navegador: grava só a imagem
+      }
+    }
+    const rec = new MediaRecorder(stream, { mimeType: formato, videoBitsPerSecond: 8_000_000, ...(mestre ? { audioBitsPerSecond: 128_000 } : {}) });
     const partes: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
     rec.onstop = () => {
+      mestre?.disconnect();
       stream.getTracks().forEach((t) => t.stop());
       const tipo = formato.split(';')[0]!;
       const ext = tipo === 'video/mp4' ? 'mp4' : 'webm';
@@ -95,6 +116,18 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
     rec.start(250);
     setSegundos(0);
     setEstado({ fase: 'gravando', inicio });
+  }
+
+  // ouvir a trilha no alto-falante, junto com a prévia recomeçando do zero
+  function ouvir() {
+    try {
+      audio.current ??= new AudioContext();
+      void audio.current.resume();
+      passada.current.inicio = performance.now();
+      tocarTrilha(audio.current, audio.current.destination, notas);
+    } catch {
+      /* navegador sem áudio */
+    }
   }
 
   async function compartilhar(arquivo: File) {
@@ -125,6 +158,15 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
           <dt className="text-zinc-500">Serve para</dt>
           <dd>status do WhatsApp, stories e reels</dd>
         </dl>
+        <div className="flex flex-wrap items-center gap-3 text-[13px]">
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={comTrilha} onChange={(e) => setComTrilha(e.target.checked)} disabled={estado.fase === 'gravando'} />
+            Trilha sonora própria
+          </label>
+          <button type="button" className="botao h-8 px-3 text-[13px]" onClick={ouvir} disabled={estado.fase === 'gravando'}>
+            Ouvir com a prévia
+          </button>
+        </div>
         {estado.fase === 'gravando' ? (
           <p className="tabular-nums" role="status">
             Gravando… {segundos} de {total} s. Deixe esta aba aberta.
@@ -153,7 +195,7 @@ export function VideoResultado({ dados, nomeArquivo }: { dados: DadosVideo; nome
           )}
         </div>
         {webm ? <p className="text-[12.5px] text-zinc-500">Este navegador grava em WebM. Para postar no Instagram, grave pelo Chrome atualizado ou pelo Safari (MP4).</p> : null}
-        <p className="text-[12.5px] text-zinc-500">O vídeo é feito aqui no aparelho; nada é enviado para o servidor.</p>
+        <p className="text-[12.5px] text-zinc-500">O vídeo e a trilha são feitos aqui no aparelho (música gerada pelo Radar, sem direitos de terceiros); nada é enviado para o servidor.</p>
         {dados.demonstracao ? <p className="text-[12.5px] text-amber-700 dark:text-amber-300">Exemplo com a Mega-Sena 3.088 real: com o coletor ligado, sai o resultado do dia.</p> : null}
       </div>
     </div>
