@@ -154,7 +154,7 @@ A fazer (código):
       pública (`docs/fonte-caixa.md`); se só existir no portal de parceiros, continua sem (não logar lá).
 - [x] P1 · Vai zerar?: prazo de cadastro do bolão por modalidade (padrão 1 h 15 antes do fechamento das cotas,
       configurável; regra INFERIDA até a 1ª sessão real confirmar), com contagem regressiva.
-- [ ] P1 · Plano da abertura: tempo típico até o bolão entrar em cada faixa de página (1–2, 3–9, 10+) com o aviso
+- [x] P1 · Plano da abertura: tempo típico até o bolão entrar em cada faixa de página (1–2, 3–9, 10+) com o aviso
       "deixe o bolão pronto antes" quando a faixa exige entrar em segundos.
 - [ ] P1 · Plano da abertura: prêmio do próximo concurso editável (reusa o prêmio informado; o oficial vence e a
       tela marca "atualizado").

@@ -120,3 +120,16 @@ export function planoAberturaPorPagina(
     return { faixa: f.id, base, entradas: pool.length, atrasoMedianoS: atraso === null || atraso === undefined ? null : Math.round(atraso), itens, valorNoPlano: centavos(usado) };
   });
 }
+
+export type PreparoAbertura = 'pronto' | 'antecedencia' | 'na-hora';
+
+/**
+ * Quanto preparar o bolão para cair numa faixa: quem entra até 60 s depois do horário só tem tempo de confirmar
+ * (deixe montado antes); até 3 min dá para revisar na hora; depois disso, dá para montar na hora.
+ */
+export function preparoParaFaixa(atrasoMedianoS: number | null): { nivel: PreparoAbertura; texto: string } | null {
+  if (atrasoMedianoS === null) return null;
+  if (atrasoMedianoS <= 60) return { nivel: 'pronto', texto: 'Deixe o bolão montado antes do horário: na hora só dá tempo de confirmar.' };
+  if (atrasoMedianoS <= 180) return { nivel: 'antecedencia', texto: 'Monte com antecedência; dá para revisar e confirmar na hora.' };
+  return { nivel: 'na-hora', texto: 'Dá para montar o bolão na hora, sem pressa.' };
+}

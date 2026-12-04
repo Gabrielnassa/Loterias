@@ -6,7 +6,7 @@ import { fonteDeDados } from '@/lib/fonte-dados';
 import { Contagem } from '@/components/Contagem';
 import { CalendarioAbriuRapido } from '@/components/CalendarioAbriuRapido';
 import { DIAS_SEMANA, fmtAtraso, fmtDataCurta, fmtHora, fmtMoeda, fmtPct } from '@/lib/formato';
-import { ehModalidade, isodowDoDia, diaSP } from '@radar/core';
+import { ehModalidade, isodowDoDia, diaSP, preparoParaFaixa } from '@radar/core';
 import { MinhaIndisponivel, posicaoMinha } from '@/lib/minha';
 import { planoDaAberturaPorPagina } from '@/lib/plano-abertura';
 import { NOME_MODALIDADE } from '@/lib/formato';
@@ -223,8 +223,17 @@ export default async function PosicaoNaAbertura({ searchParams }: { searchParams
                 <h3 className="font-semibold">{f.faixa === '10+' ? 'Pág. 10 ou depois' : `Págs. ${f.faixa.replace('-', ' a ')}`}</h3>
                 <span className={`selo ${f.faixa === '1-2' ? 'faixa-pag1' : f.faixa === '3-9' ? 'faixa-pag2-3' : 'faixa-pag4+'}`}>{f.faixa === '1-2' ? 'zona quente' : f.faixa === '3-9' ? 'visível' : 'pouca visibilidade'}</span>
               </div>
-              <p className="mt-1 text-[13px] text-zinc-600 dark:text-zinc-400">
-                Quem cai aqui entra em média {f.atrasoMedianoS === null ? '—' : fmtAtraso(f.atrasoMedianoS)} depois do horário · base: {f.base === 'cidade' ? d.loterica.cidade : f.base === 'uf' ? d.loterica.uf : 'Brasil'} ({f.entradas})
+              <p className="mt-2 flex items-baseline gap-2">
+                <span className="tabular shrink-0 whitespace-nowrap text-xl font-semibold">{f.atrasoMedianoS === null ? '—' : fmtAtraso(f.atrasoMedianoS)}</span>
+                <span className="text-[13px] text-zinc-600 dark:text-zinc-400">depois do horário, em média, entra quem cai aqui</span>
+              </p>
+              {preparoParaFaixa(f.atrasoMedianoS) ? (
+                <p className={`mt-1 text-[13px] ${preparoParaFaixa(f.atrasoMedianoS)!.nivel === 'pronto' ? 'font-medium text-rose-700 dark:text-rose-400' : 'text-zinc-700 dark:text-zinc-300'}`}>
+                  {preparoParaFaixa(f.atrasoMedianoS)!.texto}
+                </p>
+              ) : null}
+              <p className="mt-1 text-xs text-zinc-500">
+                base: {f.base === 'cidade' ? d.loterica.cidade : f.base === 'uf' ? d.loterica.uf : 'Brasil'} ({f.entradas} entradas)
               </p>
               {f.itens.length ? (
                 <div className="overflow-x-auto">

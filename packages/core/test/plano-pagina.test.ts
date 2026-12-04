@@ -28,3 +28,14 @@ describe('plano da abertura por faixa de página', () => {
     expect(plano[0]!.valorNoPlano).toBe(42);
   });
 });
+
+describe('preparo para a faixa', () => {
+  it('pronto até 60 s, antecedência até 3 min, na hora depois; sem dado = null', async () => {
+    const { preparoParaFaixa } = await import('../minha/plano-pagina');
+    expect(preparoParaFaixa(35)?.nivel).toBe('pronto');
+    expect(preparoParaFaixa(60)?.nivel).toBe('pronto');
+    expect(preparoParaFaixa(111)?.nivel).toBe('antecedencia');
+    expect(preparoParaFaixa(247)?.nivel).toBe('na-hora');
+    expect(preparoParaFaixa(null)).toBeNull();
+  });
+});
