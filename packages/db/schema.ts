@@ -587,6 +587,18 @@ export const comunicados = pgTable('comunicados', {
   publicadoEm: tz('publicado_em'),
 });
 
+// "Foi útil?" dos comunicados (0028_comunicado_avaliacoes.sql)
+export const comunicadoAvaliacoes = pgTable(
+  'comunicado_avaliacoes',
+  {
+    comunicadoId: id64('comunicado_id').notNull(),
+    usuarioId: uuid('usuario_id').notNull(),
+    util: boolean('util').notNull(),
+    em: tz('em').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.comunicadoId, t.usuarioId] })],
+);
+
 // Indicações (0017_indicacoes.sql)
 export const indicacoes = pgTable('indicacoes', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -635,5 +647,6 @@ export const todasAsTabelas = {
   configSistema,
   boloesBalcao,
   comunicados,
+  comunicadoAvaliacoes,
   indicacoes,
 };

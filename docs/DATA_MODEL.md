@@ -46,6 +46,7 @@ UTC (`timestamptz`); dinheiro em `numeric` (nunca float); regras de calendário 
 | `sites`, `site_eventos`, `site_inscricoes` | Site público da lotérica, métricas com id anônimo e avisos de bolão novo (push anônimo) |
 | `boloes_balcao` | Reserva de bolão registrado no terminal, mostrado no site |
 | `comunicados` | Mural manual moderado por administradores |
+| `comunicado_avaliacoes` | "Foi útil?": uma avaliação por pessoa e comunicado (útil ou não; trocar e desfazer) (0028) | sai com a pessoa e com o comunicado |
 | `config_sistema` | Chaves geradas pelo `migrate` (VAPID) |
 
 ## Retenção e idempotência

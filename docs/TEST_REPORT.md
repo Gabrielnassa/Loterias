@@ -18,12 +18,12 @@ E2E_URL=http://localhost:3000 E2E_LINK_CMD="./deploy/computador/radar.sh link" N
 
 | Pacote | Testes | O que cobre |
 | --- | ---: | --- |
-| `@radar/core` | 509 | Regras puras: fila, posição, página, franquia (sem balcão e estorno), financeiro em centavos inteiros (tarifa truncada, comissão, sobra, lucro, break-even com e sem comissão, zerados e arredondamento), conferência de prêmios contra as tabelas oficiais, previsão e backtest, Vai zerar e limites configuráveis, alertas (45 min, 6 h finais, mudança de padrão, acertou X de Y, arte pronta, fiados a cobrar), sugestões, Raio-X, concorrentes por distância, aprovação de lotérica, auditoria, prêmio informado, site, gestão, próximos concursos especiais, abriu rápido no mês |
+| `@radar/core` | 510 | Regras puras: fila, posição, página, franquia (sem balcão e estorno), financeiro em centavos inteiros (tarifa truncada, comissão, sobra, lucro, break-even com e sem comissão, zerados e arredondamento), conferência de prêmios contra as tabelas oficiais, previsão e backtest, Vai zerar e limites configuráveis, alertas (45 min, 6 h finais, mudança de padrão, acertou X de Y, arte pronta, fiados a cobrar), sugestões, Raio-X, concorrentes por distância, aprovação de lotérica, auditoria, prêmio informado, site, gestão, próximos concursos especiais, abriu rápido no mês, "foi útil?" dos comunicados |
 | `@radar/web` | 116 | Rotas e telas com memória e Postgres: contas (cadastro, link, senha com regravação do hash, convites, papéis, aprovação de lotérica, auditoria, exclusão LGPD), Minha lotérica (bolões, detalhe, franquia, financeiro, conferência, estorno, sobra), localizações, prêmio informado, mercado, site, API pública, gestão, planos |
 | `@radar/worker` | 32 | Coletor contra um portal falso: paginação, escopos, sessão expirada, bloqueio, fim de janela, Postgres |
-| `@radar/db` | 13 | Migrações 0001 a 0027 e espelho Drizzle, partições e retenção, exclusão de contas |
+| `@radar/db` | 13 | Migrações 0001 a 0028 e espelho Drizzle, partições e retenção, exclusão de contas |
 | `@radar/avisos` | 6 | Gerador de alertas no Postgres (abertura, vendas, resultado com "arte pronta" só para quem abre Mídias, "vai zerar" do mercado nas 6 h finais com 45 min, fiados a cobrar 1x por dia às 9h) |
-| **Total** | **676** | Todos passando; `pnpm typecheck` sem erros |
+| **Total** | **677** | Todos passando; `pnpm typecheck` sem erros |
 
 ## Ponta a ponta (Playwright)
 

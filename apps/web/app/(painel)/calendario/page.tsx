@@ -7,6 +7,8 @@ import { CompartilharArte } from '@/components/CompartilharArte';
 import { Kpi } from '@/components/Kpi';
 import { textoSobreCor } from '@/lib/cor';
 import { referenciasConcursos } from '@/lib/calendario';
+import { MarcaLoteria } from '@/components/MarcaLoteria';
+import { TituloCartao } from '@/components/TituloCartao';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Calendário de sorteios' };
@@ -70,56 +72,69 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
         <Kpi rotulo="Sorteios hoje" valor={hojeNoMes.length} detalhe={hojeNoMes.length ? hojeNoMes.map((s) => NOME_MODALIDADE[s.modalidade]).join(' · ') : 'sem sorteio hoje'} />
       </div>
 
-      <section className="cartao space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Próximos 7 dias</h2>
-          <span className="flex gap-2">
-            <CompartilharArte url="/api/artes/semana?x=1" nome="sorteios-da-semana" />
-            <a className="botao" href="/api/artes/semana?baixar=1">
-              Salvar como imagem
-            </a>
-          </span>
-        </div>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {semana.map((d) => (
-            <li key={d.dia} className={`rounded-md border p-2 text-sm ${d.dia === hoje ? 'border-sky-600/50 dark:border-sky-400/50' : 'border-zinc-200 dark:border-zinc-800'}`}>
-              <div className="font-semibold">
-                {diaDaSemana(d.dia)} {fmtDataCurta(d.dia)}
-                {d.dia === hoje ? <span className="ml-1 text-xs font-normal text-sky-700 dark:text-sky-300">hoje</span> : null}
-                {d.sorteios[0] ? <span className="ml-1 text-xs font-normal text-zinc-500">· {fmtHora(d.sorteios[0].sorteioEm).slice(0, 2)}h</span> : null}
-              </div>
-              {d.sorteios.length ? (
-                d.sorteios.map((s) => (
-                  <div key={s.modalidade} className={`flex items-center gap-1.5 ${s.destaque ? 'font-semibold' : ''}`}>
-                    <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: MODALIDADES[s.modalidade].cor }} />
-                    {NOME_MODALIDADE[s.modalidade]} {s.numero ?? ''}
-                    {s.destaque ? <span className="rounded bg-amber-100 px-1 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">{s.especial ?? s.destaque.replace(' (prêmio reforçado)', '')}</span> : null}
-                  </div>
-                ))
-              ) : (
-                <div className="text-zinc-500">{feriadoSemSorteio(d.dia) ? `feriado (${feriadoSemSorteio(d.dia)}): sem sorteio` : 'sem sorteio'}</div>
-              )}
-            </li>
-          ))}
+      <section className="cartao">
+        <TituloCartao
+          icone="calendario"
+          tom="violeta"
+          titulo="Próximos 7 dias"
+          subtitulo="Número do concurso projetado pelo cronograma; especiais em destaque"
+          acao={
+            <span className="flex gap-2">
+              <CompartilharArte url="/api/artes/semana?x=1" nome="sorteios-da-semana" />
+              <a className="botao" href="/api/artes/semana?baixar=1">
+                Salvar como imagem
+              </a>
+            </span>
+          }
+        />
+        <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
+          {semana.map((d) => {
+            const ehHoje = d.dia === hoje;
+            return (
+              <li key={d.dia} className={`flex flex-col overflow-hidden rounded-lg border ${ehHoje ? 'border-sky-600/60 dark:border-sky-400/50' : 'border-zinc-200 dark:border-zinc-800'}`}>
+                <div className={`flex items-baseline justify-between gap-2 px-3 py-2 ${ehHoje ? 'bg-sky-50 dark:bg-sky-400/10' : 'bg-zinc-50 dark:bg-zinc-800/50'}`}>
+                  <span className="text-[13.5px] font-semibold">
+                    {diaDaSemana(d.dia)} <span className="tabular font-normal text-zinc-500">{fmtDataCurta(d.dia)}</span>
+                  </span>
+                  {ehHoje ? <span className="text-[11.5px] font-semibold text-sky-700 dark:text-sky-300">hoje</span> : d.sorteios[0] ? <span className="text-[11.5px] text-zinc-500">{fmtHora(d.sorteios[0].sorteioEm).slice(0, 2)}h</span> : null}
+                </div>
+                {d.sorteios.length ? (
+                  <ul className="flex-1 space-y-1.5 p-2.5">
+                    {d.sorteios.map((s) => (
+                      <li key={s.modalidade} className="flex items-start gap-2">
+                        <MarcaLoteria modalidade={s.modalidade} tamanho={22} />
+                        <span className="min-w-0 text-[13px] leading-tight">
+                          <span className={`block truncate ${s.destaque ? 'font-semibold' : 'font-medium'}`}>{NOME_MODALIDADE[s.modalidade]}</span>
+                          <span className="tabular block text-[11.5px] text-zinc-500">
+                            {s.numero ? `conc. ${s.numero.toLocaleString('pt-BR')}` : ''}
+                            </span>
+                          {s.destaque ? <span className="mt-0.5 block w-fit rounded bg-amber-100 px-1 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">{s.especial ?? s.destaque.replace(' (prêmio reforçado)', '')}</span> : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="flex-1 p-2.5 text-[13px] text-zinc-500">{feriadoSemSorteio(d.dia) ? `Feriado (${feriadoSemSorteio(d.dia)}): sem sorteio` : 'Sem sorteio'}</p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
-      <section className="cartao space-y-3">
-        <div>
-          <h2 className="font-semibold">Quando cada loteria sorteia</h2>
-          <p className="text-xs text-zinc-500">Dias da semana (horário de Brasília) e o próximo concurso a partir de hoje.</p>
-        </div>
+      <section className="cartao">
+        <TituloCartao icone="grade" tom="azul" titulo="Quando cada loteria sorteia" subtitulo="Dias da semana (horário de Brasília) e o próximo concurso a partir de hoje" />
         <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {resumo.loterias.map((l) => {
             const mod = MODALIDADES[l.modalidade];
             return (
               <li key={l.modalidade} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-zinc-100 pb-2.5 last:border-0 dark:border-zinc-800">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 font-medium">
-                    <span className="inline-block size-2.5 shrink-0 rounded-full" style={{ background: mod.cor }} />
+                  <div className="flex items-center gap-2 font-medium">
+                    <MarcaLoteria modalidade={l.modalidade} tamanho={24} />
                     {mod.nome}
                   </div>
-                  <div className="text-xs text-zinc-500">
+                  <div className="pl-8 text-xs text-zinc-500">
                     {l.proximo ? (
                       <>
                         próximo: <span className="font-medium text-zinc-700 tabular-nums dark:text-zinc-300">{l.proximo.numero ?? '—'}</span> ·{' '}

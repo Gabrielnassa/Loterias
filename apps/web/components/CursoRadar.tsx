@@ -6,6 +6,30 @@ import { progressoDoCurso, type ModuloCurso } from '@radar/core';
 
 const CHAVE = 'radar-curso';
 
+/** Cor de cada módulo (ladrilho do número e barra do topo). */
+const TOM_MODULO: [string, string][] = [
+  ['bg-sky-600', 'bg-sky-600 dark:bg-sky-400'],
+  ['bg-emerald-600', 'bg-emerald-500'],
+  ['bg-amber-500', 'bg-amber-500'],
+  ['bg-violet-600', 'bg-violet-500'],
+  ['bg-rose-500', 'bg-rose-500'],
+];
+
+/** Anel com a porcentagem do curso. */
+function AnelProgresso({ pct }: { pct: number }) {
+  const r = 30;
+  const volta = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-grid size-[76px] shrink-0 place-items-center">
+      <svg viewBox="0 0 76 76" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="38" cy="38" r={r} fill="none" strokeWidth="7" className="stroke-zinc-200 dark:stroke-zinc-800" />
+        <circle cx="38" cy="38" r={r} fill="none" strokeWidth="7" strokeLinecap="round" className="stroke-emerald-500 transition-[stroke-dashoffset]" strokeDasharray={volta} strokeDashoffset={volta * (1 - pct)} />
+      </svg>
+      <span className="tabular text-[17px] font-semibold">{Math.round(pct * 100)}%</span>
+    </span>
+  );
+}
+
 /** O curso com o progresso deste navegador: marcar a aula como vista, barra por módulo e "continuar de onde parou". */
 export function CursoRadar({ curso }: { curso: readonly ModuloCurso[] }) {
   const [vistas, setVistas] = useState<string[]>([]);
@@ -30,45 +54,63 @@ export function CursoRadar({ curso }: { curso: readonly ModuloCurso[] }) {
   const alternar = (id: string) => gravar(vistas.includes(id) ? vistas.filter((x) => x !== id) : [...vistas, id]);
   return (
     <div className="space-y-5">
-      <section className="cartao flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="rotulo">Seu progresso</div>
-          <div className="mt-1 text-[22px] font-semibold leading-none">
-            {p.vistas} de {p.total} aulas
+      <section className="cartao grid items-center gap-5 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <AnelProgresso pct={p.pct} />
+        <div className="min-w-0 space-y-3">
+          <div>
+            <div className="text-[13px] text-zinc-500">Seu progresso</div>
+            <div className="text-[22px] font-semibold leading-tight">
+              {p.vistas} de {p.total} aulas
+            </div>
           </div>
-          <span className="mt-3 block h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-            <span className="block h-full rounded-full bg-sky-600 transition-[width] dark:bg-sky-400" style={{ width: `${Math.round(p.pct * 100)}%` }} />
-          </span>
+          <ul className="grid grid-cols-5 gap-2" aria-label="Progresso por módulo">
+            {curso.map((m, i) => {
+              const pm = p.porModulo[i]!;
+              return (
+                <li key={m.id} title={`${m.titulo}: ${pm.vistas}/${pm.total}`} className="min-w-0">
+                  <span className="block h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                    <span className={`block h-full rounded-full ${TOM_MODULO[i % TOM_MODULO.length]![1]}`} style={{ width: `${pm.total ? Math.round((pm.vistas / pm.total) * 100) : 0}%` }} />
+                  </span>
+                  <span className="mt-1 block truncate text-[11.5px] text-zinc-500">{m.titulo}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         {p.proxima ? (
           <button
             type="button"
-            className="botao botao-primario"
+            className="botao botao-primario justify-self-start md:justify-self-end"
             onClick={() => {
               const id = `${p.proxima!.modulo}/${p.proxima!.aula}`;
               setAberta(id);
               document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }}
           >
-            {p.vistas ? 'Continuar de onde parei' : 'Começar'}
+            {p.vistas ? 'Continuar de onde parei' : 'Começar o curso'}
           </button>
         ) : (
-          <span className="selo faixa-pag1">curso concluído</span>
+          <span className="selo faixa-pag1 justify-self-start md:justify-self-end">curso concluído</span>
         )}
       </section>
       {curso.map((m, i) => {
         const pm = p.porModulo[i]!;
         return (
           <section key={m.id} className="cartao space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-semibold">
-                {i + 1}. {m.titulo}
-              </h2>
-              <span className="text-xs text-zinc-500">
-                {pm.vistas}/{pm.total} aulas
+            <div className="flex items-start gap-3">
+              <span aria-hidden className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[15px] font-semibold text-white ${TOM_MODULO[i % TOM_MODULO.length]![0]}`}>
+                {i + 1}
               </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <h2 className="text-[16px] font-semibold">{m.titulo}</h2>
+                  <span className="text-[12.5px] text-zinc-500">
+                    {pm.vistas === pm.total ? 'concluído' : `${pm.vistas} de ${pm.total} aulas`}
+                  </span>
+                </div>
+                <p className="text-[13.5px] text-zinc-600 dark:text-zinc-400">{m.resumo}</p>
+              </div>
             </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">{m.resumo}</p>
             <ol className="divide-y divide-zinc-100 dark:divide-zinc-800">
               {m.aulas.map((a) => {
                 const id = `${m.id}/${a.id}`;

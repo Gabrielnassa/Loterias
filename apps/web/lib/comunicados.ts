@@ -14,6 +14,10 @@ export interface Comunicado {
   criadoEm: Date;
   publicadoEm: Date | null;
   novo: boolean;
+  /** "Foi útil?": quantas pessoas marcaram útil / não útil e o que a pessoa que está vendo marcou (null = nada). */
+  uteis: number;
+  naoUteis: number;
+  minha: boolean | null;
 }
 
 export class ErroComunicado extends Error {}
@@ -21,13 +25,17 @@ export class ErroComunicado extends Error {}
 const sqlDe = (fonte: FonteDadosRaioX) => (fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null);
 export const souAdmin = (email: string | null | undefined) => ehAdmin(email, process.env.RADAR_ADMINS);
 
-export async function listarComunicados(fonte: FonteDadosRaioX, o: { admin?: boolean; busca?: string | null; assunto?: string | null } = {}): Promise<Comunicado[]> {
+export async function listarComunicados(fonte: FonteDadosRaioX, o: { admin?: boolean; busca?: string | null; assunto?: string | null; usuarioId?: string | null } = {}): Promise<Comunicado[]> {
   const sql = sqlDe(fonte);
   if (!sql) return [];
   const agora = fonte.agora();
   const termo = (o.busca ?? '').trim();
-  const rs = await sql<{ id: number; titulo: string; resumo: string; corpo: string | null; assunto: AssuntoComunicado; link: string | null; situacao: Comunicado['situacao']; criado_em: Date | string; publicado_em: Date | string | null }[]>`
-    select id, titulo, resumo, corpo, assunto, link, situacao, criado_em, publicado_em from comunicados
+  const rs = await sql<{ id: number; titulo: string; resumo: string; corpo: string | null; assunto: AssuntoComunicado; link: string | null; situacao: Comunicado['situacao']; criado_em: Date | string; publicado_em: Date | string | null; uteis: number; nao_uteis: number; minha: boolean | null }[]>`
+    select c.id, titulo, resumo, corpo, assunto, link, situacao, criado_em, publicado_em,
+      (select count(*)::int from comunicado_avaliacoes a where a.comunicado_id = c.id and a.util) as uteis,
+      (select count(*)::int from comunicado_avaliacoes a where a.comunicado_id = c.id and not a.util) as nao_uteis,
+      (select a.util from comunicado_avaliacoes a where a.comunicado_id = c.id and a.usuario_id = ${o.usuarioId ?? null}::uuid) as minha
+    from comunicados c
     where (${o.admin ? true : false} or situacao = 'publicado')
       and (${o.assunto ?? null}::text is null or assunto = ${o.assunto ?? null})
       and (${termo} = '' or titulo ilike ${'%' + termo + '%'} or resumo ilike ${'%' + termo + '%'})
@@ -35,7 +43,7 @@ export async function listarComunicados(fonte: FonteDadosRaioX, o: { admin?: boo
     limit 200`;
   return rs.map((r) => {
     const publicadoEm = r.publicado_em ? new Date(r.publicado_em) : null;
-    return { id: Number(r.id), titulo: r.titulo, resumo: r.resumo, corpo: r.corpo, assunto: r.assunto, link: r.link, situacao: r.situacao, criadoEm: new Date(r.criado_em), publicadoEm, novo: comunicadoNovo(publicadoEm, agora) };
+    return { id: Number(r.id), titulo: r.titulo, resumo: r.resumo, corpo: r.corpo, assunto: r.assunto, link: r.link, situacao: r.situacao, criadoEm: new Date(r.criado_em), publicadoEm, novo: comunicadoNovo(publicadoEm, agora), uteis: Number(r.uteis), naoUteis: Number(r.nao_uteis), minha: r.minha };
   });
 }
 
@@ -58,4 +66,17 @@ export async function moderarComunicado(fonte: FonteDadosRaioX, id: number, acao
   if (!sql) throw new ErroComunicado('o mural precisa do banco (DATABASE_URL)');
   if (acao === 'apagar') await sql`delete from comunicados where id = ${id}`;
   else await sql`update comunicados set situacao = ${acao === 'publicar' ? 'publicado' : 'recusado'}, publicado_em = ${acao === 'publicar' ? fonte.agora().toISOString() : null}::timestamptz where id = ${id}`;
+}
+
+/** "Foi útil?" de quem está logado: true/false grava (ou troca), null desfaz. Só em comunicado publicado. */
+export async function avaliarComunicado(fonte: FonteDadosRaioX, id: number, usuarioId: string, util: boolean | null): Promise<void> {
+  const sql = sqlDe(fonte);
+  if (!sql) throw new ErroComunicado('o mural precisa do banco (DATABASE_URL)');
+  const [c] = await sql<{ situacao: string }[]>`select situacao from comunicados where id = ${id}`;
+  if (!c || c.situacao !== 'publicado') throw new ErroComunicado('comunicado não encontrado');
+  if (util === null) await sql`delete from comunicado_avaliacoes where comunicado_id = ${id} and usuario_id = ${usuarioId}::uuid`;
+  else
+    await sql`
+      insert into comunicado_avaliacoes (comunicado_id, usuario_id, util) values (${id}, ${usuarioId}::uuid, ${util})
+      on conflict (comunicado_id, usuario_id) do update set util = excluded.util, em = now()`;
 }

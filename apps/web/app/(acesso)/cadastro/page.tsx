@@ -10,13 +10,13 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 export default async function Cadastro({ searchParams }: Props) {
   const sp = await searchParams;
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <h1 className="text-[26px] font-semibold tracking-[-0.01em]">Cadastre sua lotérica</h1>
+        <p className="text-sm text-zinc-500">Você vira o responsável da conta e depois convida sócios e colaboradores.</p>
+      </div>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
       <section className="cartao space-y-4">
-        <div>
-          <h1 className="text-lg font-semibold">Cadastre sua lotérica</h1>
-          <p className="text-sm text-zinc-500">Você vira o responsável da conta e depois convida sócios e colaboradores.</p>
-        </div>
         <form method="post" action="/api/auth/cadastro" className="space-y-3">
           <label className="flex flex-col gap-1">
             <span className="rotulo">Seu nome</span>

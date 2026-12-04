@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comunicadoNovo, ehAdmin, validarComunicado } from '../contas/comunicados';
+import { comunicadoNovo, ehAdmin, lerAvaliacaoComunicado, validarComunicado } from '../contas/comunicados';
 
 describe('mural de comunicados', () => {
   it('admin pela lista de e-mails, sem diferenciar maiúsculas', () => {
@@ -18,5 +18,12 @@ describe('mural de comunicados', () => {
     expect(comunicadoNovo(new Date('2026-11-25T12:00:00Z'), agora)).toBe(true);
     expect(comunicadoNovo(new Date('2026-11-20T12:00:00Z'), agora)).toBe(false);
     expect(comunicadoNovo(null, agora)).toBe(false);
+  });
+  it('"foi útil?": útil, não útil, desfazer; o resto é inválido', () => {
+    expect(lerAvaliacaoComunicado('util')).toBe(true);
+    expect(lerAvaliacaoComunicado('nao-util')).toBe(false);
+    expect(lerAvaliacaoComunicado('limpar')).toBeNull();
+    expect(lerAvaliacaoComunicado('sim')).toBeUndefined();
+    expect(lerAvaliacaoComunicado(undefined)).toBeUndefined();
   });
 });

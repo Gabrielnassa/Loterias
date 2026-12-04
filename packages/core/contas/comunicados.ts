@@ -39,3 +39,14 @@ export function validarComunicado(e: EntradaComunicado): { ok: true; valor: { ti
 export function comunicadoNovo(publicadoEm: Date | null, agora: Date, dias = 7): boolean {
   return !!publicadoEm && agora.getTime() - publicadoEm.getTime() <= dias * 86_400_000;
 }
+
+/**
+ * "Foi útil?": o valor do botão vira true (útil), false (não útil) ou null (desfazer); qualquer outra coisa é inválida
+ * (undefined).
+ */
+export function lerAvaliacaoComunicado(valor: string | null | undefined): boolean | null | undefined {
+  if (valor === 'util') return true;
+  if (valor === 'nao-util') return false;
+  if (valor === 'limpar') return null;
+  return undefined;
+}

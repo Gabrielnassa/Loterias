@@ -26,7 +26,11 @@ export default async function Entrar({ searchParams }: Props) {
   }
   if (await contexto()) redirect(voltar);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <h1 className="text-[26px] font-semibold tracking-[-0.01em]">Entrar</h1>
+        <p className="text-sm text-zinc-500">Receba um link de acesso no e-mail ou use a sua senha.</p>
+      </div>
       <MensagemDaConsulta ok={sp.ok} erro={sp.erro} />
       {sp.enviado ? (
         <div className="cartao space-y-2 text-sm">
@@ -45,7 +49,6 @@ export default async function Entrar({ searchParams }: Props) {
         </div>
       ) : null}
       <section className="cartao space-y-4">
-        <h1 className="text-lg font-semibold">Entrar</h1>
         <form method="post" action="/api/auth/link" className="space-y-3">
           <input type="hidden" name="voltar" value={voltar} />
           <label className="flex flex-col gap-1">

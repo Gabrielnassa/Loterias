@@ -1,5 +1,9 @@
+import Link from 'next/link';
+import { ExternalLink, Search, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
-import { ASSUNTOS_COMUNICADO, NOME_ASSUNTO } from '@radar/core';
+import { IconeMenu } from '@/components/moldura/IconeMenu';
+import type { IconeItem } from '@/lib/navegacao';
+import { ASSUNTOS_COMUNICADO, NOME_ASSUNTO, type AssuntoComunicado } from '@radar/core';
 import { listarComunicados, souAdmin } from '@/lib/comunicados';
 import { contexto } from '@/lib/contexto';
 import { fonteDeDados } from '@/lib/fonte-dados';
@@ -7,6 +11,14 @@ import { fmtDataCurta } from '@/lib/formato';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Comunicados' };
+
+/** Ícone e cor do ladrilho de cada assunto. */
+const ICONE_ASSUNTO: Record<AssuntoComunicado, [IconeItem, string]> = {
+  noticia: ['megafone', 'bg-blue-600'],
+  aviso: ['sino', 'bg-amber-500'],
+  manual: ['conferir', 'bg-violet-600'],
+  midia: ['imagem', 'bg-rose-500'],
+};
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -20,9 +32,9 @@ export default async function Comunicados({ searchParams }: Props) {
   const ctx = await contexto();
   const admin = souAdmin(ctx?.usuario.email);
   const assunto = sp.assunto && (ASSUNTOS_COMUNICADO as readonly string[]).includes(sp.assunto) ? sp.assunto : null;
-  const lista = await listarComunicados(fonte, { admin, busca: sp.q ?? null, assunto });
+  const lista = await listarComunicados(fonte, { admin, busca: sp.q ?? null, assunto, usuarioId: ctx?.usuario.id ?? null });
   const comBanco = fonte.tipo === 'postgres';
-  const mensagem = sp.ok === 'enviado' ? 'Recebido! O material entra no mural depois de avaliado.' : sp.ok === 'publicado' ? 'Publicado no mural.' : sp.ok === 'moderado' ? 'Mural atualizado.' : null;
+  const mensagem = sp.ok === 'enviado' ? 'Recebido! O material entra no mural depois de avaliado.' : sp.ok === 'publicado' ? 'Publicado no mural.' : sp.ok === 'moderado' ? 'Mural atualizado.' : sp.ok === 'avaliado' ? 'Obrigado pela avaliação.' : null;
 
   return (
     <div className="space-y-5">
@@ -40,52 +52,103 @@ export default async function Comunicados({ searchParams }: Props) {
       {mensagem ? <p className="rounded-md border border-sky-600/40 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-500/10">{mensagem}</p> : null}
       {sp.erro ? <p className="rounded-md border border-rose-500/40 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">{sp.erro}</p> : null}
 
-      <form method="get" action="/comunicados" className="cartao flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="rotulo">Buscar</span>
-          <input name="q" defaultValue={sp.q ?? ''} className="campo w-56" placeholder="título ou resumo" />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="rotulo">Assunto</span>
-          <select name="assunto" defaultValue={assunto ?? ''} className="campo">
-            <option value="">Todos</option>
-            {ASSUNTOS_COMUNICADO.map((a) => (
-              <option key={a} value={a}>
-                {NOME_ASSUNTO[a]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="botao" type="submit">
-          Filtrar
-        </button>
-      </form>
+      <section className="cartao space-y-3">
+        <form method="get" action="/comunicados" role="search" className="flex gap-2">
+          {assunto ? <input type="hidden" name="assunto" value={assunto} /> : null}
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Buscar comunicado</span>
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+            <input name="q" defaultValue={sp.q ?? ''} className="campo h-11 w-full pl-9" placeholder="Buscar por título ou resumo" />
+          </label>
+          <button className="botao h-11" type="submit">
+            Buscar
+          </button>
+        </form>
+        <nav aria-label="Assunto" className="flex flex-wrap gap-1.5">
+          {[null, ...ASSUNTOS_COMUNICADO].map((a) => {
+            const ativo = a === assunto;
+            const q = new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(a ? { assunto: a } : {}) }).toString();
+            return (
+              <Link
+                key={a ?? 'todos'}
+                href={`/comunicados${q ? `?${q}` : ''}`}
+                aria-current={ativo ? 'page' : undefined}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${
+                  ativo ? 'border-sky-700 bg-sky-700 text-white dark:border-sky-400 dark:bg-sky-400 dark:text-zinc-950' : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {a ? <IconeMenu nome={ICONE_ASSUNTO[a][0]} className="size-3.5" /> : null}
+                {a ? NOME_ASSUNTO[a] : 'Todos'}
+              </Link>
+            );
+          })}
+        </nav>
+      </section>
 
       {!comBanco ? (
         <p className="cartao text-sm text-zinc-500">O mural precisa do banco de dados (sistema completo).</p>
       ) : lista.length ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {lista.map((c) => (
-            <article key={c.id} className={`cartao space-y-2 ${c.situacao !== 'publicado' ? 'border-dashed opacity-90' : ''}`}>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rotulo">{NOME_ASSUNTO[c.assunto]}</span>
-                <span className="text-zinc-500">{fmtDataCurta(c.publicadoEm ?? c.criadoEm)}</span>
+            <article key={c.id} id={`c${c.id}`} className={`cartao flex scroll-mt-24 flex-col gap-3 ${c.situacao !== 'publicado' ? 'border-dashed opacity-90' : ''}`}>
+              <div className="flex items-center gap-3">
+                <span aria-hidden className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-white ${ICONE_ASSUNTO[c.assunto][1]}`}>
+                  <IconeMenu nome={ICONE_ASSUNTO[c.assunto][0]} className="size-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1 text-[13px] leading-tight">
+                  <span className="block font-semibold">{NOME_ASSUNTO[c.assunto]}</span>
+                  <span className="text-zinc-500">{fmtDataCurta(c.publicadoEm ?? c.criadoEm)}</span>
+                </span>
                 {c.novo ? <span className="selo border-sky-600/30 bg-sky-50 text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-200">novo</span> : null}
                 {c.situacao !== 'publicado' ? <span className="selo border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">{c.situacao}</span> : null}
               </div>
-              <h2 className="font-semibold">{c.titulo}</h2>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">{c.resumo}</p>
+              <div className="space-y-1.5">
+                <h2 className="text-[16px] font-semibold leading-snug">{c.titulo}</h2>
+                <p className="text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">{c.resumo}</p>
+              </div>
               {c.corpo ? (
-                <details className="text-sm">
-                  <summary className="cursor-pointer text-zinc-500">Ler o comunicado</summary>
-                  <p className="mt-2 whitespace-pre-line">{c.corpo}</p>
+                <details className="group text-sm">
+                  <summary className="cursor-pointer list-none font-medium text-sky-700 hover:underline dark:text-sky-300">
+                    <span className="group-open:hidden">Ler comunicado →</span>
+                    <span className="hidden group-open:inline">Fechar o texto</span>
+                  </summary>
+                  <p className="mt-2 whitespace-pre-line leading-relaxed">{c.corpo}</p>
                 </details>
               ) : null}
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                {c.link ? (
-                  <a className="link" href={c.link} target="_blank" rel="noopener noreferrer">
-                    abrir o material
-                  </a>
+              {c.link ? (
+                <a className="inline-flex w-fit items-center gap-1 text-sm font-medium text-sky-700 hover:underline dark:text-sky-300" href={c.link} target="_blank" rel="noopener noreferrer">
+                  Abrir o material <ExternalLink aria-hidden className="size-3.5" />
+                </a>
+              ) : null}
+              <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-[13px] dark:border-zinc-800">
+                {c.situacao === 'publicado' && ctx ? (
+                  <form method="post" action="/api/comunicados" className="flex items-center gap-1.5">
+                    <input type="hidden" name="acao" value="avaliar" />
+                    <input type="hidden" name="id" value={c.id} />
+                    <span className="mr-1 text-zinc-500">Foi útil?</span>
+                    <button
+                      name="valor"
+                      value={c.minha === true ? 'limpar' : 'util'}
+                      aria-pressed={c.minha === true}
+                      title={c.minha === true ? 'Desfazer' : 'Útil'}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 ${c.minha === true ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-200' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800'}`}
+                    >
+                      <ThumbsUp aria-hidden className="size-3.5" />
+                      <span className="tabular">{c.uteis}</span>
+                      <span className="sr-only">acharam útil</span>
+                    </button>
+                    <button
+                      name="valor"
+                      value={c.minha === false ? 'limpar' : 'nao-util'}
+                      aria-pressed={c.minha === false}
+                      title={c.minha === false ? 'Desfazer' : 'Não ajudou'}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 ${c.minha === false ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-200' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800'}`}
+                    >
+                      <ThumbsDown aria-hidden className="size-3.5" />
+                      <span className="tabular">{c.naoUteis}</span>
+                      <span className="sr-only">não ajudou</span>
+                    </button>
+                  </form>
                 ) : null}
                 {admin ? (
                   <form method="post" action="/api/comunicados" className="ml-auto flex gap-2">

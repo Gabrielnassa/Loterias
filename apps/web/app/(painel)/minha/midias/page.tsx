@@ -1,5 +1,7 @@
 import { diaSP, ehModalidade, MODALIDADES, sorteiosDoDia, somarDias, type ModalidadeSlug } from '@radar/core';
+import Link from 'next/link';
 import { CompartilharArte } from '@/components/CompartilharArte';
+import { IconeMenu } from '@/components/moldura/IconeMenu';
 import { Indisponivel } from '@/components/Indisponivel';
 import { VideoResultado } from '@/components/VideoResultado';
 import { dadosDoVideo, modalidadesComResultado } from '@/lib/artes-dados';
@@ -19,6 +21,8 @@ const ARTES: [string, string, string][] = [
   ['saiu-aqui', 'Saiu aqui!', 'Para comemorar o prêmio na lotérica'],
   ['adesivo', 'Adesivo "Bolões aqui"', 'Com o QR code do seu site: imprima para a vitrine e o balcão'],
 ];
+
+const juntar = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`);
 
 const NOME_ESTILO: Record<string, string> = { faixa: 'Faixa', cartaz: 'Cartaz (escuro)', minimo: 'Mínimo (branco)' };
 
@@ -81,6 +85,17 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
   }
   // story: um bolão à venda
   const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loja.codigoCaixa);
+  // o que falta da loja no rodapé das artes
+  const faltam = (
+    [
+      ['a logo', !!site?.logoEm],
+      ['o WhatsApp', !!site?.whatsapp],
+      ['o Instagram', !!site?.instagram],
+      ['o endereço', !!site?.endereco],
+    ] as [string, boolean][]
+  )
+    .filter(([, ok]) => !ok)
+    .map(([nome]) => nome);
   const boloes = site ? await boloesDoSite(fonte, site).catch(() => []) : [];
   const bolao = boloes.find((b) => b.id === sp.bolao) ?? boloes[0] ?? null;
   // gerador de balcão
@@ -94,6 +109,19 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
 
   return (
     <div className="space-y-6">
+      {faltam.length ? (
+        <Link href={`/minha/site?loja=${loja.codigoCaixa}`} className="cartao group flex items-center gap-4 transition-colors hover:border-zinc-300 dark:hover:border-zinc-700">
+          <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+            <IconeMenu nome="imagem" className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-[15px] font-semibold">As artes saem sem {juntar(faltam)}</strong>
+            <span className="block text-[13px] text-zinc-500">O rodapé de cada arte usa os dados de Meu site. Preencha uma vez e todas as artes ficam com a sua marca.</span>
+          </span>
+          <span className="shrink-0 text-sm font-medium text-sky-700 group-hover:underline dark:text-sky-300">Completar →</span>
+        </Link>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-zinc-500">A marca (nome, logo, WhatsApp, Instagram, endereço) vem de Meu site. Sem banco ou sem prêmio no período, as artes usam dados de demonstração.</p>
         <a className="botao" href={`/minha/midias/etiquetas?loja=${loja.codigoCaixa}`}>
@@ -143,7 +171,7 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
         {fonte.tipo === 'postgres' ? (
           <>
             {doDia.length ? null : <p className="text-sm text-zinc-500">Nenhum resultado guardado para este dia ainda. O coletor busca os resultados a cada 10 minutos depois do sorteio.</p>}
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {doDia.map((m) => (
                 <Arte key={m} url={q('resultado', `&modalidade=${m}&data=${dia}`)} titulo={`${NOME_MODALIDADE[m]} · ${fmtDataCurta(dia)}`} nome={`resultado-${m}-${dia}`} />
               ))}

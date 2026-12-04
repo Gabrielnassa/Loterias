@@ -524,3 +524,6 @@ Curso no mesmo estilo.
 - Posição na abertura: o "Abriu rápido?" virou calendário do mês com setas (hora do 1º bolão na cor da velocidade,
   página na UF, ponto nos dias com sobra, "não abriu", resumo "Neste mês" e a facilidade da próxima abertura);
   títulos de cartão passam a quebrar linha no celular (a ação desce em vez de espremer o texto).
+- Calendário: próximos 7 dias em colunas com a sigla de cada loteria; Entrar e Cadastro em duas colunas (faixa
+  petróleo com textos nossos); Mídias avisa o que falta da loja no rodapé das artes; Comunicados com busca,
+  assuntos em fichas, cartões e "foi útil?" (migração 0028); Curso com anel de progresso e barra por módulo.

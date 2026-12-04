@@ -7,7 +7,7 @@ import { POST as postEvento } from '../app/api/site/[slug]/evento/route';
 import { GET as getDominio } from '../app/api/site/dominio/route';
 import { slugDoDominio } from '../lib/site-dominio';
 import { atualizarBolaoBalcao, boloesBalcao, criarBolaoBalcao } from '../lib/balcao';
-import { enviarComunicado, listarComunicados, moderarComunicado } from '../lib/comunicados';
+import { avaliarComunicado, enviarComunicado, listarComunicados, moderarComunicado } from '../lib/comunicados';
 import sitemap from '../app/sitemap';
 import { contraste, corComoTexto, renderizarPng, textoSobre, TIPOS_ARTE } from '../lib/artes';
 import { dadosDaArte } from '../lib/artes-dados';
@@ -190,6 +190,18 @@ suite('site e artes no Postgres (seed)', () => {
     const publicados = await listarComunicados(pg, { busca: 'circular' });
     expect(publicados).toHaveLength(1);
     expect(publicados[0]!.novo).toBe(true);
+    // "foi útil?": uma avaliação por pessoa, troca e desfaz; só em publicado
+    const id = publicados[0]!.id;
+    await avaliarComunicado(pg, id, u!.id, true);
+    expect(await listarComunicados(pg, { usuarioId: u!.id })).toMatchObject([{ uteis: 1, naoUteis: 0, minha: true }]);
+    await avaliarComunicado(pg, id, u!.id, false);
+    expect(await listarComunicados(pg, { usuarioId: u!.id })).toMatchObject([{ uteis: 0, naoUteis: 1, minha: false }]);
+    expect(await listarComunicados(pg)).toMatchObject([{ naoUteis: 1, minha: null }]);
+    await avaliarComunicado(pg, id, u!.id, null);
+    expect(await listarComunicados(pg, { usuarioId: u!.id })).toMatchObject([{ uteis: 0, naoUteis: 0, minha: null }]);
+    await moderarComunicado(pg, id, 'recusar');
+    await expect(avaliarComunicado(pg, id, u!.id, true)).rejects.toThrow(/não encontrado/);
+    await moderarComunicado(pg, id, 'publicar');
     await expect(enviarComunicado(pg, { ...d, link: 'http://inseguro' }, { id: u!.id, admin: true })).rejects.toThrow(/https/);
     await moderarComunicado(pg, pendentes[0]!.id, 'apagar');
     expect(await listarComunicados(pg, { admin: true })).toHaveLength(0);
