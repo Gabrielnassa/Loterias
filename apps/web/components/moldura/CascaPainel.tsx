@@ -15,6 +15,7 @@ import { IconeMenu } from './IconeMenu';
 import { MarcaRadar } from './MarcaRadar';
 import { PaletaComandos } from './PaletaComandos';
 import { StatusLeitura } from './StatusLeitura';
+import { OuvirAvisos } from './SomDeAviso';
 
 const CHAVE_ABERTOS = 'radar-menu-abertos';
 
@@ -300,6 +301,7 @@ export function CascaPainel({
         </header>
         {faixas}
         <main key={caminho} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <OuvirAvisos />
           {children}
         </main>
       </div>

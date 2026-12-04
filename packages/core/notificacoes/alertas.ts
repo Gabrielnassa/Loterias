@@ -62,9 +62,22 @@ export interface PreferenciasAparelho {
   fiados: boolean;
   /** Prêmio mínimo (R$) para avisar no aparelho; 0 = todos. */
   premioMinimo: number;
+  /** Em quais escopos a mudança de página avisa (ao menos um). */
+  paginaEscopos: EscopoPagina[];
+  /** Avisar quando o bolão sobe, cai ou os dois. */
+  paginaDirecao: DirecaoPagina;
 }
 
-export const PREFERENCIAS_PADRAO: PreferenciasAparelho = { vendas: 'encerramento', resultados: true, previsaoZerar: true, premios: true, monitoradas: true, resumoSemanal: true, paginas: true, fiados: true, premioMinimo: 0 };
+export type EscopoPagina = 'cidade' | 'uf' | 'brasil';
+export type DirecaoPagina = 'ambos' | 'subir' | 'cair';
+export const ESCOPOS_PAGINA: readonly EscopoPagina[] = ['cidade', 'uf', 'brasil'];
+export const DIRECOES_PAGINA: readonly [DirecaoPagina, string][] = [
+  ['ambos', 'subir ou cair'],
+  ['subir', 'só quando subir'],
+  ['cair', 'só quando cair'],
+];
+
+export const PREFERENCIAS_PADRAO: PreferenciasAparelho = { vendas: 'encerramento', resultados: true, previsaoZerar: true, premios: true, monitoradas: true, resumoSemanal: true, paginas: true, fiados: true, premioMinimo: 0, paginaEscopos: ['cidade', 'uf', 'brasil'], paginaDirecao: 'ambos' };
 
 export function lerPreferencias(x: unknown): PreferenciasAparelho {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -82,6 +95,11 @@ export function lerPreferencias(x: unknown): PreferenciasAparelho {
       const n = Number(o.premioMinimo);
       return Number.isFinite(n) && n > 0 ? Math.min(1e9, Math.round(n * 100) / 100) : 0;
     })(),
+    paginaEscopos: (() => {
+      const lista = Array.isArray(o.paginaEscopos) ? ESCOPOS_PAGINA.filter((e) => (o.paginaEscopos as unknown[]).includes(e)) : [];
+      return lista.length ? lista : [...PREFERENCIAS_PADRAO.paginaEscopos];
+    })(),
+    paginaDirecao: DIRECOES_PAGINA.some(([d]) => d === o.paginaDirecao) ? (o.paginaDirecao as DirecaoPagina) : PREFERENCIAS_PADRAO.paginaDirecao,
   };
 }
 
@@ -99,10 +117,12 @@ export interface AlertaAviso {
   hoje?: boolean;
   /** Valor do prêmio (R$), para o mínimo configurado no aparelho. */
   valor?: number;
+  /** Mudança de página: em que escopos e para que lado (filtro por aparelho). */
+  mudancas?: { escopo: EscopoPagina; subiu: boolean }[];
 }
 
 /** Este aparelho recebe push deste alerta? (A central recebe tudo que a pessoa pode ver.) */
-export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'categoria' | 'hoje' | 'valor'>): boolean {
+export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'categoria' | 'hoje' | 'valor' | 'mudancas'>): boolean {
   switch (a.categoria) {
     case 'monitorada-abertura':
       return p.monitoradas;
@@ -119,7 +139,8 @@ export function aparelhoAceita(p: PreferenciasAparelho, a: Pick<AlertaAviso, 'ca
     case 'premio':
       return p.premios && (a.valor === undefined || a.valor >= p.premioMinimo);
     case 'pagina':
-      return p.paginas;
+      // sem `mudancas` = a 1ª posição do bolão (sempre vai, se a categoria estiver ligada)
+      return p.paginas && (!a.mudancas || a.mudancas.some((m) => p.paginaEscopos.includes(m.escopo) && (p.paginaDirecao === 'ambos' || (p.paginaDirecao === 'subir') === m.subiu)));
     case 'fiados':
       return p.fiados;
     case 'sistema':
@@ -401,7 +422,9 @@ export function alertaMudouPagina(r: { loterica: LotericaRef; modalidade: Modali
   if (r.de.uf !== r.para.uf) partes.push(`no estado ${seta(r.de.uf, r.para.uf)}`);
   if (r.de.brasil !== r.para.brasil) partes.push(`no Brasil ${seta(r.de.brasil, r.para.brasil)}`);
   const subiu = r.para.uf < r.de.uf || (r.para.uf === r.de.uf && r.para.brasil < r.de.brasil);
+  const mudancas = ESCOPOS_PAGINA.filter((e) => r.de[e] !== r.para[e]).map((e) => ({ escopo: e, subiu: r.para[e] < r.de[e] }));
   return {
+    mudancas,
     chave: `pagina:${r.bolaoId}:${r.em.getTime()}`,
     categoria: 'pagina',
     titulo: `${nomeMod(r.modalidade)} ${r.concurso}: seu bolão ${subiu ? 'subiu' : 'desceu'} na vitrine`,

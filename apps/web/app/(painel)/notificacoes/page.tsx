@@ -1,8 +1,9 @@
 import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
-import { ABAS_CENTRAL, lerAbaCentral, MODOS_VENDAS, naAba, NOME_CATEGORIA, RESUMO_SEMANAL } from '@radar/core';
+import { ABAS_CENTRAL, DIRECOES_PAGINA, lerAbaCentral, MODOS_VENDAS, naAba, NOME_CATEGORIA, RESUMO_SEMANAL } from '@radar/core';
 import { FormAcao, MensagemDaConsulta } from '@/components/FormAcao';
 import { PushAparelho } from '@/components/PushAparelho';
+import { OpcaoSomAviso } from '@/components/moldura/SomDeAviso';
 import { chavePublicaVapid, repositorioAvisos } from '@/lib/avisos/ativo';
 import { sincronizarAlertasSimulados } from '@/lib/avisos/painel';
 import { contexto } from '@/lib/contexto';
@@ -65,6 +66,9 @@ export default async function Notificacoes({ searchParams }: Props) {
       <section id="este-aparelho" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Este aparelho</h2>
         <PushAparelho chavePublica={await chavePublicaVapid()} aparelhos={aparelhos.map((a) => ({ id: a.id, endpoint: a.endpoint }))} />
+        <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <OpcaoSomAviso />
+        </div>
         <p className="text-xs text-zinc-500">
           Instale o Radar como aplicativo (menu do navegador › Instalar / Adicionar à Tela de Início) para receber os avisos mesmo com ele fechado.
         </p>
@@ -99,6 +103,22 @@ export default async function Notificacoes({ searchParams }: Props) {
                       {t}
                     </label>
                   ))}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-6 text-sm">
+                    <span className="text-zinc-600 dark:text-zinc-400">Mudança de página:</span>
+                    {(['cidade', 'uf', 'brasil'] as const).map((e) => (
+                      <label key={e} className="inline-flex items-center gap-1.5">
+                        <input type="checkbox" name="paginaEscopos" value={e} defaultChecked={a.preferencias.paginaEscopos.includes(e)} />
+                        {e === 'cidade' ? 'cidade' : e === 'uf' ? 'estado' : 'Brasil'}
+                      </label>
+                    ))}
+                    <select name="paginaDirecao" defaultValue={a.preferencias.paginaDirecao} className="campo h-8 w-auto py-0 text-[13px]" aria-label="Quando avisar a mudança de página">
+                      {DIRECOES_PAGINA.map(([v, t]) => (
+                        <option key={v} value={v}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <label className="flex flex-wrap items-center gap-2 text-sm">
                     Prêmio mínimo para avisar neste aparelho: R$
                     <input name="premioMinimo" type="number" min={0} step="1" defaultValue={a.preferencias.premioMinimo || ''} placeholder="qualquer valor" className="campo w-32" />

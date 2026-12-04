@@ -70,3 +70,26 @@ describe('abas da central', () => {
     expect(lerAbaCentral('x')).toBe('todas');
   });
 });
+
+describe('aviso de página configurável por aparelho', () => {
+  it('filtra por escopo e direção; a 1ª posição passa sempre', async () => {
+    const { alertaMudouPagina, aparelhoAceita, lerPreferencias } = await import('../notificacoes/alertas');
+    const loterica = { codigoCaixa: '100', nome: 'Loja Teste', cidade: 'São Paulo', uf: 'SP' } as never;
+    const base = { loterica, modalidade: 'mega-sena' as const, concurso: 3100, bolaoId: 'b1', formato: '6J-6D-10C', em: new Date('2026-12-04T15:00:00Z') };
+    // só no Brasil e caindo
+    const caiuBrasil = alertaMudouPagina({ ...base, de: { cidade: 1, uf: 2, brasil: 5 }, para: { cidade: 1, uf: 2, brasil: 7 } });
+    expect(caiuBrasil.mudancas).toEqual([{ escopo: 'brasil', subiu: false }]);
+    const padrao = lerPreferencias({});
+    expect(padrao.paginaEscopos).toEqual(['cidade', 'uf', 'brasil']);
+    expect(padrao.paginaDirecao).toBe('ambos');
+    expect(aparelhoAceita(padrao, caiuBrasil)).toBe(true);
+    expect(aparelhoAceita(lerPreferencias({ paginaEscopos: ['cidade', 'uf'] }), caiuBrasil)).toBe(false);
+    expect(aparelhoAceita(lerPreferencias({ paginaDirecao: 'subir' }), caiuBrasil)).toBe(false);
+    expect(aparelhoAceita(lerPreferencias({ paginaDirecao: 'cair', paginaEscopos: ['brasil'] }), caiuBrasil)).toBe(true);
+    // lista vazia ou inválida volta ao padrão; direção inválida = ambos
+    expect(lerPreferencias({ paginaEscopos: ['lua'], paginaDirecao: 'x' })).toMatchObject({ paginaEscopos: ['cidade', 'uf', 'brasil'], paginaDirecao: 'ambos' });
+    // 1ª posição (sem mudanças) passa com a categoria ligada; desligada não
+    expect(aparelhoAceita(lerPreferencias({ paginaDirecao: 'subir', paginaEscopos: ['cidade'] }), { categoria: 'pagina' })).toBe(true);
+    expect(aparelhoAceita(lerPreferencias({ paginas: false }), caiuBrasil)).toBe(false);
+  });
+});

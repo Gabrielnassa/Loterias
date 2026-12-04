@@ -30,7 +30,12 @@ self.addEventListener('push', (e) => {
       icon: BASE + '/icones/icone-192.png',
       badge: BASE + '/icones/badge-96.png',
       lang: 'pt-BR',
-    }),
+    }).then(() =>
+      // avisa as janelas abertas do painel (som opcional em cada aparelho)
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
+        for (const j of janelas) j.postMessage({ tipo: 'radar-aviso', chave: d.chave || null });
+      }),
+    ),
   );
 });
 

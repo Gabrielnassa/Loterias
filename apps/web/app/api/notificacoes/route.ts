@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       const ok = await repo.preferenciasDoAparelho(
         c.um('aparelho'),
         ctx.usuario.id,
-        lerPreferencias({ vendas: c.um('vendas'), resultados: sim('resultados'), previsaoZerar: sim('previsaoZerar'), premios: sim('premios'), monitoradas: sim('monitoradas'), resumoSemanal: sim('resumoSemanal'), paginas: sim('paginas'), fiados: sim('fiados'), premioMinimo: c.um('premioMinimo') }),
+        lerPreferencias({ vendas: c.um('vendas'), resultados: sim('resultados'), previsaoZerar: sim('previsaoZerar'), premios: sim('premios'), monitoradas: sim('monitoradas'), resumoSemanal: sim('resumoSemanal'), paginas: sim('paginas'), fiados: sim('fiados'), premioMinimo: c.um('premioMinimo'), paginaEscopos: c.varios('paginaEscopos'), paginaDirecao: c.um('paginaDirecao') }),
       );
       return responder(req, '/notificacoes', ok ? { ok: 'preferências deste aparelho salvas' } : { erro: 'aparelho não encontrado' });
     }

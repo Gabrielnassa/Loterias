@@ -165,8 +165,8 @@ A fazer (código):
       na ficha da lotérica e no Raio-X, marcada como estimativa (só internet).
 - [ ] P1 · Vídeos: trilha própria gerada no navegador (sem direitos autorais) no vídeo do resultado; vídeo do
       "Saiu aqui!"; vídeo do maior bolão da Virada.
-- [ ] P2 · Aviso de página configurável por aparelho: escolher cidade / UF / Brasil e avisar ao subir e/ou cair.
-- [ ] P2 · Som ao chegar aviso com o painel aberto (opção por aparelho; útil onde o push chega mudo).
+- [x] P2 · Aviso de página configurável por aparelho: escolher cidade / UF / Brasil e avisar ao subir e/ou cair.
+- [x] P2 · Som ao chegar aviso com o painel aberto (opção por aparelho; útil onde o push chega mudo).
 - [ ] P2 · Monitoramento: estilo dos cards (claro / colorido / lista), botão de ampliar o gráfico e maiores bolões no
       card (3 maiores e quantos passam de R$ 10 mil na Virada).
 - [x] P2 · Federal no calendário (quarta à noite e domingo 11h desde a troca de sábado para domingo em jul/2026);
