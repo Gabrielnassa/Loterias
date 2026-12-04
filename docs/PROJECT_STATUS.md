@@ -69,7 +69,8 @@ coleta real é decisão do dono, na opção 3 do `Radar.bat`; recomendação: le
 prêmios com link por prêmio, atalhos de período na Conferência, design sem cara de IA em três etapas) e, em
 seguida, "continue com os próximos passos": verificação de layout em 33 telas no computador e no celular (rolagem
 lateral e números cortados corrigidos), aviso "arte pronta" quando o resultado oficial chega e aviso diário de
-fiados a cobrar. Detalhe em [`proximos-passos.md`](proximos-passos.md), sessão 16.
+fiados a cobrar; por fim, o visual novo do painel (moldura escura com um ícone por tela, mesa escura com fichas
+brancas no modo claro, título de cartão com ladrilho). Detalhe em [`proximos-passos.md`](proximos-passos.md), sessão 16.
 
 ## Próxima tarefa
 

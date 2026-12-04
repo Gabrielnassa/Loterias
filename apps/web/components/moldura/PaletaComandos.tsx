@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GrupoMenu } from '@/lib/navegacao';
+import type { GrupoMenu, IconeItem } from '@/lib/navegacao';
 import { Icone } from './icones';
+import { IconeMenu } from './IconeMenu';
 
 interface Loterica {
   codigoCaixa: string;
@@ -12,7 +13,7 @@ interface Loterica {
   uf: string;
 }
 
-type Resultado = { tipo: 'tela'; href: string; titulo: string; grupo: string; bloqueada?: boolean } | { tipo: 'loterica'; href: string; titulo: string; grupo: string };
+type Resultado = { tipo: 'tela'; href: string; titulo: string; grupo: string; icone: IconeItem; bloqueada?: boolean } | { tipo: 'loterica'; href: string; titulo: string; grupo: string };
 
 const sem = (s: string) =>
   s
@@ -69,7 +70,7 @@ export function PaletaComandos({ aberta, fechar, grupos, buscarLotericas }: { ab
           const alvo = sem(`${i.titulo} ${g.titulo} ${i.busca ?? ''}`);
           return termos.every((t) => alvo.includes(t));
         })
-        .map((i) => ({ tipo: 'tela' as const, href: i.href, titulo: i.titulo, grupo: g.titulo, ...(i.bloqueada ? { bloqueada: true } : {}) })),
+        .map((i) => ({ tipo: 'tela' as const, href: i.href, titulo: i.titulo, grupo: g.titulo, icone: i.icone, ...(i.bloqueada ? { bloqueada: true } : {}) })),
     );
     const lots: Resultado[] = lotericas.map((l) => ({ tipo: 'loterica', href: `/lotericas/${l.codigoCaixa}`, titulo: l.nome, grupo: `${l.cidade}/${l.uf} · ${l.codigoCaixa}` }));
     return termos.length ? [...lots, ...telas].slice(0, 14) : telas.slice(0, 14);
@@ -137,7 +138,7 @@ export function PaletaComandos({ aberta, fechar, grupos, buscarLotericas }: { ab
                 className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm ${i === sel ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-white' : 'text-zinc-700 dark:text-zinc-300'}`}
               >
                 <span className={`inline-flex size-6 shrink-0 items-center justify-center rounded ${r.tipo === 'loterica' ? 'bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>
-                  <Icone nome={r.tipo === 'loterica' ? 'radar' : 'seta'} className="size-3.5" />
+                  {r.tipo === 'tela' ? <IconeMenu nome={r.icone} className="size-3.5" /> : <Icone nome="radar" className="size-3.5" />}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">{r.titulo}</span>
                 {r.tipo === 'tela' && r.bloqueada ? <Icone nome="cadeado" className="size-3.5 text-zinc-400" /> : null}

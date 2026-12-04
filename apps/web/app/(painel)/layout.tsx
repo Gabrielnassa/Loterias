@@ -54,19 +54,19 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
 
   const topo = ctx ? (
     <>
-      <Link href="/notificacoes" className="relative inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800" title="Notificações">
+      <Link href="/notificacoes" className="relative inline-flex size-10 items-center justify-center rounded-lg bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] hover:text-white" title="Notificações">
         <Icone nome="sino" className="size-5" />
         <span className="sr-only">Notificações</span>
-        {naoLidas ? <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-zinc-50 dark:ring-zinc-950">{naoLidas > 99 ? '99+' : naoLidas}</span> : null}
+        {naoLidas ? <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-[#0b1c23]">{naoLidas > 99 ? '99+' : naoLidas}</span> : null}
       </Link>
-      <Link href="/conta" className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-200/60 dark:hover:bg-zinc-800" title={ctx.usuario.email}>
-        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-sky-700 text-xs font-semibold text-white dark:bg-sky-600">
+      <Link href="/conta" className="flex h-10 items-center gap-2.5 rounded-lg pl-1 pr-2.5 hover:bg-white/[0.06]" title={ctx.usuario.email}>
+        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-lg bg-sky-500 text-[13px] font-semibold text-white">
           {ctx.usuario.nome.trim().charAt(0).toUpperCase() || '?'}
         </span>
         <span className="hidden leading-tight sm:block">
-          <span className="block text-[13px] font-medium">{ctx.usuario.nome.split(' ')[0]}</span>
+          <span className="block text-[13.5px] font-semibold text-white">{ctx.usuario.nome.split(' ')[0]}</span>
           {ctx.conta ? (
-            <span className="block max-w-40 truncate text-[11px] text-zinc-500">
+            <span className="block max-w-40 truncate text-[11px] text-zinc-400">
               {ctx.conta.nome}
               {ctx.papel ? ` · ${NOME_PAPEL[ctx.papel].toLowerCase()}` : ''}
             </span>
@@ -74,7 +74,7 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
         </span>
       </Link>
       <form method="post" action="/api/auth/sair">
-        <button type="submit" title="Sair" className="inline-flex size-9 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
+        <button type="submit" title="Sair" className="inline-flex size-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06] hover:text-white">
           <Icone nome="sair" className="size-[18px]" />
           <span className="sr-only">Sair</span>
         </button>
@@ -84,7 +84,7 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
 
   return (
     <>
-      <CascaPainel grupos={grupos} topo={topo} faixas={faixas} leitura={{ coletor: leitura.coletor, em: leitura.em ? leitura.em.toISOString() : null }} buscarLotericas={!ctx || ctx.telas.includes('raio-x')} lojas={lojas}>
+      <CascaPainel grupos={grupos} topo={topo} faixas={faixas} leitura={{ coletor: leitura.coletor, em: leitura.em ? leitura.em.toISOString() : null }} buscarLotericas={!ctx || ctx.telas.includes('raio-x')} lojas={lojas} plano={ctx?.plano?.nome ?? null}>
         {children}
       </CascaPainel>
       <RegistrarSW />

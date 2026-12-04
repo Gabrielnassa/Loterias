@@ -1,6 +1,7 @@
 import { AvisoNotificacoes } from '@/components/AvisoNotificacoes';
 import Link from 'next/link';
-import { diaSP } from '@radar/core';
+import { TituloCartao } from '@/components/TituloCartao';
+import { diaSP, MODALIDADES } from '@radar/core';
 import { BuscaLoterica } from '@/components/BuscaLoterica';
 import { Contagem } from '@/components/Contagem';
 import { Kpi } from '@/components/Kpi';
@@ -118,12 +119,7 @@ export default async function Inicio() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="cartao min-w-0 lg:col-span-3">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="font-semibold">Seus bolões por loteria (hoje)</h2>
-            <Link href="/minha/boloes" className="link text-sm">
-              Bolões MKP
-            </Link>
-          </div>
+          <TituloCartao icone="bilhete" tom="verde" titulo="Seus bolões hoje" subtitulo="Inseridos hoje na vitrine da CAIXA, loteria por loteria" acao={{ href: '/minha/boloes', texto: 'Bolões MKP' }} />
           {h?.porModalidade.length ? (
             <div className="-mx-1 overflow-x-auto px-1">
               <table className="tabela">
@@ -140,7 +136,8 @@ export default async function Inicio() {
                 <tbody>
                   {h.porModalidade.map((l) => (
                     <tr key={`${l.modalidade}${l.concurso}`}>
-                      <td>
+                      <td className="whitespace-nowrap">
+                        <span aria-hidden className="mr-2 inline-block size-2.5 rounded-[3px] align-middle" style={{ background: MODALIDADES[l.modalidade].cor }} />
                         <span className="font-medium">{NOME_MODALIDADE[l.modalidade]}</span> <span className="tabular text-xs text-zinc-500">{l.concurso}</span>
                       </td>
                       <td className="tabular text-right">
@@ -167,19 +164,15 @@ export default async function Inicio() {
         </section>
 
         <section className="cartao min-w-0 lg:col-span-2">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="font-semibold">Mercado agora</h2>
-            <Link href="/mercado" className="link text-sm">
-              Monitoramento
-            </Link>
-          </div>
+          <TituloCartao icone="atividade" titulo="Mercado agora" subtitulo="Concursos à venda na vitrine neste momento" acao={{ href: '/mercado', texto: 'Monitoramento' }} />
           {p.mercado.length ? (
-            <ul className="-mx-4 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+            <ul className="-mx-5 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
               {p.mercado.slice(0, 6).map((c) => (
                 <li key={c.concurso.chave}>
-                  <Link href={`/mercado?concurso=${encodeURIComponent(c.concurso.chave)}`} className="block px-4 py-2.5 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                  <Link href={`/mercado?concurso=${encodeURIComponent(c.concurso.chave)}`} className="block px-5 py-2.5 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-sm font-medium">
+                        <span aria-hidden className="mr-2 inline-block size-2.5 rounded-[3px] align-middle" style={{ background: MODALIDADES[c.concurso.modalidade].cor }} />
                         {NOME_MODALIDADE[c.concurso.modalidade]} <span className="tabular text-xs text-zinc-500">{c.concurso.concurso}</span>
                       </span>
                       <span className="visor text-sm font-medium">{fmtMoeda(c.retrato.valor)}</span>
@@ -204,12 +197,7 @@ export default async function Inicio() {
 
       {p.premios.length ? (
         <section className="cartao">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="font-semibold">Próximos prêmios</h2>
-            <Link href="/calendario" className="link text-sm">
-              Calendário
-            </Link>
-          </div>
+          <TituloCartao icone="trofeu" tom="violeta" titulo="Próximos prêmios" subtitulo="Estimativa da CAIXA no resultado anterior de cada loteria" acao={{ href: '/calendario', texto: 'Calendário' }} />
           <div className="-mx-1 overflow-x-auto px-1">
             <table className="tabela">
               <thead>
@@ -223,7 +211,8 @@ export default async function Inicio() {
               <tbody>
                 {p.premios.slice(0, 8).map((x) => (
                   <tr key={x.modalidade}>
-                    <td>
+                    <td className="whitespace-nowrap">
+                      <span aria-hidden className="mr-2 inline-block size-2.5 rounded-[3px] align-middle" style={{ background: MODALIDADES[x.modalidade].cor }} />
                       <span className="font-medium">{NOME_MODALIDADE[x.modalidade]}</span> <span className="tabular text-xs text-zinc-500">{x.concurso}</span>
                     </td>
                     <td className="tabular text-zinc-600 dark:text-zinc-400">{x.dia ? x.dia.split('-').reverse().join('/') : 'a confirmar'}</td>
@@ -234,23 +223,18 @@ export default async function Inicio() {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">Estimativa da CAIXA no resultado anterior de cada loteria.</p>
         </section>
       ) : null}
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <section className="cartao">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="font-semibold">Sorteios de hoje</h2>
-            <Link href="/calendario" className="link text-sm">
-              Calendário
-            </Link>
-          </div>
+          <TituloCartao icone="calendario" tom="ocre" titulo="Sorteios de hoje" acao={{ href: '/calendario', texto: 'Calendário' }} />
           {p.sorteios.sorteios.length ? (
             <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
               {p.sorteios.sorteios.map((s) => (
                 <li key={s.modalidade} className="flex items-baseline justify-between gap-2 py-1.5">
                   <span>
+                    <span aria-hidden className="mr-2 inline-block size-2.5 rounded-[3px] align-middle" style={{ background: MODALIDADES[s.modalidade].cor }} />
                     {NOME_MODALIDADE[s.modalidade]}
                     {s.especial ? <span className="selo ml-1.5 border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">{s.especial}</span> : null}
                   </span>
@@ -272,12 +256,7 @@ export default async function Inicio() {
 
         {p.site ? (
           <section className="cartao">
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 className="font-semibold">Seu site</h2>
-              <Link href="/minha/site" className="link text-sm">
-                {p.site.feitos === p.site.itens.length ? 'Ver' : 'Completar'}
-              </Link>
-            </div>
+            <TituloCartao icone="site" tom="azul" titulo="Site da sua lotérica" subtitulo="Visitas e cliques dos últimos 7 dias" acao={{ href: '/minha/site', texto: p.site.feitos === p.site.itens.length ? 'Editar' : 'Completar' }} />
             {p.metricasSite ? (
               <dl className="mb-3 grid grid-cols-3 gap-2 border-b border-zinc-100 pb-3 dark:border-zinc-800">
                 {(
@@ -317,7 +296,7 @@ export default async function Inicio() {
         ) : null}
 
         <section className="cartao">
-          <h2 className="mb-3 font-semibold">Atalhos</h2>
+          <TituloCartao icone="grade" titulo="Atalhos" />
           <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
             {ATALHOS.map(([href, t, d]) => (
               <li key={href}>
@@ -334,12 +313,12 @@ export default async function Inicio() {
       {/* Raio-X de Abertura (some no modo resumo) */}
       <section className="so-analista cartao space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold">Raio-X de Abertura</h2>
-            <p className="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-              Para qualquer lotérica: quantas aberturas pegou na semana, a que horas entrou o 1º bolão e em que colocação ficou na cidade, no estado e no Brasil.
-            </p>
-          </div>
+          <TituloCartao
+            className="max-w-3xl flex-1"
+            icone="radar"
+            titulo="Raio-X de Abertura"
+            subtitulo="Para qualquer lotérica: quantas aberturas pegou na semana, a que horas entrou o 1º bolão e em que colocação ficou na cidade, no estado e no Brasil."
+          />
           <BuscaLoterica />
         </div>
         <div className="grid gap-6 lg:grid-cols-5">

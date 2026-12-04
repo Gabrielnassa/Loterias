@@ -489,3 +489,16 @@ Raio, Conferência e Mídias com banco), capturadas com uma conta nova no Postgr
   vazio todo hachurado em rosa virou "Nenhuma leitura nas últimas 24 horas" (sem dados = hachura cinza).
 As outras telas já estavam no padrão.
 
+
+Visual novo do painel (pedido em 04/12/2026, com fotos de referência de um concorrente; reproduzida só a linguagem
+visual, nunca marca, cores, textos, artes ou código dele):
+- moldura escura azul-petróleo (`.cromo`, `data-modo="escuro"`) no menu lateral e no topo: um ícone de traço por tela
+  e por grupo (`IconeMenu`, lucide-react 1.74.0, licença ISC; campo `icone` em cada item de `MENU`), grupos que abrem e
+  fecham (o grupo da tela atual sempre aberto; os outros lembrados no navegador), lotérica atual com o plano no pé do
+  menu, sino, pessoa e sair no topo; a busca Ctrl+K mostra o mesmo ícone de cada tela;
+- modo claro = mesa escura com fichas brancas (`.papel` inverte os tokens zinc/sky na coluna de conteúdo e as peças
+  `.cartao`, `.kpi`, `.botao`, `.campo` e os fundos brancos voltam aos tokens claros); modo escuro, tudo petróleo;
+- cartão com canto de 12 px; `TituloCartao` (ladrilho colorido com o ícone do assunto, título, linha de apoio e o
+  atalho "→") no Início; quadradinho com a cor da loteria nas listas do Início; botão primário petróleo cheio.
+Conferido nas 41 rotas (web com banco) e na demonstração. Fica para depois: as imagens da página `/conheca` ainda
+são do visual anterior; levar o `TituloCartao` às outras telas onde ajudar (Vai zerar?, Minha lotérica).

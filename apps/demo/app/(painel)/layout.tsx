@@ -13,17 +13,17 @@ const GRUPOS = menuPara(null, true);
 export default function LayoutPainel({ children }: { children: ReactNode }) {
   const topo = (
     <>
-      <Link href="/notificacoes" className="inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800" title="Notificações">
+      <Link href="/notificacoes" className="inline-flex size-10 items-center justify-center rounded-lg bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] hover:text-white" title="Notificações">
         <Icone nome="sino" className="size-5" />
         <span className="sr-only">Notificações</span>
       </Link>
-      <Link href="/conta" className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-200/60 dark:hover:bg-zinc-800" title="Na demonstração você é o responsável de uma conta de exemplo">
-        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-sky-700 text-xs font-semibold text-white dark:bg-sky-600">
+      <Link href="/conta" className="flex h-10 items-center gap-2.5 rounded-lg pl-1 pr-2.5 hover:bg-white/[0.06]" title="Na demonstração você é o responsável de uma conta de exemplo">
+        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-lg bg-sky-500 text-[13px] font-semibold text-white">
           V
         </span>
         <span className="hidden leading-tight sm:block">
-          <span className="block text-[13px] font-medium">Você</span>
-          <span className="block text-[11px] text-zinc-500">conta de exemplo · responsável</span>
+          <span className="block text-[13.5px] font-semibold text-white">Você</span>
+          <span className="block text-[11px] text-zinc-400">conta de exemplo · responsável</span>
         </span>
       </Link>
     </>
@@ -36,7 +36,7 @@ export default function LayoutPainel({ children }: { children: ReactNode }) {
   );
   return (
     <>
-      <CascaDemo grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<><FaixaDemo /><FaixaEspecial agora={new Date()} /></>} leitura={{ coletor: false, em: null }} buscarLotericas>
+      <CascaDemo grupos={GRUPOS} topo={topo} rodape={rodape} faixas={<><FaixaDemo /><FaixaEspecial agora={new Date()} /></>} leitura={{ coletor: false, em: null }} buscarLotericas plano="Gestão">
         {children}
       </CascaDemo>
       <RegistrarSW />

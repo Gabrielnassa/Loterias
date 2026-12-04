@@ -8,10 +8,11 @@ import { lojaAtual } from '@radar/core';
 const CHAVE = 'radar-loja';
 
 /**
- * Loja atual no menu lateral (contas com várias lojas): a escolha vale para as telas da Minha lotérica
- * (vira o ?loja= delas) e fica neste navegador. "Adicionar outra" leva para Equipe e lojas.
+ * Loja atual no pé do menu lateral, num cartão (contas com várias lojas escolhem aqui): a escolha vale para as
+ * telas da Minha lotérica (vira o ?loja= delas) e fica neste navegador. "Adicionar outra" leva para Equipe e
+ * lojas; o selo mostra o plano da conta.
  */
-export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: string; nome: string }[]; adicionarHref: string | null }) {
+export function LojaDoMenu({ lojas, adicionarHref, plano = null }: { lojas: { codigoCaixa: string; nome: string }[]; adicionarHref: string | null; plano?: string | null }) {
   const caminho = usePathname() || '/';
   const params = useSearchParams();
   const router = useRouter();
@@ -56,27 +57,30 @@ export function LojaDoMenu({ lojas, adicionarHref }: { lojas: { codigoCaixa: str
     else router.refresh();
   };
   return (
-    <div className="mx-2.5 mb-3 rounded-md border border-zinc-200 bg-white px-2.5 py-2 text-[13px] shadow-painel dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="text-[11.5px] text-zinc-500">Loja atual</div>
+    <div className="mx-3 mb-3 rounded-lg border border-white/[0.07] bg-white/[0.04] px-3.5 py-3 text-[13px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11.5px] text-zinc-400">Lotérica atual</span>
+        {plano ? <span className="rounded border border-sky-400/30 bg-sky-400/10 px-1.5 text-[10.5px] font-semibold leading-[18px] text-sky-200">{plano}</span> : null}
+      </div>
       {lojas.length > 1 ? (
         <select
           value={atual ?? ''}
           onChange={(e) => trocar(e.target.value)}
-          className="mt-0.5 w-full rounded-md border-0 bg-transparent p-0 font-medium text-zinc-900 focus:outline-none focus:ring-2 focus:ring-sky-600/20 dark:text-zinc-100"
+          className="mt-1 w-full rounded-md border-0 bg-transparent p-0 text-[14px] font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-400/30"
           aria-label="Escolher a loja"
         >
           {lojas.map((l) => (
-            <option key={l.codigoCaixa} value={l.codigoCaixa}>
+            <option key={l.codigoCaixa} value={l.codigoCaixa} className="text-zinc-900">
               {l.nome}
             </option>
           ))}
         </select>
       ) : (
-        <div className="mt-0.5 truncate font-medium text-zinc-900 dark:text-zinc-100">{lojas[0]!.nome}</div>
+        <div className="mt-1 truncate text-[14px] font-semibold text-white">{lojas[0]!.nome}</div>
       )}
       {adicionarHref ? (
-        <Link href={adicionarHref} className="mt-1.5 block border-t border-zinc-100 pt-1.5 text-[12px] text-zinc-500 hover:text-sky-700 dark:border-zinc-800 dark:hover:text-sky-300">
-          + adicionar outra lotérica
+        <Link href={adicionarHref} className="mt-1.5 inline-block text-[12px] text-sky-300 hover:text-sky-200">
+          + Adicionar outra lotérica
         </Link>
       ) : null}
     </div>

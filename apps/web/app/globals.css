@@ -153,14 +153,90 @@ kbd,
 }
 
 /*
+ * Modo escuro e moldura do painel (menu lateral e barra do topo) em azul-petróleo profundo: os neutros
+ * "areia" viram neutros frios do petróleo. A moldura é escura nos dois modos: leva data-modo="escuro"
+ * (as peças de dentro usam as variantes dark: e estes neutros) e um fundo um pouco mais fundo que a tela.
+ */
+[data-modo="escuro"] {
+  --color-zinc-50: #f3f7f8;
+  --color-zinc-100: #e6edef;
+  --color-zinc-200: #cfdbdf;
+  --color-zinc-300: #b3c3c9;
+  --color-zinc-400: #8ea3ab;
+  --color-zinc-500: #6a8089;
+  --color-zinc-600: #4a5f68;
+  --color-zinc-700: #2f4650;
+  --color-zinc-800: #1f3742;
+  --color-zinc-900: #152b34;
+  --color-zinc-950: #0e2029;
+}
+.cromo {
+  background: #0a1a21;
+  color: var(--color-zinc-200);
+}
+
+/*
+ * Modo claro = "mesa escura com fichas claras": a área de trabalho tem o fundo petróleo da moldura e cada
+ * superfície (cartão, faixa de indicadores, botão, campo, bloco bg-white) é branca. Fora das superfícies os
+ * neutros e os tons de texto do destaque se invertem (título e texto claros sobre o fundo escuro); dentro delas
+ * voltam ao normal. Assim as telas não precisam saber onde estão: o mesmo text-zinc-900 é claro no fundo e
+ * escuro no cartão.
+ */
+:root:not([data-modo="escuro"]) .papel {
+  --color-zinc-50: #132a33;
+  --color-zinc-100: #183039;
+  --color-zinc-200: #24404b;
+  --color-zinc-300: #36525d;
+  --color-zinc-400: #5f7782;
+  --color-zinc-500: #879ea7;
+  --color-zinc-600: #a7b8bf;
+  --color-zinc-700: #c4d1d6;
+  --color-zinc-800: #dbe4e8;
+  --color-zinc-900: #eef3f5;
+  --color-zinc-950: #f6f9fa;
+  --color-sky-50: #10303a;
+  --color-sky-100: #143a46;
+  --color-sky-200: #1f4e5c;
+  --color-sky-700: #8ccbdb;
+  --color-sky-800: #b3dbe5;
+  --color-sky-900: #d8edf2;
+  background: #0e2029;
+  color: var(--color-zinc-900);
+}
+:root:not([data-modo="escuro"]) .papel :is(.cartao, .kpi, :where(.grid):has(> .kpi), .botao, .campo, [class~="bg-white"], [class~="bg-white/90"], [class~="bg-white/95"]):not(.cromo *) {
+  --color-zinc-50: #f8f8f6;
+  --color-zinc-100: #f0efec;
+  --color-zinc-200: #e3e2de;
+  --color-zinc-300: #cecdc7;
+  --color-zinc-400: #a09f98;
+  --color-zinc-500: #6d6c66;
+  --color-zinc-600: #53524d;
+  --color-zinc-700: #3b3a36;
+  --color-zinc-800: #2a2927;
+  --color-zinc-900: #1c1c1a;
+  --color-zinc-950: #121211;
+  --color-sky-50: #eff7f9;
+  --color-sky-100: #d8edf2;
+  --color-sky-200: #b3dbe5;
+  --color-sky-700: #16586b;
+  --color-sky-800: #164959;
+  --color-sky-900: #153d4a;
+  color: var(--color-zinc-900);
+}
+/* a faixa de indicadores no fundo escuro: sem a borda (as linhas entre os números continuam) */
+:root:not([data-modo="escuro"]) .papel :where(.grid):has(> .kpi) {
+  border-color: transparent;
+}
+
+/*
  * Peças do painel na camada "components": as utilidades do Tailwind (camada acima) ajustam cada uso
  * (`botao h-8 text-xs`, `cartao p-0`, `selo bg-amber-50`, `text-right` no título da coluna). Fora da camada, a peça
  * vencia qualquer utilidade e esses ajustes não apareciam.
  */
 @layer components {
-  /* painel: borda fina, canto pequeno, sem sombra */
+  /* painel: ficha clara de canto arredondado sobre a mesa escura, borda fina, sem sombra */
   .cartao {
-    @apply min-w-0 rounded-md border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply min-w-0 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900;
   }
 
   /*
@@ -170,7 +246,7 @@ kbd,
   :where(.grid):has(> .kpi) {
     gap: 1px !important;
     overflow: hidden;
-    @apply rounded-md border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800;
+    @apply rounded-xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800;
   }
   .kpi {
     @apply min-w-0 bg-white px-4 py-3.5 dark:bg-zinc-900;
@@ -210,9 +286,9 @@ kbd,
   .botao {
     @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 transition-[background-color,border-color] hover:border-zinc-400 hover:bg-zinc-50 active:bg-zinc-100 disabled:pointer-events-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
   }
-  /* ação principal da tela: tinta cheia */
+  /* ação principal da tela: azul-petróleo cheio (aparece no cartão branco e no fundo escuro) */
   .botao-primario {
-    @apply border-zinc-900 bg-zinc-900 text-white hover:border-zinc-800 hover:bg-zinc-800 active:bg-zinc-700 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:border-white dark:hover:bg-white;
+    @apply border-sky-600 bg-sky-600 text-white hover:border-sky-500 hover:bg-sky-500 active:bg-sky-600 dark:border-sky-500 dark:bg-sky-500 dark:text-white dark:hover:border-sky-400 dark:hover:bg-sky-400;
   }
 
   .link {

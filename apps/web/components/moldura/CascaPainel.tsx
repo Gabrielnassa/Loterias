@@ -9,11 +9,12 @@ import { AlternarLetra } from './AlternarLetra';
 import { LojaDoMenu } from './LojaDoMenu';
 import { AlternarVisao } from './AlternarVisao';
 import { Icone } from './icones';
+import { IconeMenu } from './IconeMenu';
 import { MarcaRadar } from './MarcaRadar';
 import { PaletaComandos } from './PaletaComandos';
 import { StatusLeitura } from './StatusLeitura';
 
-const CHAVE_FECHADOS = 'radar-menu-fechados';
+const CHAVE_ABERTOS = 'radar-menu-abertos';
 
 /** Telas que não aparecem no menu (ou só aparecem com contas): o caminho mostrado no topo. */
 const FORA_DO_MENU: [prefixo: string, grupo: string, titulo: string][] = [
@@ -44,9 +45,11 @@ export function itemAtivo(grupos: readonly GrupoMenu[], caminho: string): { grup
 }
 
 /**
- * Casca do painel: menu lateral claro (marca, loja atual, menu por grupos, leitura do coletor, modo),
- * barra superior com o caminho da tela, a busca e as ações da conta, e a área de trabalho.
- * No celular o menu vira gaveta. Ctrl+K (ou /) abre a busca global.
+ * Casca do painel: moldura escura em azul-petróleo (`.cromo`) com o menu lateral (marca, telas soltas do
+ * Painel, grupos recolhíveis com um ícone por tela, a loja atual num cartão no pé, leitura do coletor e modo)
+ * e a barra do topo (caminho da tela, busca, ações da conta); a área de trabalho fica clara (ou escura no
+ * modo escuro). Abre só o grupo da tela atual e os que a pessoa abriu. No celular o menu vira gaveta.
+ * Ctrl+K (ou /) abre a busca global.
  */
 export function CascaPainel({
   grupos,
@@ -56,6 +59,7 @@ export function CascaPainel({
   buscarLotericas,
   rodape,
   lojas,
+  plano,
   children,
 }: {
   grupos: GrupoMenu[];
@@ -66,12 +70,14 @@ export function CascaPainel({
   rodape?: ReactNode;
   /** Lojas da pessoa para o seletor do menu (e onde adicionar outra). */
   lojas?: { itens: { codigoCaixa: string; nome: string }[]; adicionarHref: string | null };
+  /** Nome do plano da conta (selo no cartão da loja). */
+  plano?: string | null;
   children: ReactNode;
 }) {
   const caminho = usePathname() || '/';
   const [gaveta, setGaveta] = useState(false);
   const [paleta, setPaleta] = useState(false);
-  const [fechados, setFechados] = useState<string[]>([]);
+  const [abertos, setAbertos] = useState<string[]>([]);
   const ativo = useMemo(() => itemAtivo(grupos, caminho), [grupos, caminho]);
   const trilha = useMemo(() => {
     if (ativo) return { grupo: ativo.grupo.titulo, titulo: ativo.item.titulo };
@@ -81,10 +87,10 @@ export function CascaPainel({
 
   useEffect(() => {
     try {
-      const v = JSON.parse(localStorage.getItem(CHAVE_FECHADOS) ?? '[]') as unknown;
-      if (Array.isArray(v)) setFechados(v.filter((x): x is string => typeof x === 'string'));
+      const v = JSON.parse(localStorage.getItem(CHAVE_ABERTOS) ?? '[]') as unknown;
+      if (Array.isArray(v)) setAbertos(v.filter((x): x is string => typeof x === 'string'));
     } catch {
-      // sem localStorage: todos abertos
+      // sem localStorage: só o grupo da tela atual aberto
     }
   }, []);
   useEffect(() => setGaveta(false), [caminho]);
@@ -108,10 +114,10 @@ export function CascaPainel({
   }, []);
 
   const alternarGrupo = useCallback((id: string) => {
-    setFechados((f) => {
+    setAbertos((f) => {
       const novo = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
       try {
-        localStorage.setItem(CHAVE_FECHADOS, JSON.stringify(novo));
+        localStorage.setItem(CHAVE_ABERTOS, JSON.stringify(novo));
       } catch {
         // só nesta página
       }
@@ -119,115 +125,122 @@ export function CascaPainel({
     });
   }, []);
 
+  const linkItem = (i: ItemMenu, dentro: boolean) => {
+    const eAtivo = ativo?.item.href === i.href;
+    return (
+      <li key={i.href}>
+        <Link
+          href={i.href}
+          aria-current={eAtivo ? 'page' : undefined}
+          className={`group/item flex items-center gap-3 rounded-lg pr-2 transition-colors ${dentro ? 'h-9 pl-[18px] text-[13.5px]' : 'h-10 pl-1.5 text-[14px]'} ${eAtivo ? 'bg-white/[0.09] font-medium text-white' : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white'}`}
+        >
+          <span
+            className={`inline-flex shrink-0 items-center justify-center rounded-md transition-colors ${dentro ? 'size-7' : 'size-8'} ${eAtivo ? 'bg-sky-500 text-white' : 'bg-white/[0.05] text-zinc-400 group-hover/item:text-zinc-100'}`}
+          >
+            <IconeMenu nome={i.icone} className={dentro ? 'size-4' : 'size-[18px]'} />
+          </span>
+          <span className="flex-1 truncate">{i.titulo}</span>
+          {i.bloqueada ? <Icone nome="cadeado" className="size-3.5 text-zinc-500" /> : null}
+        </Link>
+      </li>
+    );
+  };
+
   return (
-    <div className="lg:pl-[248px] print:pl-0">
-      {gaveta ? <div className="fixed inset-0 z-40 bg-zinc-950/40 lg:hidden" onClick={() => setGaveta(false)} aria-hidden /> : null}
+    <div className="lg:pl-[264px] print:pl-0">
+      {gaveta ? <div className="fixed inset-0 z-40 bg-zinc-950/50 lg:hidden" onClick={() => setGaveta(false)} aria-hidden /> : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col border-r border-zinc-200 bg-zinc-100 text-zinc-700 transition-transform duration-200 print:hidden lg:translate-x-0 dark:border-zinc-800 dark:bg-[#0d0d0c] dark:text-zinc-300 ${gaveta ? 'translate-x-0 shadow-flutuante' : '-translate-x-full'}`}
+        data-modo="escuro"
+        className={`cromo fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-white/[0.06] transition-transform duration-200 print:hidden lg:translate-x-0 ${gaveta ? 'translate-x-0 shadow-flutuante' : '-translate-x-full'}`}
         aria-label="Menu principal"
       >
-        <div className="flex h-14 shrink-0 items-center justify-between px-4">
-          <Link href="/" className="rounded-md text-zinc-900 dark:text-zinc-100">
-            <MarcaRadar />
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-5">
+          <Link href="/" className="rounded-md text-white">
+            <MarcaRadar tamanho={30} />
           </Link>
-          <button type="button" className="inline-flex size-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 lg:hidden dark:hover:bg-zinc-800 dark:hover:text-white" onClick={() => setGaveta(false)} aria-label="Fechar menu">
+          <button type="button" className="inline-flex size-8 items-center justify-center rounded-md text-zinc-400 hover:bg-white/[0.06] hover:text-white lg:hidden" onClick={() => setGaveta(false)} aria-label="Fechar menu">
             <Icone nome="fechar" />
           </button>
         </div>
 
-        {lojas?.itens.length ? (
-          <Suspense>
-            <LojaDoMenu lojas={lojas.itens} adicionarHref={lojas.adicionarHref} />
-          </Suspense>
-        ) : null}
-
-        <nav className="flex-1 overflow-y-auto px-2.5 pb-4 pt-1 [scrollbar-width:thin]">
+        <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4 [scrollbar-width:thin]">
           {grupos.map((g) => {
+            if (g.solto) return <ul key={g.id} className="mb-2 space-y-0.5">{g.itens.map((i) => linkItem(i, false))}</ul>;
             const contemAtivo = ativo?.grupo.id === g.id;
-            const aberto = contemAtivo || !fechados.includes(g.id);
+            const aberto = contemAtivo || abertos.includes(g.id);
             return (
-              <div key={g.id} className="mt-3 first:mt-0">
+              <div key={g.id} className="mt-0.5">
                 <button
                   type="button"
                   onClick={() => alternarGrupo(g.id)}
                   aria-expanded={aberto}
-                  className="group/grupo flex h-7 w-full items-center gap-2 rounded-md px-2 text-[12.5px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-500 dark:hover:text-zinc-200"
+                  className={`group/grupo flex h-10 w-full items-center gap-3 rounded-lg pl-1.5 pr-2 text-[14px] transition-colors hover:bg-white/[0.05] hover:text-white ${contemAtivo ? 'text-white' : 'text-zinc-300'}`}
                 >
-                  <Icone nome={g.icone} className={`size-[15px] ${contemAtivo ? 'text-sky-700 dark:text-sky-300' : ''}`} />
-                  <span className="flex-1 text-left">{g.titulo}</span>
-                  <Icone nome="seta" className={`size-3 opacity-0 transition group-hover/grupo:opacity-100 group-focus-visible/grupo:opacity-100 ${aberto ? 'rotate-90' : ''}`} />
+                  <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-white/[0.05] transition-colors ${contemAtivo ? 'text-sky-300' : 'text-zinc-400 group-hover/grupo:text-zinc-100'}`}>
+                    <IconeMenu nome={g.icone} />
+                  </span>
+                  <span className="flex-1 truncate text-left">{g.titulo}</span>
+                  <Icone nome="seta" className={`size-3.5 text-zinc-500 transition-transform ${aberto ? 'rotate-90' : ''}`} />
                 </button>
-                {aberto ? (
-                  <ul className="mt-0.5 space-y-px">
-                    {g.itens.map((i) => {
-                      const eAtivo = ativo?.item.href === i.href;
-                      return (
-                        <li key={i.href}>
-                          <Link
-                            href={i.href}
-                            aria-current={eAtivo ? 'page' : undefined}
-                            className={`flex h-8 items-center gap-2 rounded-md pl-[31px] pr-2 text-[13.5px] transition-colors ${eAtivo ? 'bg-white font-medium text-zinc-900 shadow-painel ring-1 ring-zinc-200/90 dark:bg-zinc-800 dark:text-white dark:ring-zinc-700/60' : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100'}`}
-                          >
-                            <span className="flex-1 truncate">{i.titulo}</span>
-                            {i.bloqueada ? <Icone nome="cadeado" className="size-3 text-zinc-400" /> : null}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
+                {aberto ? <ul className="mb-1.5 mt-0.5 space-y-0.5 border-l border-white/[0.07] ml-[22px] pl-0">{g.itens.map((i) => linkItem(i, true))}</ul> : null}
               </div>
             );
           })}
-          {rodape ? <div className="mt-4 border-t border-zinc-200 px-2 pt-3 text-[13px] dark:border-zinc-800">{rodape}</div> : null}
+          {rodape ? <div className="mt-4 border-t border-white/[0.07] px-2 pt-3 text-[13px]">{rodape}</div> : null}
         </nav>
 
-        <div className="flex items-center gap-1 border-t border-zinc-200 px-2 py-2 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-          <div className="min-w-0 flex-1 [&_a:hover]:bg-zinc-200/60 dark:[&_a:hover]:bg-zinc-800">
+        {lojas?.itens.length ? (
+          <Suspense>
+            <LojaDoMenu lojas={lojas.itens} adicionarHref={lojas.adicionarHref} plano={plano ?? null} />
+          </Suspense>
+        ) : null}
+
+        <div className="flex items-center gap-1 border-t border-white/[0.06] px-3 py-2 text-zinc-400">
+          <div className="min-w-0 flex-1 [&_a:hover]:bg-white/[0.06]">
             <StatusLeitura coletor={leitura.coletor} em={leitura.em} />
           </div>
-          <AlternarModo className="text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white" />
+          <AlternarModo className="text-zinc-400 hover:bg-white/[0.06] hover:text-white" />
         </div>
       </aside>
 
       <div className="papel flex min-h-screen flex-col">
-        {faixas}
-        <header className="sticky top-0 z-30 border-b border-zinc-200 bg-zinc-50/90 backdrop-blur-sm print:hidden dark:border-zinc-800 dark:bg-zinc-950/90">
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-2 px-4 sm:px-6 lg:px-8">
-            <button type="button" className="-ml-1.5 inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800" onClick={() => setGaveta(true)} aria-label="Abrir menu">
+        <header data-modo="escuro" className="cromo sticky top-0 z-30 border-b border-white/[0.06] print:hidden">
+          <div className="flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8">
+            <button type="button" className="-ml-1.5 inline-flex size-10 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/[0.06] lg:hidden" onClick={() => setGaveta(true)} aria-label="Abrir menu">
               <Icone nome="menu" className="size-5" />
             </button>
             <div className="min-w-0 flex-1">
               {trilha ? (
-                <nav aria-label="Você está em" className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
-                  <span className="hidden shrink-0 text-zinc-500 sm:inline dark:text-zinc-400">{trilha.grupo}</span>
-                  <Icone nome="seta" className="hidden size-3 shrink-0 text-zinc-400 sm:inline dark:text-zinc-600" />
-                  <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">{trilha.titulo}</span>
+                <nav aria-label="Você está em" className="flex min-w-0 items-center gap-1.5 text-[14px]">
+                  <span className="hidden shrink-0 text-zinc-400 sm:inline">{trilha.grupo}</span>
+                  <Icone nome="seta" className="hidden size-3 shrink-0 text-zinc-500 sm:inline" />
+                  <span className="truncate font-medium text-white">{trilha.titulo}</span>
                 </nav>
               ) : (
-                <span className="text-zinc-900 lg:hidden dark:text-zinc-100">
-                  <MarcaRadar tamanho={24} />
+                <span className="text-white lg:hidden">
+                  <MarcaRadar tamanho={26} />
                 </span>
               )}
             </div>
             <button
               type="button"
               onClick={() => setPaleta(true)}
-              className="hidden h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-2.5 text-[13px] text-zinc-500 shadow-painel transition-colors hover:border-zinc-300 hover:text-zinc-800 md:flex dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
+              className="hidden h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-[13px] text-zinc-400 transition-colors hover:border-white/[0.14] hover:text-zinc-100 md:flex"
             >
               <Icone nome="busca" className="size-4" />
               <span className="w-40 text-left lg:w-52">Buscar tela ou lotérica</span>
-              <kbd className="rounded border border-zinc-200 bg-zinc-50 px-1.5 text-[10.5px] text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800">Ctrl K</kbd>
+              <kbd className="rounded border border-white/10 bg-white/[0.05] px-1.5 text-[10.5px] text-zinc-400">Ctrl K</kbd>
             </button>
-            <button type="button" onClick={() => setPaleta(true)} className="inline-flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 md:hidden dark:text-zinc-300 dark:hover:bg-zinc-800" aria-label="Buscar">
+            <button type="button" onClick={() => setPaleta(true)} className="inline-flex size-10 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/[0.06] md:hidden" aria-label="Buscar">
               <Icone nome="busca" className="size-5" />
             </button>
-            <span aria-hidden className="mx-1 hidden h-5 w-px bg-zinc-200 sm:block dark:bg-zinc-800" />
+            <span aria-hidden className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
             <AlternarVisao />
             <AlternarLetra />
-            {topo ? <div className="flex shrink-0 items-center gap-0.5">{topo}</div> : null}
+            {topo ? <div className="flex shrink-0 items-center gap-1">{topo}</div> : null}
           </div>
         </header>
+        {faixas}
         <main key={caminho} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
