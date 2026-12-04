@@ -35,9 +35,25 @@ export type LimitesZerar = { cedo: number; firme: number; zera: number; sobra: n
 export const LIMITES_ALERTA_ZERAR = { manterMin: 45, janelaH: 6, margem: 0.7, prazoCadastroMin: 60 } as const;
 export type LimitesAlertaZerar = { manterMin: number; janelaH: number; margem: number; prazoCadastroMin: number };
 
+/**
+ * Prazo para cadastrar bolão: minutos antes do fechamento das cotas em que a CAIXA para de aceitar bolão novo.
+ * Regra INFERIDA (visto 1 h 15 antes do fechamento); confirmar na 1ª sessão real. Configurável em
+ * RADAR_LIMITES_ZERAR (`cadastroMin`, de 0 a 240).
+ */
+export const PRAZO_CADASTRO_MIN = 75;
+
+/** Até quando dá para cadastrar bolão no concurso e quanto falta (null = já passou). */
+export function prazoDeCadastro(fechaEm: Date, agora: Date, minutos: number = PRAZO_CADASTRO_MIN): { ate: Date; faltaMin: number | null } {
+  const ate = new Date(fechaEm.getTime() - minutos * 60_000);
+  const falta = (ate.getTime() - agora.getTime()) / 60_000;
+  return { ate, faltaMin: falta > 0 ? Math.floor(falta) : null };
+}
+
 export interface ConfigZerar {
   veredito: LimitesZerar;
   alerta: LimitesAlertaZerar;
+  /** Minutos antes do fechamento em que acaba o cadastro de bolão (`prazoDeCadastro`). */
+  cadastroMin: number;
   /** Chaves recusadas (o padrão vale no lugar delas). */
   erros: string[];
 }
@@ -51,15 +67,17 @@ export function lerLimitesZerar(texto: string | null | undefined): ConfigZerar {
   const veredito: LimitesZerar = { ...LIMITES_ZERAR };
   const alerta: LimitesAlertaZerar = { ...LIMITES_ALERTA_ZERAR };
   const erros: string[] = [];
-  if (!texto || !texto.trim()) return { veredito, alerta, erros };
+  let cadastroMin = PRAZO_CADASTRO_MIN;
+  if (!texto || !texto.trim()) return { veredito, alerta, cadastroMin, erros };
   let bruto: unknown;
   try {
     bruto = JSON.parse(texto);
   } catch {
-    return { veredito, alerta, erros: ['JSON inválido'] };
+    return { veredito, alerta, cadastroMin, erros: ['JSON inválido'] };
   }
-  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return { veredito, alerta, erros: ['use um objeto JSON'] };
-  const faixas: Record<string, [number, number, 'veredito' | 'alerta']> = {
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return { veredito, alerta, cadastroMin, erros: ['use um objeto JSON'] };
+  const faixas: Record<string, [number, number, 'veredito' | 'alerta' | 'cadastro']> = {
+    cadastroMin: [0, 240, 'cadastro'],
     cedo: [0, 1, 'veredito'], firme: [0, 1, 'veredito'], zera: [0, 1, 'veredito'], sobra: [0, 1, 'veredito'], evitar: [0, 1, 'veredito'],
     manterMin: [5, 180, 'alerta'], janelaH: [1, 24, 'alerta'], margem: [0.1, 1, 'alerta'], prazoCadastroMin: [0, 180, 'alerta'],
   };
@@ -73,7 +91,8 @@ export function lerLimitesZerar(texto: string | null | undefined): ConfigZerar {
       erros.push(`${k}: use um número de ${f[0]} a ${f[1]}`);
       continue;
     }
-    if (f[2] === 'veredito') (veredito as Record<string, number>)[k] = v;
+    if (f[2] === 'cadastro') cadastroMin = v;
+    else if (f[2] === 'veredito') (veredito as Record<string, number>)[k] = v;
     else (alerta as Record<string, number>)[k] = v;
   }
   if (veredito.cedo >= veredito.firme) {
@@ -86,7 +105,7 @@ export function lerLimitesZerar(texto: string | null | undefined): ConfigZerar {
     veredito.sobra = LIMITES_ZERAR.sobra;
     veredito.zera = LIMITES_ZERAR.zera;
   }
-  return { veredito, alerta, erros };
+  return { veredito, alerta, cadastroMin, erros };
 }
 
 export function avaliarZerar(i: { fracao: number; cotasAVenda: number; valorAVenda: number; previsao: Previsao | null }, l: LimitesZerar = LIMITES_ZERAR): AvaliacaoZerar {

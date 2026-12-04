@@ -73,3 +73,6 @@ Onde cada regra está no código: tabela "Como está implementado" do `CLAUDE.md
 | --- | --- | --- | --- |
 | Taxa de serviço de 35% sobre a cota | CONFIRMADA como teto ("até 35%", CAIXA; 03/12/2026). O simulador usa o teto; a tarifa real de cada bolão vem da vitrine | Prompt v2, CAIXA | `core/simulador/bolao.ts` |
 | Cota mínima, cotas e bolão mínimos e máximos por loteria; até 10 jogos por recibo | CONFIRMADA | Páginas oficiais (21/11/2026) | `LIMITES_BOLAO` |
+
+- INFERIDA (04/12/2026): o cadastro de bolão novo acaba 75 min antes do fechamento das cotas do concurso (`prazoDeCadastro`, configurável em `RADAR_LIMITES_ZERAR.cadastroMin`). Confirmar no portal na 1ª sessão real.
+- INFERIDA (04/12/2026): Loteria Federal sorteia quarta à noite e domingo às 11h (o sábado passou para domingo em jul/2026); só aparece no calendário (não tem Bolão CAIXA no Marketplace).

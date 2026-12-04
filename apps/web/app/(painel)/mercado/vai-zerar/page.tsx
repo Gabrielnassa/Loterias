@@ -1,6 +1,6 @@
 import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
-import { MODALIDADES, textoAcertoZerar, type AcertoZerar, type RecomendacaoAbrir, type VereditoZerar } from '@radar/core';
+import { MODALIDADES, prazoDeCadastro, textoAcertoZerar, type AcertoZerar, type RecomendacaoAbrir, type VereditoZerar } from '@radar/core';
 import { AtualizarSozinho } from '@/components/AtualizarSozinho';
 import { Contagem } from '@/components/Contagem';
 import { Grafico } from '@/components/Grafico';
@@ -66,6 +66,26 @@ export default async function VaiZerar() {
                           </span>
                         </p>
                       ) : null}
+                      {c.fechaEm
+                        ? (() => {
+                            const p = prazoDeCadastro(c.fechaEm, r.agora, r.config.cadastroMin);
+                            return (
+                              <p className="text-xs text-zinc-500" title="Regra inferida: a CAIXA para de aceitar bolão novo antes do fechamento das cotas; confirmar no portal">
+                                cadastro de bolão até {fmtHora(p.ate).slice(0, 5)}
+                                {p.faltaMin !== null ? (
+                                  <>
+                                    {' '}·{' '}
+                                    <span className="[&>span]:!text-xs [&_span]:!text-xs">
+                                      <Contagem alvo={p.ate.toISOString()} rotulo="faltam" agora={r.agora.toISOString()} />
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="font-medium text-rose-700 dark:text-rose-400"> · prazo encerrado</span>
+                                )}
+                              </p>
+                            );
+                          })()
+                        : null}
                     </div>
                   </div>
                   <span className={`ml-auto text-right text-[15px] leading-tight font-semibold ${v.cor}`}>
@@ -246,6 +266,9 @@ export default async function VaiZerar() {
           <li>Deve zerar (bom para abrir): em {fmtPct(r.config.veredito.zera)} ou mais dos concursos parecidos o que está à venda teria vendido.</li>
           <li>
             Deve sobrar: só em {fmtPct(r.config.veredito.sobra)} ou menos zeraria; evite abrir quando a sobra prevista passa de {fmtPct(r.config.veredito.evitar)} do R$ à venda.
+          </li>
+          <li>
+            Prazo de cadastro: {r.config.cadastroMin} min antes do fechamento das cotas (regra inferida; muda em RADAR_LIMITES_ZERAR, chave cadastroMin).
           </li>
           <li>
             Alerta &quot;pode zerar&quot;: só nas {r.config.alerta.janelaH} h finais e quando a previsão se mantém por {r.config.alerta.manterMin} min seguidos. O &quot;acertou X de Y&quot; refaz o

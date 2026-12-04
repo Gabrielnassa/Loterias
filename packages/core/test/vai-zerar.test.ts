@@ -69,3 +69,20 @@ describe('limites configuráveis do "Vai zerar?" (RADAR_LIMITES_ZERAR)', () => {
     expect(avaliarZerar({ fracao: 0.6, cotasAVenda: 100, valorAVenda: 1000, previsao: p }, lerLimitesZerar('{"zera":0.6}').veredito).veredito).toBe('deve-zerar');
   });
 });
+
+describe('prazo de cadastro do bolão', () => {
+  it('padrão 1 h 15 antes do fechamento, configurável e null depois do prazo', async () => {
+    const { prazoDeCadastro, lerLimitesZerar, PRAZO_CADASTRO_MIN } = await import('../mercado/vai-zerar');
+    const fecha = new Date('2026-12-04T23:45:00Z'); // 20:45 em SP
+    const p = prazoDeCadastro(fecha, new Date('2026-12-04T21:00:00Z'));
+    expect(PRAZO_CADASTRO_MIN).toBe(75);
+    expect(p.ate.toISOString()).toBe('2026-12-04T22:30:00.000Z'); // 19:30 em SP
+    expect(p.faltaMin).toBe(90);
+    expect(prazoDeCadastro(fecha, new Date('2026-12-04T22:30:00Z')).faltaMin).toBeNull();
+    expect(prazoDeCadastro(fecha, new Date('2026-12-04T21:00:00Z'), 30).faltaMin).toBe(135);
+    expect(lerLimitesZerar('{"cadastroMin":60}').cadastroMin).toBe(60);
+    expect(lerLimitesZerar('{"cadastroMin":999}').cadastroMin).toBe(75);
+    expect(lerLimitesZerar('{"cadastroMin":999}').erros[0]).toMatch(/cadastroMin/);
+    expect(lerLimitesZerar(null).cadastroMin).toBe(75);
+  });
+});

@@ -102,7 +102,7 @@ Alto valor:
       um bolão por loteria (o 1º de cada loja forma a 1ª fila). Feito com franquia livre editável e escopo UF/Brasil;
       o prêmio editável ficou de fora (não muda o formato que mais esgota).
 - [x] Vai zerar?: como a previsão mudou ao longo do dia (série refeita em até 6 horários, "firme" ou "ainda mudando").
-- [?] Vai zerar?: prazo de cadastro do bolão no card: falta a regra oficial (o horário limite que a CAIXA usa por
+- [x] Vai zerar?: prazo de cadastro do bolão no card (feito em 04/12 com a regra INFERIDA, seção 9): falta a regra oficial (o horário limite que a CAIXA usa por
       modalidade); hoje o card mostra o fechamento das cotas com contagem.
 - [?] Vídeos do resultado e do "Saiu aqui!" e foto do bilhete (OCR): custo/benefício (já estava em avaliação).
 
@@ -152,7 +152,7 @@ A fazer (código):
       aguenta; dentro da abertura continua só o concurso recém-aberto.
 - [ ] P0 · Ranking dos concursos especiais: procurar se a CAIXA publica a classificação por arrecadação numa página
       pública (`docs/fonte-caixa.md`); se só existir no portal de parceiros, continua sem (não logar lá).
-- [ ] P1 · Vai zerar?: prazo de cadastro do bolão por modalidade (padrão 1 h 15 antes do fechamento das cotas,
+- [x] P1 · Vai zerar?: prazo de cadastro do bolão por modalidade (padrão 1 h 15 antes do fechamento das cotas,
       configurável; regra INFERIDA até a 1ª sessão real confirmar), com contagem regressiva.
 - [ ] P1 · Plano da abertura: tempo típico até o bolão entrar em cada faixa de página (1–2, 3–9, 10+) com o aviso
       "deixe o bolão pronto antes" quando a faixa exige entrar em segundos.
