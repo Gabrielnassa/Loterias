@@ -158,7 +158,7 @@ A fazer (código):
       "deixe o bolão pronto antes" quando a faixa exige entrar em segundos.
 - [x] P1 · Plano da abertura: prêmio do próximo concurso editável (reusa o prêmio informado; o oficial vence e a
       tela marca "atualizado").
-- [ ] P1 · Vai zerar?: previsão minuto a minuto (últimos 10–15 min, um valor por minuto, "firme" ou "mudando").
+- [x] P1 · Vai zerar?: previsão minuto a minuto (últimos 10–15 min, um valor por minuto, "firme" ou "mudando").
 - [ ] P1 · Monitoramento: painel Elite/Top com a franquia média que ainda resta hoje e a fila média por lotérica de
       cada grupo, com seletor de dia (45 dias).
 - [x] P1 · Franquia usada hoje por qualquer lotérica (soma do valor sem tarifa dos bolões inseridos na janela),

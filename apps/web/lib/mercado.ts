@@ -45,6 +45,7 @@ import {
   evolucaoMensal,
   rankingNoConcurso,
   evolucaoDaPrevisao,
+  previsaoPorMinuto,
   sobrasDiaADia,
   calendarioFinanceiro,
   compararComAnterior,
@@ -538,17 +539,9 @@ export async function formatosDaModalidade(fonte: FonteDadosRaioX, modalidade: M
 
 const RESUMOS = new Map<string, ResumoConcurso>();
 
-/**
- * Previsão de fechamento do concurso em andamento por concursos parecidos (mesma modalidade, mesma
- * fração da janela), com faixa de 80%, pico, mínimo para zerar e o backtest dos últimos 16.
- */
-export async function previsaoDoConcurso(fonte: FonteDadosRaioX, chave: string, o: { em?: Date | null } = {}) {
+/** Os concursos fechados anteriores da modalidade resumidos na mesma fração da janela (cache por fração). */
+async function resumosParecidos(fonte: FonteDadosRaioX, c: ConcursoMercado, fracao: number): Promise<ResumoConcurso[]> {
   const m = fonteMercado(fonte);
-  const c = await m.concurso(chave);
-  if (!c || !c.fechaEm) return null;
-  const em = o.em ?? m.agora();
-  if (em.getTime() >= c.fechaEm.getTime() || em.getTime() <= c.abreEm.getTime()) return { concurso: c, previsao: null, backtest: null, motivo: 'fora da janela de vendas' };
-  const fracao = Math.round(((em.getTime() - c.abreEm.getTime()) / (c.fechaEm.getTime() - c.abreEm.getTime())) * 100) / 100;
   const anteriores = await m.concursosAnteriores(c.modalidade, c.abreEm, 40);
   const resumos: ResumoConcurso[] = [];
   for (const a of anteriores) {
@@ -564,6 +557,56 @@ export async function previsaoDoConcurso(fonte: FonteDadosRaioX, chave: string, 
     }
     resumos.push(r);
   }
+  return resumos;
+}
+
+// minuto a minuto: 1 min de cache por concurso (a tela se atualiza sozinha)
+const POR_MINUTO = new Map<string, Promise<ReturnType<typeof previsaoPorMinuto> | null>>();
+
+/**
+ * A sobra prevista refeita em cada minuto dos últimos `minutos` (padrão 15). Os bolões do concurso vêm UMA vez
+ * (com a história de cotas) e o estado de cada minuto sai deles; os parecidos usam a fração arredondada (cache).
+ */
+export function previsaoMinutoAMinuto(fonte: FonteDadosRaioX, c: ConcursoMercado, agora: Date, minutos = 15) {
+  const fim = Math.floor(agora.getTime() / 60_000) * 60_000;
+  const chave = `${fonte.tipo}|${c.chave}|${fim}`;
+  const atual = POR_MINUTO.get(chave);
+  if (atual) return atual;
+  const v = (async () => {
+    if (!c.fechaEm) return null;
+    const m = fonteMercado(fonte);
+    const abre = c.abreEm.getTime();
+    const dur = c.fechaEm.getTime() - abre;
+    const boloes = await m.boloes(c.chave, agora);
+    const pontos: PontoPrevisao[] = [];
+    for (let i = minutos - 1; i >= 0; i--) {
+      const em = fim - i * 60_000;
+      if (em <= abre || em >= c.fechaEm.getTime()) continue;
+      const exata = (em - abre) / dur;
+      const resumos = await resumosParecidos(fonte, c, Math.round(exata * 100) / 100);
+      const naHora = resumirConcurso({ chave: c.chave, abreEm: abre, fechaEm: c.fechaEm.getTime(), boloes }, exata, { agora: em });
+      const p = preverPorParecidos(naHora, resumos, { agora: em });
+      if (p) pontos.push({ em: new Date(em), valorSobra: p.valorSobra });
+    }
+    return pontos.length ? previsaoPorMinuto(pontos) : null;
+  })();
+  if (POR_MINUTO.size > 300) POR_MINUTO.clear();
+  POR_MINUTO.set(chave, v);
+  return v;
+}
+
+/**
+ * Previsão de fechamento do concurso em andamento por concursos parecidos (mesma modalidade, mesma
+ * fração da janela), com faixa de 80%, pico, mínimo para zerar e o backtest dos últimos 16.
+ */
+export async function previsaoDoConcurso(fonte: FonteDadosRaioX, chave: string, o: { em?: Date | null } = {}) {
+  const m = fonteMercado(fonte);
+  const c = await m.concurso(chave);
+  if (!c || !c.fechaEm) return null;
+  const em = o.em ?? m.agora();
+  if (em.getTime() >= c.fechaEm.getTime() || em.getTime() <= c.abreEm.getTime()) return { concurso: c, previsao: null, backtest: null, motivo: 'fora da janela de vendas' };
+  const fracao = Math.round(((em.getTime() - c.abreEm.getTime()) / (c.fechaEm.getTime() - c.abreEm.getTime())) * 100) / 100;
+  const resumos = await resumosParecidos(fonte, c, fracao);
   const boloes = await m.boloes(chave, em);
   const atual = resumirConcurso({ chave, abreEm: c.abreEm.getTime(), fechaEm: c.fechaEm.getTime(), boloes }, fracao, { agora: em.getTime() });
   const previsao = preverPorParecidos(atual, resumos, { agora: em.getTime() });
@@ -766,8 +809,9 @@ export async function vaiZerar(fonte: FonteDadosRaioX) {
       const avaliacao = avaliarZerar({ fracao: p.fracao, cotasAVenda: p.estado.cotasAVenda, valorAVenda: p.estado.valorAVenda, previsao: p.previsao }, config.veredito);
       const historico = await historicoDeVenda(fonte, c.modalidade, agora).catch(() => null);
       const evolucao = await evolucaoDoConcurso(fonte, c, agora, p.previsao).catch(() => null);
+      const porMinuto = p.previsao ? await previsaoMinutoAMinuto(fonte, c, agora).catch(() => null) : null;
       const acerto = await acertoDosAlertas(fonte, c.modalidade, agora, loja?.codigoCaixa ?? null).catch(() => null);
-      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico, evolucao, acerto };
+      return { concurso: c, fracao: p.fracao, estado: p.estado, previsao: p.previsao, backtest: p.backtest, ritmoPorHora: p.ritmoPorHora, avaliacao, historico, evolucao, porMinuto, acerto };
     }),
   );
   return { agora, config, loja, itens: itens.filter((x): x is NonNullable<typeof x> => x !== null) };

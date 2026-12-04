@@ -41,7 +41,7 @@ export default async function VaiZerar() {
 
       {r.itens.length ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h, evolucao: ev, acerto }) => {
+          {r.itens.map(({ concurso: c, fracao, estado, previsao: p, backtest: b, ritmoPorHora, avaliacao: a, historico: h, evolucao: ev, porMinuto: pm, acerto }) => {
             const v = VEREDITO[a.veredito];
             return (
               <section key={c.chave} className="cartao space-y-3">
@@ -154,6 +154,34 @@ export default async function VaiZerar() {
                         ]}
                       />
                       <p className="text-xs text-zinc-500">A mesma previsão refeita em horários anteriores de hoje. Firme = as 3 últimas ficaram a até 15% uma da outra.</p>
+                    </div>
+                  </details>
+                ) : null}
+
+                {pm && pm.leituras.length >= 3 ? (
+                  <details className="text-sm" open={pm.firme === false}>
+                    <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">
+                      Minuto a minuto (últimos {pm.leituras.length} min){' '}
+                      {pm.firme === null ? null : <span className={`selo ml-1 ${pm.firme ? 'faixa-pag1' : 'faixa-pag2-3'}`}>{pm.firme ? 'firme' : 'mudando'}</span>}
+                      {pm.direcao && pm.direcao !== 'estavel' ? (
+                        <span className="ml-2 text-xs">sobra prevista {pm.direcao === 'sobe' ? 'subindo' : 'caindo'} ({pm.direcao === 'sobe' ? '+' : '−'}{fmtMoeda(Math.abs(pm.leituras[pm.leituras.length - 1]!.previsto - pm.leituras[0]!.previsto))})</span>
+                      ) : null}
+                    </summary>
+                    <div className="mt-2">
+                      <Grafico
+                        titulo="R$ que deve sobrar, refeito a cada minuto"
+                        rotulos={pm.leituras.map((x) => fmtHora(x.em).slice(0, 5))}
+                        series={[{ nome: 'previsto', valores: pm.leituras.map((x) => Math.round(x.previsto)), cor: 'text-sky-600' }]}
+                      />
+                      <p className="tabular mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                        {pm.leituras.slice(-5).map((x) => (
+                          <span key={x.em.getTime()}>
+                            {fmtHora(x.em).slice(0, 5)} {fmtMoeda(x.previsto)}
+                            {x.variacao ? <span className="text-zinc-500"> ({x.variacao > 0 ? '+' : '−'}{fmtMoeda(Math.abs(x.variacao))})</span> : null}
+                          </span>
+                        ))}
+                      </p>
+                      <p className="text-xs text-zinc-500">A mesma previsão refeita em cada minuto. Firme = as 5 últimas leituras a até 15% uma da outra; mudando = ainda vale esperar antes de decidir.</p>
                     </div>
                   </details>
                 ) : null}

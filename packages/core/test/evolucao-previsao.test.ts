@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evolucaoDaPrevisao } from '../mercado/evolucao-previsao';
+import { evolucaoDaPrevisao, previsaoPorMinuto } from '../mercado/evolucao-previsao';
 
 const p = (h: number, v: number) => ({ em: new Date(Date.UTC(2026, 11, 1, h)), valorSobra: { previsto: v, min: v * 0.8, max: v * 1.2 } });
 
@@ -17,5 +17,25 @@ describe('evolução da previsão de sobra', () => {
   });
   it('sobra quase zero oscilando não conta como instável (piso de R$ 50)', () => {
     expect(evolucaoDaPrevisao([p(10, 0), p(11, 5), p(12, 0)]).firme).toBe(true);
+  });
+
+  it('minuto a minuto: firme, direção e variação de cada leitura', () => {
+    const m = (min: number, v: number) => ({ em: new Date(Date.UTC(2026, 11, 4, 20, min)), valorSobra: { previsto: v, min: v * 0.5, max: v * 1.5 } });
+    const firme = previsaoPorMinuto([1000, 1010, 990, 1005, 1000, 995].map((v, i) => m(i, v)));
+    expect(firme.firme).toBe(true);
+    expect(firme.direcao).toBe('estavel');
+    expect(firme.leituras[1]!.variacao).toBe(10);
+    expect(firme.leituras[0]!.variacao).toBeNull();
+    expect(firme.amplitude).toBe(20);
+    const sobe = previsaoPorMinuto([400, 600, 800, 1000, 1300].map((v, i) => m(i, v)));
+    expect(sobe.firme).toBe(false);
+    expect(sobe.direcao).toBe('sobe');
+    expect(previsaoPorMinuto([2000, 1500, 1000, 700].map((v, i) => m(i, v))).direcao).toBe('cai');
+    // fora de ordem e poucas leituras
+    const curta = previsaoPorMinuto([m(2, 10), m(1, 30)]);
+    expect(curta.firme).toBeNull();
+    expect(curta.leituras.map((l) => l.previsto)).toEqual([30, 10]);
+    // sobra quase zero oscilando não é "mudando" (piso de R$ 50)
+    expect(previsaoPorMinuto([0, 5, 3, 6, 4].map((v, i) => m(i, v))).firme).toBe(true);
   });
 });
