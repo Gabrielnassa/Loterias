@@ -92,7 +92,9 @@ export default async function Inicio({ searchParams }: { searchParams?: Promise<
   const contaId = ctx?.conta?.id ?? null;
   const repo = contaId && pode('/equipe') ? repositorioContas() : null;
   const equipe = repo && contaId ? await Promise.all([repo.membros(contaId), repo.convites(contaId)]).catch(() => null) : null;
-  const convitesAbertos = equipe ? equipe[1].filter((c) => estadoConvite(c, p.agora) === 'pendente').length : 0;
+  const pendentes = equipe ? equipe[1].filter((c) => estadoConvite(c, p.agora) === 'pendente') : [];
+  const convitesAbertos = pendentes.length;
+  const aguardando = ctx?.lojasAguardando ?? [];
   // mídias prontas: na demonstração as artes foram geradas no build; no sistema, sob demanda com a marca da loja
   const demo = process.env.NEXT_PUBLIC_DEMO === '1';
   const arte = (tipo: string, extra = '') => (demo ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/artes/${tipo}.png` : `/api/artes/${tipo}?loja=${p.loja?.codigoCaixa ?? ''}${extra}&tamanho=360`);
@@ -459,6 +461,29 @@ export default async function Inicio({ searchParams }: { searchParams?: Promise<
                   </li>
                 ))}
               </ul>
+              {pendentes.length || aguardando.length ? (
+                <div className="mt-3 space-y-1.5 text-[13px]">
+                  <p className="font-semibold text-zinc-700 dark:text-zinc-300">Aguardando</p>
+                  {pendentes.slice(0, 3).map((c) => (
+                    <p key={c.id} className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate">
+                        Convite para <span className="font-medium">{c.email}</span> ({NOME_PAPEL[c.papel].toLowerCase()})
+                      </span>
+                      <span className="shrink-0 text-zinc-500">vence {c.expiraEm.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })}</span>
+                    </p>
+                  ))}
+                  {aguardando.map((l) => (
+                    <p key={l.codigo} className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate">
+                        Lotérica <span className="font-medium">{l.nome}</span>
+                      </span>
+                      <span className={`selo shrink-0 ${l.situacao === 'recusada' ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                        {l.situacao === 'recusada' ? 'recusada' : 'em análise'}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              ) : null}
               <Link className="botao mt-4 h-9 text-[13px]" href="/equipe#convidar">
                 Convidar alguém
               </Link>

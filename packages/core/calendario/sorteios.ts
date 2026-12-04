@@ -23,6 +23,16 @@ export interface DiaDoCalendario {
   sorteios: SorteioDoDia[];
   /** Avisos do dia (ex.: fim das apostas da Loteca). */
   avisos: string[];
+  /**
+   * Loteria Federal (só calendário: não tem Bolão CAIXA no Marketplace): quarta à noite e domingo às 11h (os
+   * sorteios de sábado passaram para domingo em jul/2026). Texto do horário ou null sem sorteio.
+   */
+  federal: string | null;
+}
+
+/** Horário da Loteria Federal no dia da semana (1 = segunda … 7 = domingo); null = sem sorteio. */
+export function horarioFederal(isodow: number): string | null {
+  return isodow === 3 ? 'à noite' : isodow === 7 ? '11h' : null;
 }
 
 export function sorteiosDoDia(dia: string): DiaDoCalendario {
@@ -51,7 +61,7 @@ export function sorteiosDoDia(dia: string): DiaDoCalendario {
     sorteios.push(...sem, { modalidade: 'mega-sena', sorteioEm: virada.sorteioEm, aberturaEm: new Date(virada.sorteioEm.getTime() + 45 * 60_000), especial: 'Mega da Virada' });
   }
   if (dow === 6 && !feriado) avisos.push('Loteca: apostas até 14h');
-  return { dia, diaSemana: dow, sorteios: sorteios.sort((a, b) => a.sorteioEm.getTime() - b.sorteioEm.getTime() || a.modalidade.localeCompare(b.modalidade)), avisos };
+  return { dia, diaSemana: dow, federal: feriado ? null : horarioFederal(dow), sorteios: sorteios.sort((a, b) => a.sorteioEm.getTime() - b.sorteioEm.getTime() || a.modalidade.localeCompare(b.modalidade)), avisos };
 }
 
 /** Os dias do mês (YYYY, 1..12) com os sorteios. */

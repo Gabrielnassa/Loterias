@@ -2,7 +2,7 @@ import { CabecalhoPagina } from '@/components/moldura/CabecalhoPagina';
 import Link from 'next/link';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { DIAS_SEMANA, fmtDataCurta, fmtHora, NOME_MODALIDADE } from '@/lib/formato';
-import { calendarioDoMes, diaSP, feriadoSemSorteio, MODALIDADES, proximosSorteios, resumoDoMes, sorteiosNumerados } from '@radar/core';
+import { calendarioDoMes, diaSP, feriadoSemSorteio, MODALIDADES, proximosSorteios, resumoDoMes, sorteiosDoDia, sorteiosNumerados } from '@radar/core';
 import { CompartilharArte } from '@/components/CompartilharArte';
 import { Kpi } from '@/components/Kpi';
 import { textoSobreCor } from '@/lib/cor';
@@ -112,6 +112,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                         </span>
                       </li>
                     ))}
+                    {sorteiosDoDia(d.dia).federal ? <LinhaFederal hora={sorteiosDoDia(d.dia).federal!} /> : null}
                   </ul>
                 ) : (
                   <p className="flex-1 p-2.5 text-[13px] text-zinc-500">{feriadoSemSorteio(d.dia) ? `Feriado (${feriadoSemSorteio(d.dia)}): sem sorteio` : 'Sem sorteio'}</p>
@@ -202,6 +203,12 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                       </span>
                     </div>
                   ))}
+                  {d.federal ? (
+                    <div className="flex items-start gap-1" title={`Loteria Federal · sorteio ${d.federal} · sem bolão no Marketplace`}>
+                      <span className="inline-block size-2 shrink-0 rounded-full border border-zinc-400 md:mt-[5px]" />
+                      <span className="min-w-0 leading-snug text-zinc-500 max-md:sr-only">Federal</span>
+                    </div>
+                  ) : null}
                 </div>
                 {d.avisos
                   .filter((a) => !a.startsWith('Feriado'))
@@ -237,5 +244,20 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
         Lotofácil de final 0 e Quina de final 5. As apostas das loterias encerram 1 h antes do sorteio; o cronograma mensal da CAIXA é a referência final.
       </p>
     </div>
+  );
+}
+
+/** A Federal no calendário: sem a marca colorida (não tem bolão no Marketplace), só a sigla em traço. */
+function LinhaFederal({ hora }: { hora: string }) {
+  return (
+    <li className="flex items-start gap-2">
+      <span aria-hidden className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-md border border-zinc-300 text-[9.5px] font-semibold text-zinc-500 dark:border-zinc-600">
+        FD
+      </span>
+      <span className="min-w-0 text-[13px] leading-tight">
+        <span className="block truncate font-medium">Federal</span>
+        <span className="block text-[11.5px] text-zinc-500">sorteio {hora} · sem bolão</span>
+      </span>
+    </li>
   );
 }

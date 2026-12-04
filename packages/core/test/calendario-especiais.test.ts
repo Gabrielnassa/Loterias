@@ -118,3 +118,15 @@ describe('próximos concursos especiais', () => {
     expect(depois[0]).toMatchObject({ modalidade: 'lotofacil', numero: 3850 });
   });
 });
+
+describe('calendário: Loteria Federal', () => {
+  it('quarta à noite e domingo às 11h; nada no sábado (mudou para domingo) nem em feriado', () => {
+    expect(sorteiosDoDia('2026-12-02').federal).toBe('à noite'); // quarta
+    expect(sorteiosDoDia('2026-12-06').federal).toBe('11h'); // domingo
+    expect(sorteiosDoDia('2026-12-05').federal).toBeNull(); // sábado
+    expect(sorteiosDoDia('2026-12-04').federal).toBeNull(); // sexta
+    expect(sorteiosDoDia('2026-12-25').federal).toBeNull(); // feriado sem sorteio
+    // a Federal não entra na lista de sorteios com bolão
+    expect(sorteiosDoDia('2026-12-02').sorteios.some((s) => (s.modalidade as string) === 'federal')).toBe(false);
+  });
+});

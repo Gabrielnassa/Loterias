@@ -169,10 +169,10 @@ A fazer (código):
 - [ ] P2 · Som ao chegar aviso com o painel aberto (opção por aparelho; útil onde o push chega mudo).
 - [ ] P2 · Monitoramento: estilo dos cards (claro / colorido / lista), botão de ampliar o gráfico e maiores bolões no
       card (3 maiores e quantos passam de R$ 10 mil na Virada).
-- [ ] P2 · Federal no calendário (quarta à noite e domingo 11h desde a troca de sábado para domingo em jul/2026);
+- [x] P2 · Federal no calendário (quarta à noite e domingo 11h desde a troca de sábado para domingo em jul/2026);
       só calendário: a Federal não tem Bolão CAIXA no Marketplace.
 - [ ] P2 · Comunicados: anexar arquivo (PDF ou imagem) além do link.
-- [ ] P2 · Início: card da equipe com convites abertos e lojas aguardando aprovação.
+- [x] P2 · Início: card da equipe com convites abertos e lojas aguardando aprovação.
 - [ ] P2 · Site: mais fundos próprios do topo (bolas, trevos, confete etc.; nada copiado; respeitar
       `prefers-reduced-motion`).
 - [ ] P2 · Curso: de 20 para ~28 aulas (instalar no iPhone e no Android separados, "quando o aviso não chega", redes
