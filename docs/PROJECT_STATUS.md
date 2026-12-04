@@ -70,7 +70,11 @@ prêmios com link por prêmio, atalhos de período na Conferência, design sem c
 seguida, "continue com os próximos passos": verificação de layout em 33 telas no computador e no celular (rolagem
 lateral e números cortados corrigidos), aviso "arte pronta" quando o resultado oficial chega e aviso diário de
 fiados a cobrar; por fim, o visual novo do painel (moldura escura com um ícone por tela, mesa escura com fichas
-brancas no modo claro, título de cartão com ladrilho). Detalhe em [`proximos-passos.md`](proximos-passos.md), sessão 16.
+brancas no modo claro, título de cartão com ladrilho) e, com mais fotos de referência, o complemento: cabeçalho
+petróleo em cada tela, Início completo (saudação, indicadores da loja agora, pendências, loterias com sigla e barra
+na cor delas, sorteiam hoje, mídias prontas, equipe), calendário do mês "abriu rápido?", Calendário em colunas,
+Entrar em duas colunas, Comunicados com "foi útil?" (migração 0028) e Curso com progresso. Detalhe em
+[`proximos-passos.md`](proximos-passos.md), sessão 16.
 
 ## Próxima tarefa
 
