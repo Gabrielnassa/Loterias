@@ -1,4 +1,4 @@
-import { diasAteAVirada, diaSP, MODALIDADES, proximaVirada, quandoEhAVirada, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
+import { descreverFaixas, diasAteAVirada, diaSP, tituloDoPremio, type LotericaRef, type PremioGaleria, MODALIDADES, proximaVirada, quandoEhAVirada, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
 import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, arteVirada, ESTILOS_BALCAO, FAIXAS_MARCA, fone, type EstiloBalcao, type FaixaMarca, type Marca, type TipoArte } from './artes';
 import { videoDeDemonstracao, type DadosVideo } from './video';
@@ -7,27 +7,13 @@ import type { FontePostgresRaioX } from './dados-postgres';
 import { referenciasConcursos } from './calendario';
 import { DIAS_SEMANA, fmtDataCurta, fmtDataLonga, fmtHora } from './formato';
 import { conferenciaMkp, minhaLoterica } from './minha';
-import { boloesDoSite, logoDoSite, saiuAquiDaLoja, sitesConhecidos } from './site';
+import { boloesDoSite, logoDoSite, saiuAquiDaLoja, sitesConhecidos, type ConfigSite } from './site';
 
-const NOME_FAIXA: Partial<Record<ModalidadeSlug, Record<number, string>>> = {
-  'mega-sena': { 6: 'Sena', 5: 'Quina', 4: 'Quadra' },
-  'dupla-sena': { 6: 'Sena', 5: 'Quina', 4: 'Quadra', 3: 'Terno' },
-  quina: { 5: 'Quina', 4: 'Quadra', 3: 'Terno', 2: 'Duque' },
-};
 
 /** Resultado real de demonstração (Mega-Sena 3.088, API oficial, 21/11/2026) quando não há banco. */
 const RESULTADO_DEMO = { modalidade: 'mega-sena' as const, concurso: 3088, data: 'qui., 19/11/2026', dezenas: [10, 21, 24, 28, 34, 44], destaque: 'Acumulou! 15 quinas e 2.750 quadras' };
 const PREMIO_DEMO = { modalidade: 'mega-sena' as const, concurso: 3088, descricao: 'Quadra', valor: 730.43 };
 
-function descreverPremio(modalidade: ModalidadeSlug, faixas: { acertos: number | null; quantidade: number; descricao: string }[]): string {
-  const nomes = NOME_FAIXA[modalidade];
-  return faixas
-    .map((f) => {
-      const nome = f.acertos !== null && nomes?.[f.acertos] ? nomes[f.acertos]! : f.descricao;
-      return f.quantidade > 1 ? `${f.quantidade} ${nome.toLowerCase()}s` : nome;
-    })
-    .join(' e ');
-}
 
 export class ErroArte extends Error {}
 
@@ -55,14 +41,29 @@ export interface OpcoesArte {
 const diaSemanaCurto = (d: Date) => fmtDataLonga(d).replace(/\s*de\s*\d{4}$/, '');
 const quando = (d: Date) => `${fmtDataLonga(d).slice(0, 11)} às ${fmtHora(d).slice(0, 5).replace(':00', 'h')}`;
 
+/** Rodapé das artes: nome, logo (PNG/JPEG; o Satori não desenha WebP), contatos e endereço do site da loja. */
+async function marcaDaLoja(fonte: FonteDadosRaioX, loterica: LotericaRef, site: ConfigSite | undefined, o: Pick<OpcoesArte, 'faixa' | 'frase'> = {}): Promise<Marca> {
+  const arquivoLogo = site?.logoEm ? await logoDoSite(fonte, site.slug).catch(() => null) : null;
+  const logo = arquivoLogo && arquivoLogo.tipo !== 'image/webp' ? `data:${arquivoLogo.tipo};base64,${Buffer.from(arquivoLogo.bytes).toString('base64')}` : null;
+  return { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}`, logo, faixa: (FAIXAS_MARCA as readonly string[]).includes(o.faixa ?? '') ? (o.faixa as FaixaMarca) : 'completa', frase: o.frase?.replace(/\s+/g, ' ').trim().slice(0, 60) || null };
+}
+
+/**
+ * Imagem de UM prêmio da galeria do site (prévia do link compartilhado): a arte "Saiu aqui!" com a marca da loja.
+ * Pública: só usa o que o próprio site já mostra.
+ */
+export async function artePremioDoSite(fonte: FonteDadosRaioX, site: ConfigSite, p: PremioGaleria) {
+  const marca = await marcaDaLoja(fonte, site.loterica, site);
+  const linha = p.linhas.length === 1 ? p.linhas[0]! : null;
+  const descricao = linha ? (linha.ganhadores > 1 ? `${linha.ganhadores} ganhadores · ${linha.descricao}` : linha.descricao) : tituloDoPremio(p).split(': ')[1]!;
+  return arteSaiuAqui({ modalidade: p.modalidade, concurso: p.concurso, descricao, valor: p.valor ?? 0 }, marca);
+}
+
 /** Monta a arte pedida para a lotérica do dono. `demonstracao` = dados de exemplo (sem banco ou sem prêmio). */
 export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: OpcoesArte = {}) {
   const loterica = await minhaLoterica(fonte, o.loja);
   const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loterica.codigoCaixa);
-  // logo da loja (o Satori desenha PNG e JPEG; WebP fica só no site)
-  const arquivoLogo = site?.logoEm ? await logoDoSite(fonte, site.slug).catch(() => null) : null;
-  const logo = arquivoLogo && arquivoLogo.tipo !== 'image/webp' ? `data:${arquivoLogo.tipo};base64,${Buffer.from(arquivoLogo.bytes).toString('base64')}` : null;
-  const marca: Marca = { nome: loterica.nome, whatsapp: site?.whatsapp ?? null, instagram: site?.instagram ?? null, endereco: site?.endereco ?? null, cidadeUf: `${loterica.cidade}/${loterica.uf}`, logo, faixa: (FAIXAS_MARCA as readonly string[]).includes(o.faixa ?? '') ? (o.faixa as FaixaMarca) : 'completa', frase: o.frase?.replace(/\s+/g, ' ').trim().slice(0, 60) || null };
+  const marca = await marcaDaLoja(fonte, loterica, site, o);
   const sql = fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null;
   if (tipo === 'virada') {
     const v = proximaVirada(fonte.agora());
@@ -170,7 +171,7 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
     const l = c?.linhas.find((x) => x.premioTotal > 0);
     if (l) {
       const numeros = (l.jogos as (number[] | { numeros: number[] })[]).map((j) => (Array.isArray(j) ? { numeros: j } : { numeros: j.numeros ?? [] }));
-      premio = { modalidade: l.modalidade, concurso: l.concurso, descricao: descreverPremio(l.modalidade, l.faixas), valor: l.premioTotal, ...(tipo === 'premiado' ? { jogos: jogosEmDestaque(numeros, l.dezenas, 3) } : {}) };
+      premio = { modalidade: l.modalidade, concurso: l.concurso, descricao: descreverFaixas(l.modalidade, l.faixas), valor: l.premioTotal, ...(tipo === 'premiado' ? { jogos: jogosEmDestaque(numeros, l.dezenas, 3) } : {}) };
     }
     if (tipo === 'saiu-aqui') {
       const oficial = (await saiuAquiDaLoja(fonte, loterica, 30).catch(() => [])).filter((p) => p.origem === 'lista-oficial' && p.valor).sort((a, b) => b.valor! - a.valor!)[0];

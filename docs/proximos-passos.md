@@ -423,6 +423,15 @@ estava à venda. Com o banco, `acertoZerarDoBanco` soma por faixas de 5 min (pou
 inteiro) e o worker e a tela usam a mesma conta. No seed não há eventos de venda, então aparece "não teria saído";
 na simulação, o do mercado nunca sai (sobra muito) e o da loja sai de vez em quando.
 
+Feito (3): galeria de prêmios no site público (`/{slug}/premios`, também `/premios` no domínio próprio) e uma página
+por prêmio (`/{slug}/premios/{modalidade}-{concurso}`) com prévia do link (título, descrição e imagem 1080 x 1080
+gerada pela arte "Saiu aqui!" em `.../imagem`), botões Enviar no WhatsApp, Copiar link e Mais opções (folha do
+celular). Regra pura em `core/site/galeria-premios.ts` (`galeriaDePremios`: um prêmio por concurso, a lista oficial
+vale no lugar dos bolões do mesmo concurso; `descreverFaixas`: "Quina e 2 quadras", "60 prêmios de 11 acertos").
+Prazo de 365 dias; respeita as escolhas do site (premiados e Saiu aqui! desligados = fora da galeria). Site em pausa
+ou prêmio fora da galeria = 404. Com dados simulados no banco, as páginas avisam e saem da busca (noindex). Na
+demonstração não aparece (prêmios só com o banco).
+
 Ambiente novo: o Postgres local pede senha; os testes de integração usam um usuário local de teste
 (`DATABASE_URL_TESTE=postgres://radar:radar-local@localhost:5432/postgres`), criado só neste container.
 

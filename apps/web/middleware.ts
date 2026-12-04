@@ -26,6 +26,9 @@ export async function middleware(req: NextRequest) {
         return res;
       };
       if (p === '/' || p === `/${slug}`) return r(new URL(`/${slug}${req.nextUrl.search}`, req.url));
+      // galeria e páginas dos prêmios (o link compartilhado usa /premios/... no domínio próprio)
+      if (p === '/premios' || p.startsWith('/premios/')) return r(new URL(`/${slug}${p}${req.nextUrl.search}`, req.url));
+      if (p === `/${slug}/premios` || p.startsWith(`/${slug}/premios/`)) return r(new URL(`${p}${req.nextUrl.search}`, req.url));
       if (p.startsWith('/api/site/') || p.startsWith('/api/artes/')) return NextResponse.next();
       return NextResponse.redirect(new URL('/', req.url));
     }

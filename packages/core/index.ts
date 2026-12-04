@@ -87,6 +87,7 @@ export * from './preferencias/letra';
 export * from './ajuda/topicos';
 export * from './ajuda/curso';
 export * from './site/avisos-visitantes';
+export * from './site/galeria-premios';
 export * from './midias/etiquetas';
 export * from './midias/video-resultado';
 export * from './simulador/bolao';

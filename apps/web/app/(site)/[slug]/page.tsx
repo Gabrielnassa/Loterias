@@ -12,7 +12,7 @@ import { notFound } from 'next/navigation';
 import { BotaoAdicionar, Carrinho, LinkRastreado, RegistrarVisita } from '@/components/site/SiteCliente';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataLonga, fmtHora, fmtInt, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
-import { ehFundoSite, escolherPremiados } from '@radar/core';
+import { ehFundoSite, escolherPremiados, idDoPremio } from '@radar/core';
 import { boloesDoSite, premiadosDaLoja, saiuAquiDaLoja, siteDoSlug, TEMAS, ultimosResultados, urlFachada, urlLogo, type TemaSite } from '@/lib/site';
 import {
   boloesVisiveis,
@@ -190,9 +190,9 @@ export default async function SitePublico({ params, searchParams }: Props) {
                 {saiuAqui.slice(0, 3).map((p) => (
                   <li key={`${p.modalidade}-${p.concurso}`} className="flex flex-wrap items-baseline justify-between gap-2">
                     <span>
-                      <strong>
+                      <a href={`/${slug}/premios/${idDoPremio(p.modalidade, p.concurso)}`} className="font-semibold hover:underline">
                         {NOME_MODALIDADE[p.modalidade]} {p.concurso}
-                      </strong>{' '}
+                      </a>{' '}
                       <span className="site-suave text-sm">
                         {p.data.split('-').reverse().join('/')} · {p.descricao}
                         {p.ganhadores > 1 ? ` · ${p.ganhadores} ganhadores` : ''}
@@ -202,7 +202,12 @@ export default async function SitePublico({ params, searchParams }: Props) {
                   </li>
                 ))}
               </ul>
-              <p className="site-suave text-xs">Fonte: lista oficial de ganhadores da CAIXA e bolões premiados da lotérica.</p>
+              <p className="site-suave flex flex-wrap justify-between gap-2 text-xs">
+                <span>Fonte: lista oficial de ganhadores da CAIXA e bolões premiados da lotérica.</span>
+                <a href={`/${slug}/premios`} className="underline">
+                  Todos os prêmios
+                </a>
+              </p>
             </section>
           ) : null}
           {especial ? (
@@ -356,13 +361,18 @@ export default async function SitePublico({ params, searchParams }: Props) {
 
           {premiados.length ? (
             <section className="space-y-3 pt-6">
-              <h2 className="text-xl font-semibold">Bolões premiados aqui</h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xl font-semibold">Bolões premiados aqui</h2>
+                <a href={`/${slug}/premios`} className="text-sm underline">
+                  Todos os prêmios
+                </a>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {premiados.map((p) => (
                   <article key={`${p.modalidade}${p.concurso}${p.premio}`} className="site-cartao space-y-1 p-4">
-                    <div className="font-semibold">
+                    <a href={`/${slug}/premios/${idDoPremio(p.modalidade, p.concurso)}`} className="font-semibold hover:underline">
                       {NOME_MODALIDADE[p.modalidade]} {p.concurso}
-                    </div>
+                    </a>
                     <div className="text-2xl font-semibold" style={{ color: 'var(--s-destaque)' }}>
                       {fmtMoeda(p.premio)}
                     </div>

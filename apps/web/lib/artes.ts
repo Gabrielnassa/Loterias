@@ -243,7 +243,8 @@ export function arteSaiuAqui(d: DadosPremio, marca: Marca): No {
     { flexDirection: 'column', alignItems: 'center' },
     h('div', { fontSize: 176, fontWeight: 700, lineHeight: 1, letterSpacing: -7, gap: 40 }, h('span', {}, 'Saiu'), h('span', { color: corComoTexto(cor) }, 'aqui!')),
     h('div', { fontSize: 46, fontWeight: 600, marginTop: 36, textAlign: 'center' }, `${d.descricao} da ${NOME_MODALIDADE[d.modalidade]} ${d.concurso}`),
-    cartao({ marginTop: 26, borderRadius: 24, padding: '14px 36px', fontSize: 68, fontWeight: 700, letterSpacing: -2 }, brl(d.valor)),
+    // valor desconhecido (a lista oficial nem sempre traz): sem o cartão do valor
+    d.valor > 0 ? cartao({ marginTop: 26, borderRadius: 24, padding: '14px 36px', fontSize: 68, fontWeight: 700, letterSpacing: -2 }, brl(d.valor)) : null,
   );
   return moldura(cor, 'Premiado na lotérica', 'A sorte passou por aqui', 'Venha fazer a sua aposta', corpo, marca);
 }

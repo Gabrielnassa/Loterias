@@ -10,6 +10,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sites = await sitesConhecidos(fonteDeDados());
   return [
     { url: `${base}/conheca`, changeFrequency: 'weekly', priority: 1 },
-    ...sites.filter((s) => s.publicado).map((s) => ({ url: `${base}/${s.slug}`, changeFrequency: 'hourly' as const, priority: 0.8 })),
+    ...sites.filter((s) => s.publicado).flatMap((s) => [
+      { url: `${base}/${s.slug}`, changeFrequency: 'hourly' as const, priority: 0.8 },
+      { url: `${base}/${s.slug}/premios`, changeFrequency: 'daily' as const, priority: 0.5 },
+    ]),
   ];
 }

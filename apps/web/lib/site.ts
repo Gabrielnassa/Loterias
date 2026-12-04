@@ -37,6 +37,9 @@ import {
   ganhadoresDaLoterica,
   lerGanhadoresOficiais,
   premiosSaiuAqui,
+  descreverFaixas,
+  galeriaDePremios,
+  type PremioGaleria,
   type PremioSaiuAqui,
   exigeAprovacao,
 } from '@radar/core';
@@ -497,17 +500,19 @@ export interface PremiadoDoSite {
   concurso: number;
   data: string;
   faixas: string[];
+  /** As faixas em palavras curtas ("Quadra", "2 quadras e Quina"). */
+  descricao: string;
   premio: number;
 }
 
-/** Bolões premiados da loja (Conferência, últimos 90 dias); sem banco, nenhum (nada inventado no site). */
-export async function premiadosDaLoja(fonte: FonteDadosRaioX, codigo: string, limite = 6): Promise<PremiadoDoSite[]> {
+/** Bolões premiados da loja (Conferência, sorteios dos últimos `dias`); sem banco, nenhum (nada inventado no site). */
+export async function premiadosDaLoja(fonte: FonteDadosRaioX, codigo: string, limite = 6, dias = 90): Promise<PremiadoDoSite[]> {
   if (!sql(fonte)) return [];
-  const c = await conferenciaMkp(fonte, { dias: 90, loja: codigo }).catch(() => null);
+  const c = await conferenciaMkp(fonte, { dias, loja: codigo }).catch(() => null);
   return (c?.linhas ?? [])
     .filter((l) => l.premioTotal > 0)
     .slice(0, limite)
-    .map((l) => ({ modalidade: l.modalidade, concurso: l.concurso, data: String(l.dataApuracao).slice(0, 10), faixas: l.faixasTexto, premio: l.premioTotal }));
+    .map((l) => ({ modalidade: l.modalidade, concurso: l.concurso, data: String(l.dataApuracao).slice(0, 10), faixas: l.faixasTexto, descricao: descreverFaixas(l.modalidade, l.faixas), premio: l.premioTotal }));
 }
 
 /**
@@ -515,27 +520,62 @@ export async function premiadosDaLoja(fonte: FonteDadosRaioX, codigo: string, li
  * traz o nome da lotérica e a cidade bate) e os bolões premiados da Conferência. Sem banco: nada (nada inventado).
  */
 export async function saiuAquiDaLoja(fonte: FonteDadosRaioX, l: LotericaRef, dias: number): Promise<PremioSaiuAqui[]> {
+  if (!sql(fonte) || !dias) return [];
+  return premiosSaiuAqui(await premiosDaLojaBrutos(fonte, l, dias), dias, diaSP(fonte.agora()));
+}
+
+/**
+ * Prêmios da loja nos sorteios dos últimos `dias`, sem juntar: lista oficial de ganhadores da CAIXA (quando traz a
+ * lotérica) e bolões premiados (Conferência). `oficial`/`boloes` = false deixa a origem de fora (opções do site).
+ */
+async function premiosDaLojaBrutos(fonte: FonteDadosRaioX, l: LotericaRef, dias: number, o: { oficial?: boolean; boloes?: boolean } = {}): Promise<PremioSaiuAqui[]> {
   const s = sql(fonte);
   if (!s || !dias) return [];
   const hoje = diaSP(fonte.agora());
   const de = somarDias(hoje, -(dias - 1));
+  const itens: PremioSaiuAqui[] = [];
+  if (o.boloes !== false) {
+    for (const p of await premiadosDaLoja(fonte, l.codigoCaixa, 500, dias).catch(() => [])) {
+      itens.push({ modalidade: p.modalidade, concurso: p.concurso, data: p.data, descricao: p.descricao, ganhadores: 1, valor: p.premio, origem: 'bolao' });
+    }
+  }
+  if (o.oficial === false) return itens;
   const rs = await s<{ slug: ModalidadeSlug; numero: number; data: string; lista: unknown; rateios: { faixa: number; descricao: string; valor: string | number }[] }[]>`
     select m.slug, c.numero, r.data_apuracao::text as data, r.bruto -> 'listaMunicipioUFGanhadores' as lista,
       coalesce((select json_agg(json_build_object('faixa', ra.faixa, 'descricao', ra.descricao, 'valor', ra.valor_premio)) from rateios ra where ra.concurso_id = r.concurso_id), '[]'::json) as rateios
     from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
     where r.data_apuracao >= ${de}::date and jsonb_typeof(r.bruto -> 'listaMunicipioUFGanhadores') = 'array'
       and jsonb_array_length(r.bruto -> 'listaMunicipioUFGanhadores') > 0`;
-  const itens: PremioSaiuAqui[] = [];
   for (const r of rs) {
     for (const g of ganhadoresDaLoterica(lerGanhadoresOficiais({ listaMunicipioUFGanhadores: r.lista }), l)) {
       const faixa = r.rateios.find((x) => Number(x.faixa) === g.posicao);
       itens.push({ modalidade: r.slug, concurso: r.numero, data: r.data.slice(0, 10), descricao: faixa?.descricao ?? 'Prêmio principal', ganhadores: g.ganhadores, valor: faixa ? Number(faixa.valor) * g.ganhadores : null, origem: 'lista-oficial' });
     }
   }
-  for (const p of await premiadosDaLoja(fonte, l.codigoCaixa, 50).catch(() => [])) {
-    itens.push({ modalidade: p.modalidade, concurso: p.concurso, data: p.data, descricao: p.faixas.join(' · '), ganhadores: 1, valor: p.premio, origem: 'bolao' });
-  }
-  return premiosSaiuAqui(itens, dias, hoje);
+  return itens;
+}
+
+/** Até quando a galeria de prêmios olha para trás. */
+export const DIAS_GALERIA = 365;
+
+/**
+ * Galeria de prêmios do site (`/{slug}/premios`): um item por concurso premiado no último ano, com página própria
+ * para compartilhar. Respeita o site: com o "Saiu aqui!" desligado fica de fora a lista oficial; com ele e "Mostrar
+ * prêmios" desligados, tudo.
+ */
+export async function galeriaDoSite(fonte: FonteDadosRaioX, site: ConfigSite, dias = DIAS_GALERIA): Promise<PremioGaleria[]> {
+  // o "Saiu aqui!" também mostra bolões premiados: o link de cada um precisa abrir
+  const oficial = site.saiuAquiDias > 0;
+  const boloes = site.mostrarPremios !== false || oficial;
+  if (!boloes && !oficial) return [];
+  return galeriaDePremios(await premiosDaLojaBrutos(fonte, site.loterica, dias, { boloes, oficial }), { dias, hoje: diaSP(fonte.agora()) });
+}
+
+/** Endereço público de uma página do site: domínio próprio, RADAR_SITE_URL/slug ou só o caminho (o navegador completa). */
+export function urlPublicaDoSite(site: Pick<ConfigSite, 'slug' | 'dominio'>, caminho = ''): string {
+  if (site.dominio) return `https://${site.dominio}${caminho || '/'}`;
+  const base = process.env.RADAR_SITE_URL?.replace(/\/$/, '') ?? '';
+  return `${base}/${site.slug}${caminho}`;
 }
 
 // ---------------------------------------------------------------------------------------------
