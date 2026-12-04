@@ -25,6 +25,7 @@ function criarNavegador(cfg: ConfigWorker, relogio: FonteDeTempo): FonteCaixaNav
     estadoSessao: sessaoDaConfig(amb) as EstadoSessao,
     contaDedicada: amb.CAIXA_CONTA_DEDICADA,
     escopos: amb.CAIXA_ESCOPOS,
+    guardarBruto: amb.CAIXA_GUARDAR_BRUTO.trim() || null,
     headless: amb.CAIXA_HEADLESS,
     intervaloMinimoMs: amb.CAIXA_INTERVALO_MS,
     timeoutMs: amb.CAIXA_TIMEOUT_MS,

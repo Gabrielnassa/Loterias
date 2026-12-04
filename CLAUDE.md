@@ -53,6 +53,7 @@ pnpm caixa:preparar-sessao                                                # UMA 
 FONTE=caixa-navegador CAIXA_MODALIDADES=mega-sena pnpm poc:fonte          # adaptador real (exige a sessão)
 pnpm observar-abertura -- --modalidade mega-sena --t0 2026-11-22T11:45    # registra uma abertura real em JSONL (README)
 pnpm analisar-abertura -- apps/worker/observacoes/arquivo.jsonl           # mede a ordem dentro da fila e recomenda VITRINE_ORDEM
+pnpm caixa:cacar-campos -- apps/worker/observacoes/bruto                 # lista as chaves do JSON bruto guardado com CAIXA_GUARDAR_BRUTO (situação, impressas, confirmação, inclusão)
 pnpm demo:build                                                           # demonstração estática em apps/demo/out (basePath /Loterias)
 DEMO_BASE_PATH= pnpm demo:pacote                                          # .zip da demo para hospedagem comum (apps/demo/pacotes)
 bash integracoes/wordpress/empacotar.sh                                   # radar-loterico.zip (plugin WordPress)

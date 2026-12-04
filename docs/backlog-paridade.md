@@ -145,7 +145,7 @@ Dados e produção (depende do Gabriel):
       suporte (quem atende?).
 
 A fazer (código):
-- [ ] P0 · Gravar o JSON bruto completo da lista e do detalhe do bolão na 1ª sessão real (pasta local fora do git,
+- [x] P0 · Gravar o JSON bruto completo da lista e do detalhe do bolão na 1ª sessão real (feito: `CAIXA_GUARDAR_BRUTO` + `pnpm caixa:cacar-campos`; falta rodar na sessão real, que é do Gabriel) (pasta local fora do git,
       nada de dado de apostador) e um comando que procura campos de situação (esgotado / retirado / cancelado),
       cotas impressas, cotas em confirmação e hora de inclusão. Se existirem: migração, `normalizarBolao`, telas.
 - [ ] P0 · Coleta do Brasil inteiro fora da abertura (`CAIXA_ESCOPOS=brasil` num ritmo de ~1 min) medindo se o VPS

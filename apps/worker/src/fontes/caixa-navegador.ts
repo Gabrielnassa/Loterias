@@ -1,4 +1,5 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   ESCOPOS_VITRINE,
   paginasConhecidas,
@@ -7,6 +8,8 @@ import {
   type EscopoVitrine,
   BloqueadoPelaFonteError,
   CAMINHOS_CAIXA,
+  limparBruto,
+  ROTAS_BRUTO_GUARDAR,
   caminhoDaUrlCaixa,
   concursosNaRespostaCaixa,
   ConfirmacaoHumanaNecessariaError,
@@ -57,6 +60,12 @@ export interface OpcoesCaixaNavegador {
   maxTentativas?: number;
   backoffBaseMs?: number;
   backoffMaxMs?: number;
+  /**
+   * Pasta local (fora do git) onde guardar o JSON bruto das rotas de bolões, para caçar campos que ainda faltam
+   * (`pnpm caixa:cacar-campos`). Só as rotas de `ROTAS_BRUTO_GUARDAR`, sem os valores de chaves pessoais; no máx.
+   * 2.000 arquivos por execução. Vazio = não guarda.
+   */
+  guardarBruto?: string | null;
   /** Validade do cache da 1ª página por modalidade (para concursosAbertos/contagens). */
   cacheListaMs?: number;
   /** Modalidades consultadas em concursosAbertos/contagens. */
@@ -173,9 +182,30 @@ export class FonteCaixaNavegador implements FonteBoloes {
     if (!a || a.page.isClosed()) {
       const ctx = await this.contextoPronto();
       a = { page: await ctx.newPage(), paginaAtual: 0 };
+      if (this.o.guardarBruto) this.gravarBruto(a.page, this.o.guardarBruto);
       this.abas.set(chave, a);
     }
     return a;
+  }
+
+  private brutoGravados = 0;
+
+  /** Grava (limpo) o JSON das respostas que o próprio site pediu nas rotas de bolões. Nunca derruba a leitura. */
+  private gravarBruto(page: Page, pasta: string): void {
+    page.on('response', (r) => {
+      const caminho = caminhoDaUrlCaixa(r.url());
+      if (!caminho || !ROTAS_BRUTO_GUARDAR.includes(caminho) || this.brutoGravados >= 2000) return;
+      if (!(r.headers()['content-type'] ?? '').includes('json')) return;
+      void r
+        .text()
+        .then((t) => {
+          const n = ++this.brutoGravados;
+          mkdirSync(pasta, { recursive: true });
+          const nome = `${new Date().toISOString().replace(/[:.]/g, '-')}-${caminho.replace(/\//g, '_')}-${n}.json`;
+          writeFileSync(join(pasta, nome), JSON.stringify(limparBruto(JSON.parse(t)), null, 1));
+        })
+        .catch(() => undefined);
+    });
   }
 
   /** Ritmo: no máximo uma ação a cada intervaloMinimoMs (serializado entre abas). */

@@ -48,3 +48,16 @@ docker compose ps
 
 O worker toca `/tmp/radar-worker-vivo` a cada 30 s; o healthcheck do Docker reinicia o container se parar por
 mais de 2 minutos. Partições de snapshots são criadas 8 dias à frente e apagadas depois de 90 dias, sozinhas.
+
+## JSON bruto da 1ª sessão real (caçar campos que faltam)
+
+Na 1ª sessão com a conta dedicada, ligue `CAIXA_GUARDAR_BRUTO=apps/worker/observacoes/bruto` (pasta fora do git; no
+Docker, um volume montado). O adaptador `caixa-navegador` guarda o JSON das respostas que o próprio site pede nas
+rotas de bolões (lista, lista por link, detalhe e parâmetros; NUNCA `usuarios/recuperar-dados`), sem os valores de
+chaves pessoais (CPF, e-mail, telefone etc.), no máximo 2.000 arquivos por execução. Depois:
+
+    pnpm caixa:cacar-campos -- apps/worker/observacoes/bruto
+
+lista todas as chaves com exemplos e marca as candidatas a situação do bolão (esgotado / retirado / cancelado), cotas
+impressas no balcão, cotas em confirmação e hora de inclusão. O que for confirmado vai para `docs/fonte-caixa.md`
+(sem nomes de lotéricas) e vira migração + `normalizarBolao` + telas. Desligue a variável depois da caça.

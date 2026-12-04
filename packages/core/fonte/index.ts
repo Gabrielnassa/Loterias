@@ -8,3 +8,4 @@ export * from './adaptadores/fixture';
 export * from './adaptadores/caixa-http';
 export * from './adaptadores/caixa-bruto';
 export * from './escopos';
+export * from './cacar-campos';

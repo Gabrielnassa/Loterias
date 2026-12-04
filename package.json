@@ -22,7 +22,8 @@
     "demo:build": "pnpm --filter @radar/demo build",
     "demo:dev": "pnpm --filter @radar/demo dev",
     "analisar-abertura": "pnpm --filter @radar/worker analisar-abertura",
-    "demo:pacote": "pnpm --filter @radar/demo pacote"
+    "demo:pacote": "pnpm --filter @radar/demo pacote",
+    "caixa:cacar-campos": "pnpm --filter @radar/worker caixa:cacar-campos"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

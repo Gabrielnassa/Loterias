@@ -52,6 +52,8 @@ const esquema = z.object({
   CAIXA_LOTERICAS: z.string().default(''),
   /** Até onde a varredura segue na vitrine: cidade (padrão), estado (resto da UF) ou brasil. */
   CAIXA_ESCOPOS: z.enum(['cidade', 'estado', 'brasil']).default('cidade'),
+  /** Pasta local (fora do git) para guardar o JSON bruto das rotas de bolões; vazio = não guarda. */
+  CAIXA_GUARDAR_BRUTO: z.string().default(''),
   /** Regra de ordem DENTRO da fila para a colocação calculada (hipótese a validar). */
   VITRINE_ORDEM: z.enum(['fila-chegada', 'fila-aleatoria']).default('fila-chegada'),
   CAIXA_HEADLESS: bool.default('true'),

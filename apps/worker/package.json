@@ -13,7 +13,8 @@
     "start": "tsx src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "analisar-abertura": "tsx src/analisar-abertura.ts"
+    "analisar-abertura": "tsx src/analisar-abertura.ts",
+    "caixa:cacar-campos": "tsx src/cacar-campos.ts"
   },
   "dependencies": {
     "@radar/avisos": "workspace:*",
