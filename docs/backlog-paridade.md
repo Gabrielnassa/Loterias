@@ -161,7 +161,7 @@ A fazer (código):
 - [ ] P1 · Vai zerar?: previsão minuto a minuto (últimos 10–15 min, um valor por minuto, "firme" ou "mudando").
 - [ ] P1 · Monitoramento: painel Elite/Top com a franquia média que ainda resta hoje e a fila média por lotérica de
       cada grupo, com seletor de dia (45 dias).
-- [ ] P1 · Franquia usada hoje por qualquer lotérica (soma do valor sem tarifa dos bolões inseridos na janela),
+- [x] P1 · Franquia usada hoje por qualquer lotérica (soma do valor sem tarifa dos bolões inseridos na janela),
       na ficha da lotérica e no Raio-X, marcada como estimativa (só internet).
 - [ ] P1 · Vídeos: trilha própria gerada no navegador (sem direitos autorais) no vídeo do resultado; vídeo do
       "Saiu aqui!"; vídeo do maior bolão da Virada.

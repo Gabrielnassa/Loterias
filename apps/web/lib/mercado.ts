@@ -1,4 +1,6 @@
 import {
+  franquiaUsada,
+  janelaFranquia,
   backtestPrevisao,
   diaSP,
   proximaVirada,
@@ -624,6 +626,23 @@ export async function abertosDaLoterica(fonte: FonteDadosRaioX, codigo: string):
     out.push(...vitrineAgora(todos, agora.getTime()).filter((x) => x.bolao.loterica.codigoCaixa === codigo));
   }
   return out;
+}
+
+/**
+ * Franquia usada HOJE por uma lotérica qualquer (estimativa): soma do valor sem tarifa dos bolões que ela pôs na
+ * vitrine entre 05:00 e 23:00 de SP. Para terceiros só aparece a internet (o balcão não vai à vitrine) e um
+ * estorno não se distingue de esgotado, então pode passar um pouco do real.
+ */
+export async function franquiaHojeDaLoterica(fonte: FonteDadosRaioX, codigo: string): Promise<{ usado: number; boloes: number; dia: string }> {
+  const m = fonteMercado(fonte);
+  const agora = m.agora();
+  const dia = diaSP(agora);
+  const { inicio, fim } = janelaFranquia(dia);
+  const ate = agora.getTime() < fim.getTime() ? agora : fim;
+  if (ate.getTime() <= inicio.getTime()) return { usado: 0, boloes: 0, dia };
+  const bs = await m.historico(inicio, ate, codigo);
+  const meus = bs.filter((b) => b.loterica.codigoCaixa === codigo);
+  return { usado: franquiaUsada(meus.map((b) => ({ inseridoEm: b.entrouEm, cotasTotal: b.cotasTotal, valorCotaBase: b.valorCotaBase })), dia), boloes: meus.length, dia };
 }
 
 /**

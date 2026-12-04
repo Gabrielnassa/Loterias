@@ -6,7 +6,7 @@ import { Kpi } from '@/components/Kpi';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { DIAS_SEMANA, fmtAtraso, fmtMoeda, fmtPct, NOME_ESCOPO, NOME_MODALIDADE } from '@/lib/formato';
 import { concorrentesSugeridos, fichaAberturas, lerEscopo, lerModalidade, lerSemanas } from '@/lib/servico';
-import { abertosDaLoterica } from '@/lib/mercado';
+import { abertosDaLoterica, franquiaHojeDaLoterica } from '@/lib/mercado';
 import { tarifaPorCota } from '@radar/core';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +40,11 @@ export default async function FichaLoterica({ params, searchParams }: Props) {
   const semanas = lerSemanas(sp.semanas);
   const f = await fichaAberturas(fonte, codigo, { escopo, modalidade, semanas });
   if (!f) notFound();
-  const [concorrentes, abertos] = await Promise.all([concorrentesSugeridos(fonte, codigo, 5), abertosDaLoterica(fonte, f.loterica.codigoCaixa).catch(() => [])]);
+  const [concorrentes, abertos, franquia] = await Promise.all([
+    concorrentesSugeridos(fonte, codigo, 5),
+    abertosDaLoterica(fonte, f.loterica.codigoCaixa).catch(() => []),
+    franquiaHojeDaLoterica(fonte, f.loterica.codigoCaixa).catch(() => null),
+  ]);
   const { loterica: l, resumo, tendencia, chanceAmanha } = f;
 
   return (
@@ -133,7 +137,7 @@ export default async function FichaLoterica({ params, searchParams }: Props) {
         </Link>
       </nav>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
         <Kpi rotulo={`Aberturas (${semanas} sem.)`} valor={`${resumo.participacoes}/${resumo.aberturasOcorridas}`} detalhe={`${fmtPct(resumo.taxa)} das aberturas`} />
         <Kpi
           rotulo="Nesta semana"
@@ -153,6 +157,13 @@ export default async function FichaLoterica({ params, searchParams }: Props) {
           valor={fmtPct(chanceAmanha.chance)}
           detalhe={`abriu em ${chanceAmanha.semanasQueAbriu} de ${chanceAmanha.semanasComAbertura} semanas`}
         />
+        {franquia ? (
+          <Kpi
+            rotulo="Franquia usada hoje*"
+            valor={fmtMoeda(franquia.usado)}
+            detalhe={`${franquia.boloes} ${franquia.boloes === 1 ? 'bolão' : 'bolões'} das 05:00 às 23:00; *estimativa: só a internet`}
+          />
+        ) : null}
       </div>
 
       {f.mudancas.length ? (
