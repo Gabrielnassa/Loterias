@@ -1,6 +1,8 @@
 import { diaSP, ehModalidade, MODALIDADES, sorteiosDoDia, somarDias, type ModalidadeSlug } from '@radar/core';
 import { CompartilharArte } from '@/components/CompartilharArte';
 import { Indisponivel } from '@/components/Indisponivel';
+import { VideoResultado } from '@/components/VideoResultado';
+import { dadosDoVideo } from '@/lib/artes-dados';
 import { ESTILOS_BALCAO } from '@/lib/artes';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtDataCurta, fmtMoeda, NOME_MODALIDADE } from '@/lib/formato';
@@ -64,6 +66,15 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
   }
   const dia = sp.dia && diasComSorteio.includes(sp.dia) ? sp.dia : diasComSorteio[0]!;
   const doDia = sorteiosDoDia(dia).sorteios.map((s) => s.modalidade).filter((m) => m !== 'loteca');
+  // vídeo do resultado: a loteria escolhida, senão a 1ª do dia que já tem resultado
+  const pedida = sp.vmod && (doDia as string[]).includes(sp.vmod) ? (sp.vmod as ModalidadeSlug) : null;
+  let modVideo: ModalidadeSlug = pedida ?? doDia[0] ?? 'mega-sena';
+  let video = await dadosDoVideo(fonte, { loja: loja.codigoCaixa, modalidade: modVideo, data: dia, frase });
+  for (const m of pedida ? [] : doDia.slice(1)) {
+    if (video) break;
+    modVideo = m;
+    video = await dadosDoVideo(fonte, { loja: loja.codigoCaixa, modalidade: m, data: dia, frase });
+  }
   // story: um bolão à venda
   const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loja.codigoCaixa);
   const boloes = site ? await boloesDoSite(fonte, site).catch(() => []) : [];
@@ -137,6 +148,28 @@ export default async function Midias({ searchParams }: { searchParams: Promise<R
           <div className="grid gap-4 md:grid-cols-3">
             <Arte url={q('resultado', '&modalidade=mega-sena')} titulo="Exemplo" desc="Sem banco, só o resultado real da Mega-Sena 3.088; com o coletor ligado, sai uma arte por loteria sorteada no dia" nome="resultado-exemplo" />
           </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Vídeo do resultado</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">As dezenas entram uma a uma, depois o resultado e o prêmio do próximo concurso, com a sua marca no rodapé.</p>
+        </div>
+        {fonte.tipo === 'postgres' && doDia.length > 1 ? (
+          <form method="get" className="flex flex-wrap items-end gap-2">
+            {manter(['vmod'])}
+            {doDia.map((m) => (
+              <button key={m} name="vmod" value={m} className={`botao ${m === modVideo ? 'botao-primario' : ''}`} aria-pressed={m === modVideo} type="submit">
+                {NOME_MODALIDADE[m]}
+              </button>
+            ))}
+          </form>
+        ) : null}
+        {video ? (
+          <VideoResultado dados={video} nomeArquivo={`resultado-${video.modalidade}-${video.concurso}`} />
+        ) : (
+          <p className="text-sm text-zinc-500">Ainda não há resultado da {NOME_MODALIDADE[modVideo]} até {fmtDataCurta(dia)}. Ele chega pelo coletor uns minutos depois do sorteio.</p>
         )}
       </section>
 

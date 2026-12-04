@@ -1,6 +1,7 @@
-import { diasAteAVirada, diaSP, proximaVirada, quandoEhAVirada, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
+import { diasAteAVirada, diaSP, MODALIDADES, proximaVirada, quandoEhAVirada, ehModalidade, jogosEmDestaque, proximosSorteios, simularBolao, sorteiosDoDia, somarDias, valorCotaComTarifa, type ModalidadeSlug } from '@radar/core';
 import QRCode from 'qrcode';
-import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, arteVirada, ESTILOS_BALCAO, FAIXAS_MARCA, type EstiloBalcao, type FaixaMarca, type Marca, type TipoArte } from './artes';
+import { arteAdesivo, arteAmanha, arteBalcao, arteSemana, arteBoloes, artePremiado, arteResultado, arteSaiuAqui, arteStoryBolao, arteVirada, ESTILOS_BALCAO, FAIXAS_MARCA, fone, type EstiloBalcao, type FaixaMarca, type Marca, type TipoArte } from './artes';
+import { videoDeDemonstracao, type DadosVideo } from './video';
 import type { FonteDadosRaioX } from './dados';
 import type { FontePostgresRaioX } from './dados-postgres';
 import { referenciasConcursos } from './calendario';
@@ -178,4 +179,56 @@ export async function dadosDaArte(fonte: FonteDadosRaioX, tipo: TipoArte, o: Opc
   }
   const d = premio ?? PREMIO_DEMO;
   return { demonstracao: !premio, no: tipo === 'premiado' ? artePremiado(d, marca) : arteSaiuAqui(d, marca) };
+}
+
+/**
+ * Dados do vídeo do resultado (o desenho e a gravação são no navegador): o sorteio daquele dia (ou o último antes
+ * dele) da loteria, com o 2º sorteio da Dupla Sena, o complemento (trevos, time, mês), o destaque e o prêmio
+ * estimado do próximo concurso que a CAIXA manda no próprio resultado. Sem banco: a Mega-Sena 3.088 real; com
+ * banco e sem resultado dessa loteria até a data: null (nada de exemplo no lugar do resultado de verdade).
+ */
+export async function dadosDoVideo(fonte: FonteDadosRaioX, o: Pick<OpcoesArte, 'loja' | 'modalidade' | 'data' | 'frase'> = {}): Promise<DadosVideo | null> {
+  const loterica = await minhaLoterica(fonte, o.loja);
+  const site = (await sitesConhecidos(fonte)).find((s) => s.loterica.codigoCaixa === loterica.codigoCaixa);
+  const contato = [site?.whatsapp ? `WhatsApp ${fone(site.whatsapp)}` : null, site?.instagram ? `@${site.instagram}` : null].filter(Boolean).join('  ·  ') || `${loterica.cidade}/${loterica.uf}`;
+  const marca = { nome: loterica.nome, contato, frase: o.frase?.replace(/\s+/g, ' ').trim().slice(0, 60) || null };
+  const sql = fonte.tipo === 'postgres' ? (fonte as FontePostgresRaioX).sql : null;
+  const mod: ModalidadeSlug = o.modalidade && ehModalidade(o.modalidade) ? o.modalidade : 'mega-sena';
+  const ate = o.data && /^\d{4}-\d{2}-\d{2}$/.test(o.data) ? o.data : null;
+  if (sql) {
+    const [r] = await sql<
+      { numero: number; data_apuracao: string | Date; dezenas: number[]; dezenas2: number[] | null; trevos: number[] | null; time_coracao: string | null; mes_sorte: number | null; acumulado: boolean; ganhadores: number | null; valor: string | null; prox_data: string | null; prox_valor: string | null }[]
+    >`
+      select c.numero, r.data_apuracao, r.dezenas, r.dezenas2, r.trevos, r.time_coracao, r.mes_sorte, r.acumulado, ra.ganhadores, ra.valor_premio as valor,
+             r.bruto ->> 'dataProximoConcurso' as prox_data, r.bruto ->> 'valorEstimadoProximoConcurso' as prox_valor
+      from resultados r join concursos c on c.id = r.concurso_id join modalidades m on m.id = c.modalidade_id
+      left join rateios ra on ra.concurso_id = r.concurso_id and ra.faixa = 1
+      where m.slug = ${mod} and (${ate}::date is null or r.data_apuracao <= ${ate}::date)
+      order by r.data_apuracao desc, c.numero desc limit 1`;
+    if (r) {
+      const data = typeof r.data_apuracao === 'string' ? r.data_apuracao.slice(0, 10) : r.data_apuracao.toISOString().slice(0, 10);
+      const ganhadores = r.ganhadores ?? 0;
+      const destaque = r.acumulado || !ganhadores ? 'Acumulou!' : `${ganhadores} ganhador${ganhadores > 1 ? 'es' : ''} de ${Number(r.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+      const extra = r.trevos?.length ? `Trevos ${r.trevos.join(' e ')}` : r.time_coracao ? `Time do Coração: ${r.time_coracao}` : r.mes_sorte ? `Mês da Sorte: ${r.mes_sorte}` : null;
+      // a CAIXA manda a data do próximo como dd/mm/aaaa
+      const pd = r.prox_data && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(r.prox_data);
+      const premio = r.prox_valor ? Number(r.prox_valor) || null : null;
+      return {
+        modalidade: mod,
+        nome: MODALIDADES[mod].nome,
+        cor: MODALIDADES[mod].cor,
+        concurso: r.numero,
+        data: diaSemanaCurto(new Date(`${data}T15:00:00Z`)),
+        dezenas: r.dezenas,
+        dezenas2: r.dezenas2?.length ? r.dezenas2 : null,
+        extra,
+        destaque,
+        proximo: premio ? { premio, data: pd ? fmtDataLonga(`${pd[3]}-${pd[2]}-${pd[1]}T15:00:00Z`).replace(/\/\d{4}$/, '') : null } : null,
+        marca,
+        demonstracao: false,
+      };
+    }
+    return null;
+  }
+  return videoDeDemonstracao(marca);
 }

@@ -131,7 +131,7 @@ export default async function ConcorrentesPorRaio({ searchParams }: Props) {
                 <span className="rotulo">Coordenadas ou link do Google Maps</span>
                 <input name="local" required className="campo w-96 max-w-full" placeholder="-23.5874, -46.6087" />
               </label>
-              <button className="botao-primario" type="submit">
+              <button className="botao botao-primario" type="submit">
                 Salvar
               </button>
             </form>

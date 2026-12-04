@@ -1,4 +1,6 @@
 import { CompartilharArte } from '@/components/CompartilharArte';
+import { VideoResultado } from '@/components/VideoResultado';
+import { videoDeDemonstracao } from '@/lib/video';
 import { BASE } from './preparar';
 
 const ARTES: [string, string, string][] = [
@@ -12,6 +14,9 @@ const ARTES: [string, string, string][] = [
   ['story', 'Story de um bolão', '1080 x 1920: loteria, jogos, cota e cotas que restam'],
 ];
 
+/** A lotérica de exemplo da demonstração (a mesma das artes geradas no build). */
+const VIDEO = videoDeDemonstracao({ nome: 'Lotérica Trevo de Ouro', contato: '@exemplo.loterica  ·  São Paulo/SP', frase: null });
+
 /** Mídias na demonstração: as artes foram geradas no build (no sistema completo, sob demanda). */
 export default function MidiasDemo() {
   return (
@@ -20,6 +25,13 @@ export default function MidiasDemo() {
         No sistema completo, estas artes são geradas na hora pelo servidor com a marca da sua lotérica (Satori). Aqui, foram geradas no build da
         demonstração, com dados de exemplo.
       </p>
+      <section className="cartao space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Vídeo do resultado</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Feito aqui no navegador, como no sistema completo: as dezenas entram uma a uma e a marca da lotérica fica no rodapé.</p>
+        </div>
+        <VideoResultado dados={VIDEO} nomeArquivo="resultado-mega-sena-3088" />
+      </section>
       <div className="grid gap-4 md:grid-cols-2">
         {ARTES.map(([tipo, titulo, desc]) => (
           <figure key={tipo} className="cartao space-y-2">

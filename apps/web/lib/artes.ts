@@ -68,7 +68,7 @@ const h = (type: string, style: Record<string, unknown>, ...children: (No | stri
 });
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const fone = (w: string) => {
+export const fone = (w: string) => {
   const d = w.replace(/\D/g, '').replace(/^55/, '');
   return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : w;
 };

@@ -67,7 +67,7 @@ export default async function AprovarLotericas({ searchParams }: Props) {
                         <input type="hidden" name="conta" value={l.contaId} />
                         <input type="hidden" name="codigo" value={l.codigo} />
                         <input type="hidden" name="acao" value="aprovar" />
-                        <button type="submit" className="botao-primario">
+                        <button type="submit" className="botao botao-primario">
                           Aprovar
                         </button>
                       </form>

@@ -396,3 +396,22 @@ Início, o site, a arte da Virada e a Virada simulada passaram a usar a data cer
 Próximo (da comparação): vídeo do resultado (animação no navegador), aviso de notificações no Início, alerta "pode
 zerar" com o acerto passado ("acertou X de Y"), galeria de premiados/"Saiu aqui!" com link por prêmio.
 
+Feito também: aviso de notificações no Início; a demonstração abre na lotérica principal (seletor de loja no menu,
+`CascaDemo`), as contagens andam no relógio da tela (`Contagem agora=`) e o concurso que já fechou aparece como
+encerrado com a sobra.
+
+### Sessão 16 (04/12/2026)
+
+Lista do Gabriel: (1) vídeo do resultado, (2) "pode zerar" com o acerto passado, (3) galeria de premiados com link
+por prêmio, (4) atalhos de período na Conferência, (5) design sem aparência de IA.
+
+Feito (1): Mídias › Vídeo do resultado (web e demo). Roteiro e grade das bolas puros no core
+(`midias/video-resultado.ts`), desenho no canvas em `lib/video.ts`, gravação com MediaRecorder em
+`components/VideoResultado.tsx` (MP4 quando o navegador grava, senão WebM com aviso). Dados em `dadosDoVideo`
+(`lib/artes-dados.ts`): resultado do dia, 2º sorteio da Dupla Sena, trevos/time/mês e o prêmio estimado do próximo
+concurso que vem no JSON da CAIXA. Testado no Chromium: grava MP4 1080 x 1920 de 8-9 s. Achado de passagem: quatro
+botões usavam só `botao-primario` (sem `botao`) e saíam sem estilo; corrigidos.
+
+Ambiente novo: o Postgres local pede senha; os testes de integração usam um usuário local de teste
+(`DATABASE_URL_TESTE=postgres://radar:radar-local@localhost:5432/postgres`), criado só neste container.
+

@@ -55,7 +55,7 @@ export function AvisoNotificacoes() {
         <p className="text-[13px] text-zinc-600 dark:text-zinc-400">Venda dos seus bolões, mudança de página, &ldquo;pode zerar&rdquo; e resultados chegam na hora, mesmo com o Radar fechado.</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Link className="botao-primario" href="/notificacoes#este-aparelho">
+        <Link className="botao botao-primario" href="/notificacoes#este-aparelho">
           Ativar avisos
         </Link>
         <button type="button" className="botao" onClick={adiar}>
