@@ -157,7 +157,7 @@ export default async function Equipe({ searchParams }: Props) {
       </section>
 
       {gestor ? (
-        <section className="cartao space-y-4">
+        <section id="convidar" className="cartao scroll-mt-24 space-y-4">
           <h2 className="font-semibold">Convidar</h2>
           <FormAcao acao="/api/equipe" limpar className="space-y-3">
             <input type="hidden" name="acao" value="convidar" />

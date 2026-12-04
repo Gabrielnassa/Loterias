@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { diaSP, MODALIDADES } from '@radar/core';
+import { diaSP, estadoConvite, MODALIDADES, NOME_PAPEL } from '@radar/core';
 import { AvisoNotificacoes } from '@/components/AvisoNotificacoes';
 import { BuscaLoterica } from '@/components/BuscaLoterica';
 import { Contagem } from '@/components/Contagem';
@@ -9,6 +9,7 @@ import { FundoCabecalho } from '@/components/moldura/FundoCabecalho';
 import { IconeMenu } from '@/components/moldura/IconeMenu';
 import { TituloCartao, type TomTitulo } from '@/components/TituloCartao';
 import { textoSobreCor } from '@/lib/cor';
+import { repositorioContas } from '@/lib/contas/ativo';
 import { contexto } from '@/lib/contexto';
 import { fonteDeDados } from '@/lib/fonte-dados';
 import { fmtAtraso, fmtDataCurta, fmtDataLonga, fmtHora, fmtInt, fmtMoeda, fmtMoedaCurta, fmtPct, fmtPremio, NOME_MODALIDADE } from '@/lib/formato';
@@ -87,6 +88,22 @@ export default async function Inicio({ searchParams }: { searchParams?: Promise<
   const mercadoVendidas = p.mercado.reduce((s, c) => s + c.retrato.cotasVendidas, 0);
   const mercadoCotas = mercadoVendidas + p.mercado.reduce((s, c) => s + c.retrato.cotas, 0);
   const lojasNoHoje = h ? new Set(h.porModalidade.filter((l) => l.aVenda > 0).map((l) => l.modalidade)).size : 0;
+  // sua equipe (quem pode abrir Equipe): pessoas da conta e convites ainda abertos
+  const contaId = ctx?.conta?.id ?? null;
+  const repo = contaId && pode('/equipe') ? repositorioContas() : null;
+  const equipe = repo && contaId ? await Promise.all([repo.membros(contaId), repo.convites(contaId)]).catch(() => null) : null;
+  const convitesAbertos = equipe ? equipe[1].filter((c) => estadoConvite(c, p.agora) === 'pendente').length : 0;
+  // mídias prontas: na demonstração as artes foram geradas no build; no sistema, sob demanda com a marca da loja
+  const demo = process.env.NEXT_PUBLIC_DEMO === '1';
+  const arte = (tipo: string, extra = '') => (demo ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/artes/${tipo}.png` : `/api/artes/${tipo}?loja=${p.loja?.codigoCaixa ?? ''}${extra}&tamanho=360`);
+  const modResultado = p.premios[0]?.modalidade ?? 'mega-sena';
+  const midias: [string, string][] = p.loja && pode('/minha/midias')
+    ? [
+        [arte('resultado', `&modalidade=${modResultado}&data=${diaHoje}`), `Resultado · ${NOME_MODALIDADE[modResultado]}`],
+        [arte('boloes'), 'Bolões à venda'],
+        [arte('amanha'), 'Corre amanhã'],
+      ]
+    : [];
 
   return (
     <div className="space-y-6">
@@ -400,6 +417,55 @@ export default async function Inicio({ searchParams }: { searchParams?: Promise<
             </section>
           ) : null}
       </div>
+
+      {midias.length || equipe ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          {midias.length ? (
+            <section className="cartao">
+              <TituloCartao icone="imagem" tom="rosa" titulo="Mídias prontas" subtitulo="Com a marca da sua lotérica, para postar hoje" acao={{ href: '/minha/midias', texto: 'Mídias' }} />
+              <ul className="grid grid-cols-3 gap-3">
+                {midias.map(([src, rotulo]) => (
+                  <li key={rotulo} className="min-w-0">
+                    <Link href="/minha/midias" className="block overflow-hidden rounded-lg border border-zinc-200 transition-opacity hover:opacity-90 dark:border-zinc-800">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={rotulo} width={360} height={360} loading="lazy" className="aspect-square h-auto w-full bg-zinc-100 object-cover dark:bg-zinc-800" />
+                    </Link>
+                    <span className="mt-1.5 block truncate text-[12.5px] text-zinc-600 dark:text-zinc-400">{rotulo}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {equipe ? (
+            <section className="cartao">
+              <TituloCartao
+                icone="equipe"
+                tom="verde"
+                titulo="Sua equipe"
+                subtitulo={`${equipe[0].length} ${equipe[0].length === 1 ? 'pessoa' : 'pessoas'} na conta${convitesAbertos ? ` · ${convitesAbertos} ${convitesAbertos === 1 ? 'convite aberto' : 'convites abertos'}` : ''}`}
+                acao={{ href: '/equipe', texto: 'Equipe' }}
+              />
+              <ul className="-mx-5 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+                {equipe[0].slice(0, 5).map((m) => (
+                  <li key={m.usuarioId} className="flex items-center gap-3 px-5 py-2.5">
+                    <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[13px] font-semibold text-white">
+                      {(m.usuario.nome?.trim()[0] ?? '?').toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      {m.usuario.nome || 'Sem nome'}
+                      {m.usuarioId === ctx?.usuario.id ? <span className="font-normal text-zinc-500"> (você)</span> : null}
+                    </span>
+                    <span className="shrink-0 text-[12.5px] text-zinc-500">{NOME_PAPEL[m.papel]}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link className="botao mt-4 h-9 text-[13px]" href="/equipe#convidar">
+                Convidar alguém
+              </Link>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">Atalhos</h2>

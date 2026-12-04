@@ -527,3 +527,4 @@ Curso no mesmo estilo.
 - Calendário: próximos 7 dias em colunas com a sigla de cada loteria; Entrar e Cadastro em duas colunas (faixa
   petróleo com textos nossos); Mídias avisa o que falta da loja no rodapé das artes; Comunicados com busca,
   assuntos em fichas, cartões e "foi útil?" (migração 0028); Curso com anel de progresso e barra por módulo.
+- Início: "Mídias prontas" (3 artes do dia com a marca da loja) e "Sua equipe" (pessoas e convites abertos).
